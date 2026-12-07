@@ -4,18 +4,21 @@ namespace Auxil.Tests.Pathfinding;
 
 internal static class PathSearchSteps
 {
-    private const int StepLimit = 10_000;
+	private const int StepLimit = 10_000;
 
-    public static int RunToCompletion(this PathSearch search, int budget)
-    {
-        int steps = 0;
-        while (search.Step(budget) is null)
-        {
-            search.IsComplete.ShouldBeFalse();
-            steps++;
-            steps.ShouldBeLessThan(StepLimit);
-        }
+	extension(PathSearch search)
+	{
+		public int RunToCompletion(int budget)
+		{
+			int steps = 0;
+			while (search.Step(budget) is null)
+			{
+				search.IsComplete.ShouldBeFalse();
+				steps++;
+				steps.ShouldBeLessThan(StepLimit);
+			}
 
-        return steps;
-    }
+			return steps;
+		}
+	}
 }

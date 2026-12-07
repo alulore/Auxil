@@ -7,12 +7,12 @@ namespace Auxil.CodeGeneration.Common.Model.Statements;
 [PublicAPI]
 public sealed class CodeTry : CodeStatement
 {
-    /// <summary>The try-block statements.</summary>
-    public List<CodeStatement> Body { get; } = [];
+	/// <summary>The try-block statements.</summary>
+	public List<CodeStatement> Body { get; } = [];
 
-    /// <summary>The catch blocks in order.</summary>
-    public List<CodeCatch> Catches { get; } = [];
+	/// <summary>The catch blocks in order.</summary>
+	public List<CodeCatch> Catches { get; } = [];
 
-    /// <summary>The finally-block statements, if any.</summary>
-    public List<CodeStatement> Finally { get; } = [];
+	/// <summary>The finally-block statements, if any.</summary>
+	public List<CodeStatement> Finally { get; } = [];
 }

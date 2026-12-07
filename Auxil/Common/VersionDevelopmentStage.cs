@@ -4,27 +4,27 @@ namespace Auxil.Common;
 [PublicAPI]
 public enum VersionDevelopmentStage
 {
-    /// <summary>No development stage (a release version).</summary>
-    [StringValue("")]
-    None,
+	/// <summary>No development stage (a release version).</summary>
+	[StringValue("")]
+	None,
 
-    /// <summary>Pre-alpha stage.</summary>
-    [StringValue("pre")]
-    PreAlpha,
+	/// <summary>Pre-alpha stage.</summary>
+	[StringValue("pre")]
+	PreAlpha,
 
-    /// <summary>Alpha stage.</summary>
-    [StringValue("alpha")]
-    Alpha,
+	/// <summary>Alpha stage.</summary>
+	[StringValue("alpha")]
+	Alpha,
 
-    /// <summary>Beta stage.</summary>
-    [StringValue("beta")]
-    Beta,
+	/// <summary>Beta stage.</summary>
+	[StringValue("beta")]
+	Beta,
 
-    /// <summary>Release candidate stage.</summary>
-    [StringValue("rc")]
-    Rc,
+	/// <summary>Release candidate stage.</summary>
+	[StringValue("rc")]
+	Rc,
 
-    /// <summary>Final release stage.</summary>
-    [StringValue("")]
-    Final,
+	/// <summary>Final release stage.</summary>
+	[StringValue("")]
+	Final,
 }

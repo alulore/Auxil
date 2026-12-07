@@ -7,12 +7,12 @@ namespace Auxil.CodeGeneration.Common.Model;
 [PublicAPI]
 public sealed class CodeImport : CodeNode
 {
-    /// <summary>The imported module, namespace, or path.</summary>
-    public required string From { get; init; }
+	/// <summary>The imported module, namespace, or path.</summary>
+	public required string From { get; init; }
 
-    /// <summary>An optional default import name or alias.</summary>
-    public string? DefaultName { get; set; }
+	/// <summary>An optional default import name or alias.</summary>
+	public string? DefaultName { get; set; }
 
-    /// <summary>Named members to import (TypeScript).</summary>
-    public List<string> NamedNames { get; } = [];
+	/// <summary>Named members to import (TypeScript).</summary>
+	public List<string> NamedNames { get; } = [];
 }

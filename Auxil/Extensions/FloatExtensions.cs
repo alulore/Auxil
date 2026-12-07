@@ -4,13 +4,13 @@ namespace Auxil.Extensions;
 [PublicAPI]
 public static class FloatExtensions
 {
-    extension(float floatToConvert)
-    {
-        /// <summary>Converts the value to an <see cref="int"/>, truncating toward zero.</summary>
-        public int ToInt() => (int)floatToConvert;
+	extension(float floatToConvert)
+	{
+		/// <summary>Converts the value to an <see cref="int"/>, truncating toward zero.</summary>
+		public int ToInt() => (int)floatToConvert;
 
-        /// <summary>Rounds the value to the given number of fractional digits.</summary>
-        /// <param name="digits">The number of fractional digits.</param>
-        public float Round(int digits) => MathF.Round(floatToConvert, digits);
-    }
+		/// <summary>Rounds the value to the given number of fractional digits.</summary>
+		/// <param name="digits">The number of fractional digits.</param>
+		public float Round(int digits) => MathF.Round(floatToConvert, digits);
+	}
 }

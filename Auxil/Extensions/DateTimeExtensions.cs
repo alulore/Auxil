@@ -4,9 +4,12 @@ namespace Auxil.Extensions;
 [PublicAPI]
 public static class DateTimeExtensions
 {
-    /// <summary>Returns the date component of the value.</summary>
-    public static DateOnly GetDateOnly(this DateTime dateTime) => DateOnly.FromDateTime(dateTime);
+	extension(DateTime dateTime)
+	{
+		/// <summary>Returns the date component of the value.</summary>
+		public DateOnly GetDateOnly() => DateOnly.FromDateTime(dateTime);
 
-    /// <summary>Returns the time component of the value.</summary>
-    public static TimeOnly GetTimeOnly(this DateTime dateTime) => TimeOnly.FromDateTime(dateTime);
+		/// <summary>Returns the time component of the value.</summary>
+		public TimeOnly GetTimeOnly() => TimeOnly.FromDateTime(dateTime);
+	}
 }

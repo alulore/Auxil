@@ -6,9 +6,9 @@ namespace Auxil.CodeGeneration.Common.Syntax;
 [PublicAPI]
 public enum ImportStyle
 {
-    /// <summary>Using directives, e.g. C# "using X" / "using A = X".</summary>
-    Using,
+	/// <summary>Using directives, e.g. C# "using X" / "using A = X".</summary>
+	Using,
 
-    /// <summary>Import-from directives, e.g. TypeScript "import { x } from \"y\"".</summary>
-    From,
+	/// <summary>Import-from directives, e.g. TypeScript "import { x } from \"y\"".</summary>
+	From,
 }

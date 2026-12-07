@@ -7,9 +7,9 @@ namespace Auxil.CodeGeneration.Common.Model;
 [PublicAPI]
 public sealed class CodeComment : CodeNode
 {
-    /// <summary>The comment text.</summary>
-    public required string Text { get; init; }
+	/// <summary>The comment text.</summary>
+	public required string Text { get; init; }
 
-    /// <summary>Whether this is a documentation comment (rendered with doc tokens).</summary>
-    public bool IsDocumentation { get; init; }
+	/// <summary>Whether this is a documentation comment (rendered with doc tokens).</summary>
+	public bool IsDocumentation { get; init; }
 }

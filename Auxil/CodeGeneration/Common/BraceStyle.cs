@@ -7,9 +7,9 @@ namespace Auxil.CodeGeneration.Common;
 [PublicAPI]
 public enum BraceStyle
 {
-    /// <summary>Each block on its own line: } newline else {</summary>
-    Allman,
+	/// <summary>Each block on its own line: } newline else {</summary>
+	Allman,
 
-    /// <summary>Closing brace shares the line: } else {</summary>
-    KAndR,
+	/// <summary>Closing brace shares the line: } else {</summary>
+	KAndR,
 }

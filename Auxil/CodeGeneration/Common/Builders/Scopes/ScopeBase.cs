@@ -8,27 +8,24 @@ namespace Auxil.CodeGeneration.Common.Builders.Scopes;
 /// </summary>
 [PublicAPI]
 public abstract class ScopeBase<TLanguage, TParent> : IScope
-    where TLanguage : struct, ILanguage
-    where TParent : IScope
+	where TLanguage : struct, ILanguage
+	where TParent : IScope
 {
-    private readonly TParent _parent;
+	private readonly TParent _parent;
 
-    private protected ScopeBase(CodeBuilder<TLanguage> builder, CodeNode node, TParent parent)
-    {
-        Builder = builder;
-        Node = node;
-        _parent = parent;
-    }
+	private protected ScopeBase(CodeBuilder<TLanguage> builder, CodeNode node, TParent parent)
+	{
+		Builder = builder;
+		Node = node;
+		_parent = parent;
+	}
 
-    /// <summary>The builder that created this scope.</summary>
-    internal CodeBuilder<TLanguage> Builder { get; }
+	/// <summary>The builder that created this scope.</summary>
+	internal CodeBuilder<TLanguage> Builder { get; }
 
-    /// <summary>The model node this scope manages.</summary>
-    protected CodeNode Node { get; }
+	/// <summary>The model node this scope manages.</summary>
+	protected CodeNode Node { get; }
 
-    /// <summary>Returns to the parent scope (alias of the explicit EndX() methods).</summary>
-    public TParent End()
-    {
-        return _parent;
-    }
+	/// <summary>Returns to the parent scope (alias of the explicit EndX() methods).</summary>
+	public TParent End() => _parent;
 }

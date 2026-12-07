@@ -7,9 +7,9 @@ namespace Auxil.CodeGeneration.Common.Syntax;
 [PublicAPI]
 public enum ParameterStyle
 {
-    /// <summary>Name first: name: Type (TypeScript, GDScript).</summary>
-    NameFirst,
+	/// <summary>Name first: name: Type (TypeScript, GDScript).</summary>
+	NameFirst,
 
-    /// <summary>Type first: Type name (C#, Java).</summary>
-    TypeFirst,
+	/// <summary>Type first: Type name (C#, Java).</summary>
+	TypeFirst,
 }

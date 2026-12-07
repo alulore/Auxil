@@ -1,0 +1,41 @@
+is_global = true
+global_level = 15
+
+dotnet_naming_style.all_upper.capitalization = all_upper
+dotnet_naming_style.all_upper.word_separator = _
+dotnet_naming_rule.constants.symbols = constants
+dotnet_naming_rule.constants.style = all_upper
+dotnet_naming_rule.constants.severity = error
+
+csharp_style_expression_bodied_methods = true
+csharp_style_expression_bodied_local_functions = true
+csharp_style_expression_bodied_properties = true
+csharp_style_expression_bodied_accessors = true
+csharp_style_expression_bodied_indexers = true
+dotnet_diagnostic.IDE0022.severity = error
+dotnet_diagnostic.IDE0061.severity = error
+dotnet_diagnostic.IDE0025.severity = error
+dotnet_diagnostic.IDE0027.severity = error
+dotnet_diagnostic.IDE0026.severity = error
+csharp_style_expression_bodied_constructors = false
+dotnet_diagnostic.IDE0021.severity = error
+
+csharp_preferred_modifier_order = public,private,protected,internal,file,new,static,abstract,virtual,sealed,readonly,override,extern,unsafe,volatile,async,required
+dotnet_diagnostic.IDE0036.severity = error
+
+dotnet_diagnostic.MA0141.severity = error
+dotnet_diagnostic.MA0142.severity = error
+
+dotnet_diagnostic.CA1510.severity = error
+dotnet_diagnostic.CA1511.severity = error
+dotnet_diagnostic.CA1512.severity = error
+dotnet_diagnostic.CA1513.severity = error
+
+dotnet_style_prefer_auto_properties = true
+dotnet_diagnostic.IDE0032.severity = error
+
+dotnet_diagnostic.AF0027.severity = error
+dotnet_diagnostic.AF0028.severity = error
+dotnet_diagnostic.AF0029.severity = error
+dotnet_diagnostic.AF0030.severity = error
+dotnet_diagnostic.AF0031.severity = error

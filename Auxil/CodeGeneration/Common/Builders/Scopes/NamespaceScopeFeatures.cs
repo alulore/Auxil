@@ -10,21 +10,21 @@ namespace Auxil.CodeGeneration.Common.Builders.Scopes;
 [PublicAPI]
 public static class NamespaceScopeFeatures
 {
-    extension<TLanguage, TParent>(NamespaceScope<TLanguage, TParent> scope)
-        where TLanguage : struct, ILanguage, IHasInterfaces
-        where TParent : IScope
-    {
-        /// <summary>Adds an interface declaration to the namespace.</summary>
-        /// <param name="name">The interface name.</param>
-        public InterfaceScope<TLanguage, NamespaceScope<TLanguage, TParent>> Interface(string name)
-        {
-            CodeInterface iface = new() { Name = name };
-            scope.NamespaceNode.Children.Add(iface);
-            return new InterfaceScope<TLanguage, NamespaceScope<TLanguage, TParent>>(
-                scope.Builder,
-                iface,
-                scope
-            );
-        }
-    }
+	extension<TLanguage, TParent>(NamespaceScope<TLanguage, TParent> scope)
+		where TLanguage : struct, ILanguage, IHasInterfaces
+		where TParent : IScope
+	{
+		/// <summary>Adds an interface declaration to the namespace.</summary>
+		/// <param name="name">The interface name.</param>
+		public InterfaceScope<TLanguage, NamespaceScope<TLanguage, TParent>> Interface(string name)
+		{
+			CodeInterface iface = new() { Name = name };
+			scope.NamespaceNode.Children.Add(iface);
+			return new InterfaceScope<TLanguage, NamespaceScope<TLanguage, TParent>>(
+				scope.Builder,
+				iface,
+				scope
+			);
+		}
+	}
 }

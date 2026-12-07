@@ -7,9 +7,9 @@ namespace Auxil.CodeGeneration.Common.Model;
 [PublicAPI]
 public sealed class CodeNamespace : CodeNode
 {
-    /// <summary>The namespace name.</summary>
-    public required string Name { get; init; }
+	/// <summary>The namespace name.</summary>
+	public required string Name { get; init; }
 
-    /// <summary>The namespace contents in declaration order.</summary>
-    public List<CodeNode> Children { get; } = [];
+	/// <summary>The namespace contents in declaration order.</summary>
+	public List<CodeNode> Children { get; } = [];
 }

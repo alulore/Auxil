@@ -6,9 +6,9 @@ namespace Auxil.CodeGeneration.Common.Syntax;
 [PublicAPI]
 public enum AnnotationStyle
 {
-    /// <summary>At-sign prefix, e.g. GDScript/TypeScript "@export".</summary>
-    At,
+	/// <summary>At-sign prefix, e.g. GDScript/TypeScript "@export".</summary>
+	At,
 
-    /// <summary>Square brackets, e.g. C# "[Obsolete]".</summary>
-    Square,
+	/// <summary>Square brackets, e.g. C# "[Obsolete]".</summary>
+	Square,
 }

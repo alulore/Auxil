@@ -7,9 +7,9 @@ namespace Auxil.CodeGeneration.Common.Syntax;
 [PublicAPI]
 public enum BlockStyle
 {
-    /// <summary>Blocks use braces, e.g. "if (x) {".</summary>
-    Braces,
+	/// <summary>Blocks use braces, e.g. "if (x) {".</summary>
+	Braces,
 
-    /// <summary>Blocks use significant indentation with a header terminator, e.g. "if x:".</summary>
-    Indentation,
+	/// <summary>Blocks use significant indentation with a header terminator, e.g. "if x:".</summary>
+	Indentation,
 }

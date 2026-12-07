@@ -9,16 +9,10 @@ namespace Auxil.CodeGeneration.Common.Model;
 [PublicAPI]
 public sealed record CodeType(string Name)
 {
-    /// <summary>Creates a type reference from a canonical type name.</summary>
-    /// <param name="name">The canonical type name.</param>
-    public static CodeType Of(string name)
-    {
-        return new CodeType(name);
-    }
+	/// <summary>Creates a type reference from a canonical type name.</summary>
+	/// <param name="name">The canonical type name.</param>
+	public static CodeType Of(string name) => new(name);
 
-    /// <summary>The canonical type name.</summary>
-    public override string ToString()
-    {
-        return Name;
-    }
+	/// <summary>The canonical type name.</summary>
+	public override string ToString() => Name;
 }

@@ -7,6 +7,6 @@ namespace Auxil.CodeGeneration.Common.Model.Statements;
 [PublicAPI]
 public sealed class CodeExpressionStatement : CodeStatement
 {
-    /// <summary>The verbatim line of code.</summary>
-    public required string Line { get; init; }
+	/// <summary>The verbatim line of code.</summary>
+	public required string Line { get; init; }
 }

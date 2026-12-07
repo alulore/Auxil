@@ -6,12 +6,12 @@ namespace Auxil.CodeGeneration.Common.Syntax;
 [PublicAPI]
 public enum ReturnTypeStyle
 {
-    /// <summary>TypeScript: foo(): string</summary>
-    ColonAfterParens,
+	/// <summary>TypeScript: foo(): string</summary>
+	ColonAfterParens,
 
-    /// <summary>GDScript: func foo() -&gt; string:</summary>
-    ArrowAfterParens,
+	/// <summary>GDScript: func foo() -&gt; string:</summary>
+	ArrowAfterParens,
 
-    /// <summary>C#/Java: string Foo()</summary>
-    BeforeName,
+	/// <summary>C#/Java: string Foo()</summary>
+	BeforeName,
 }

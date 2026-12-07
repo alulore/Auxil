@@ -4,9 +4,9 @@ namespace Auxil.Utilities.DummyUtility;
 [PublicAPI]
 public enum DummyDataType
 {
-    /// <summary>Classical lorem ipsum words.</summary>
-    LoremIpsum,
+	/// <summary>Classical lorem ipsum words.</summary>
+	LoremIpsum,
 
-    /// <summary>Random English gibberish words.</summary>
-    EnglishGibberish,
+	/// <summary>Random English gibberish words.</summary>
+	EnglishGibberish,
 }

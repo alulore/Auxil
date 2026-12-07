@@ -7,18 +7,18 @@ namespace Auxil.CodeGeneration.Common.Model;
 [PublicAPI]
 public sealed class CodeClass : CodeMember
 {
-    /// <summary>The class name.</summary>
-    public required string Name { get; init; }
+	/// <summary>The class name.</summary>
+	public required string Name { get; init; }
 
-    /// <summary>The base class name, if any.</summary>
-    public string? ExtendsType { get; set; }
+	/// <summary>The base class name, if any.</summary>
+	public string? ExtendsType { get; set; }
 
-    /// <summary>Interface names implemented by the class.</summary>
-    public List<string> ImplementsTypes { get; } = [];
+	/// <summary>Interface names implemented by the class.</summary>
+	public List<string> ImplementsTypes { get; } = [];
 
-    /// <summary>The generic type parameters.</summary>
-    public List<CodeGenericParameter> Generics { get; } = [];
+	/// <summary>The generic type parameters.</summary>
+	public List<CodeGenericParameter> Generics { get; } = [];
 
-    /// <summary>The class members in declaration order.</summary>
-    public List<CodeNode> Members { get; } = [];
+	/// <summary>The class members in declaration order.</summary>
+	public List<CodeNode> Members { get; } = [];
 }

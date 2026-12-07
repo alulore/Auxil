@@ -10,9 +10,9 @@ namespace Auxil.CodeGeneration.Common.Model.Statements;
 [PublicAPI]
 public sealed class CodeObjectLiteral : CodeStatement
 {
-    /// <summary>Leading text before the opening brace, if any (e.g. "return").</summary>
-    public string? Prefix { get; set; }
+	/// <summary>Leading text before the opening brace, if any (e.g. "return").</summary>
+	public string? Prefix { get; set; }
 
-    /// <summary>The literal members in declaration order.</summary>
-    public List<CodeObjectMember> Members { get; } = [];
+	/// <summary>The literal members in declaration order.</summary>
+	public List<CodeObjectMember> Members { get; } = [];
 }

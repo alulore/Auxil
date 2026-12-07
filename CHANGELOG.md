@@ -2,6 +2,20 @@
 
 All notable changes to Auxil are documented here.
 
+## 0.4.0 - 2026-12-07
+
+### Breaking changes
+
+- All public constants are now `SCREAMING_SNAKE_CASE`.
+- `RegexLibrary`: `AbsoluteEndOfString` → `ABSOLUTE_END_OF_STRING`, `AnyCharacter` → `ANY_CHARACTER`, `AnyDigit` → `ANY_DIGIT`, `AnyLetter` → `ANY_LETTER`, `AnyLowerLetter` → `ANY_LOWER_LETTER`, `AnyNonDigit` → `ANY_NON_DIGIT`, `AnyNonLetter` → `ANY_NON_LETTER`, `AnyNonLowerLetter` → `ANY_NON_LOWER_LETTER`, `AnyNonUpperLetter` → `ANY_NON_UPPER_LETTER`, `AnyNonWhiteSpace` → `ANY_NON_WHITE_SPACE`, `AnyNonWord` → `ANY_NON_WORD`, `AnyUpperLetter` → `ANY_UPPER_LETTER`, `AnyWhiteSpace` → `ANY_WHITE_SPACE`, `AnyWord` → `ANY_WORD`, `Boundary` → `BOUNDARY`, `DottedAbbreviation` → `DOTTED_ABBREVIATION`, `EndOfString` → `END_OF_STRING`, `Float` → `FLOAT`, `HexColor` → `HEX_COLOR`, `HexDigit` → `HEX_DIGIT`, `Identifier` → `IDENTIFIER`, `Integer` → `INTEGER`, `LineBreak` → `LINE_BREAK`, `NonBoundary` → `NON_BOUNDARY`, `OneOrMore` → `ONE_OR_MORE`, `Punctuation` → `PUNCTUATION`, `SpaceOrTab` → `SPACE_OR_TAB`, `StartOfString` → `START_OF_STRING`, `Tab` → `TAB`, `UnsignedInteger` → `UNSIGNED_INTEGER`, `WhiteSpace` → `WHITE_SPACE`, `WithinDoubleQuotes` → `WITHIN_DOUBLE_QUOTES`, `WithinSingleQuotes` → `WITHIN_SINGLE_QUOTES`, `ZeroOrMore` → `ZERO_OR_MORE`, `ZeroOrOne` → `ZERO_OR_ONE`.
+- `Grid`: `Blocked` → `BLOCKED`, `Open` → `OPEN`, `Ramp` → `RAMP`, `InPlaneDirectionCount` → `IN_PLANE_DIRECTION_COUNT`, `DirectionCount` → `DIRECTION_COUNT`.
+- These public classes and records are now `sealed`: `BodyBuilder<TLanguage>`, `CodeBuilder<TLanguage>`, `FunctionStatementBuilder<TLanguage>`, `MatchBuilder<TLanguage>`, `ObjectLiteralBuilder<TLanguage>`, `CodeBuilderOptions`, `CodeWriter`, `CliCommand`, `Tags<T>`, `ContextualStringSplitOptions`, `FuzzySearch`, `FuzzySearchOptions`, `IsBetweenSearchOptions`, `RegexBuilder` and `TextOptions`.
+
+### Changed
+
+- Extension methods now live in C# 14 extension blocks. Call sites are unchanged.
+- The code follows the alulore style (tabs, expression-bodied methods, auto-properties).
+
 ## 0.3.1 - 2026-12-07
 
 ### Changed
