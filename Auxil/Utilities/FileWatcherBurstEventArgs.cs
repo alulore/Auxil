@@ -4,11 +4,11 @@ namespace Auxil.Utilities;
 [PublicAPI]
 public sealed class FileWatcherBurstEventArgs : EventArgs
 {
-    internal FileWatcherBurstEventArgs(IReadOnlyList<FileWatcherEventArgs> events)
-    {
-        Events = events;
-    }
+	internal FileWatcherBurstEventArgs(IReadOnlyList<FileWatcherEventArgs> events)
+	{
+		Events = events;
+	}
 
-    /// <summary>The changes in this batch, in approximate chronological order.</summary>
-    public IReadOnlyList<FileWatcherEventArgs> Events { get; }
+	/// <summary>The changes in this batch, in approximate chronological order.</summary>
+	public IReadOnlyList<FileWatcherEventArgs> Events { get; }
 }

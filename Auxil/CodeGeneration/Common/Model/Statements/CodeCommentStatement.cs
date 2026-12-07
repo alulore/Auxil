@@ -7,6 +7,6 @@ namespace Auxil.CodeGeneration.Common.Model.Statements;
 [PublicAPI]
 public sealed class CodeCommentStatement : CodeStatement
 {
-    /// <summary>The comment text.</summary>
-    public required string Text { get; init; }
+	/// <summary>The comment text.</summary>
+	public required string Text { get; init; }
 }

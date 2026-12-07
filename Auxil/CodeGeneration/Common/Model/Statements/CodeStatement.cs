@@ -9,6 +9,6 @@ namespace Auxil.CodeGeneration.Common.Model.Statements;
 [PublicAPI]
 public abstract class CodeStatement
 {
-    /// <summary>An optional id for surgical editing.</summary>
-    public string? Id { get; set; }
+	/// <summary>An optional id for surgical editing.</summary>
+	public string? Id { get; set; }
 }

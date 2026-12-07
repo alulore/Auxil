@@ -8,17 +8,17 @@ namespace Auxil.CodeGeneration.Common.Languages;
 /// </summary>
 [PublicAPI]
 public struct GDScript
-    : ILanguage,
-        IHasScriptClass,
-        IHasSignals,
-        IHasInnerClasses,
-        IHasMatch,
-        IHasConstructors,
-        IHasConst
+	: ILanguage,
+		IHasScriptClass,
+		IHasSignals,
+		IHasInnerClasses,
+		IHasMatch,
+		IHasConstructors,
+		IHasConst
 {
-    /// <inheritdoc/>
-    public static string Name => "GDScript";
+	/// <inheritdoc/>
+	public static string Name => "GDScript";
 
-    /// <inheritdoc/>
-    public static LanguageSyntax Syntax => GDScriptSyntax.Create();
+	/// <inheritdoc/>
+	public static LanguageSyntax Syntax => GDScriptSyntax.Create();
 }

@@ -7,9 +7,9 @@ namespace Auxil.CodeGeneration.Common.Model;
 [PublicAPI]
 public sealed class CodeConstructor : CodeMember
 {
-    /// <summary>The constructor parameters in declaration order.</summary>
-    public List<CodeParameter> Parameters { get; } = [];
+	/// <summary>The constructor parameters in declaration order.</summary>
+	public List<CodeParameter> Parameters { get; } = [];
 
-    /// <summary>The constructor body, if any.</summary>
-    public CodeBody? Body { get; set; }
+	/// <summary>The constructor body, if any.</summary>
+	public CodeBody? Body { get; set; }
 }

@@ -4,15 +4,15 @@ namespace Auxil.Common;
 [PublicAPI]
 public enum LogLevel
 {
-    /// <summary>No logging.</summary>
-    None,
+	/// <summary>No logging.</summary>
+	None,
 
-    /// <summary>Error severity.</summary>
-    Error,
+	/// <summary>Error severity.</summary>
+	Error,
 
-    /// <summary>Warning severity.</summary>
-    Warning,
+	/// <summary>Warning severity.</summary>
+	Warning,
 
-    /// <summary>Information severity.</summary>
-    Information,
+	/// <summary>Information severity.</summary>
+	Information,
 }

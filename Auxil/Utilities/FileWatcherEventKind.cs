@@ -4,15 +4,15 @@ namespace Auxil.Utilities;
 [PublicAPI]
 public enum FileWatcherEventKind
 {
-    /// <summary>A file or directory was created.</summary>
-    Created,
+	/// <summary>A file or directory was created.</summary>
+	Created,
 
-    /// <summary>A file or directory was changed.</summary>
-    Changed,
+	/// <summary>A file or directory was changed.</summary>
+	Changed,
 
-    /// <summary>A file or directory was deleted.</summary>
-    Deleted,
+	/// <summary>A file or directory was deleted.</summary>
+	Deleted,
 
-    /// <summary>A file or directory was renamed.</summary>
-    Renamed,
+	/// <summary>A file or directory was renamed.</summary>
+	Renamed,
 }

@@ -7,9 +7,9 @@ namespace Auxil.CodeGeneration.Common.Model.Statements;
 [PublicAPI]
 public sealed class CodeMatch : CodeStatement
 {
-    /// <summary>The matched expression, as a raw expression.</summary>
-    public required string Expression { get; init; }
+	/// <summary>The matched expression, as a raw expression.</summary>
+	public required string Expression { get; init; }
 
-    /// <summary>The arms in order.</summary>
-    public List<CodeMatchArm> Arms { get; } = [];
+	/// <summary>The arms in order.</summary>
+	public List<CodeMatchArm> Arms { get; } = [];
 }

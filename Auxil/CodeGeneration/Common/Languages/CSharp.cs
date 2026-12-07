@@ -9,31 +9,31 @@ namespace Auxil.CodeGeneration.Common.Languages;
 /// </summary>
 [PublicAPI]
 public struct CSharp
-    : ILanguage,
-        IHasImports,
-        IHasNamespaces,
-        IHasInterfaces,
-        IHasGenerics,
-        IHasConstructors,
-        IHasImplements,
-        IHasExceptionHandling,
-        IHasDoWhile,
-        IHasCStyleFor,
-        IHasThrow,
-        IHasMatch,
-        IHasInnerClasses,
-        IHasVisibilityModifiers,
-        IHasSealed,
-        IHasVirtual,
-        IHasOverride,
-        IHasReadonly,
-        IHasConst,
-        IHasAsync,
-        IHasNestedFunctions
+	: ILanguage,
+		IHasImports,
+		IHasNamespaces,
+		IHasInterfaces,
+		IHasGenerics,
+		IHasConstructors,
+		IHasImplements,
+		IHasExceptionHandling,
+		IHasDoWhile,
+		IHasCStyleFor,
+		IHasThrow,
+		IHasMatch,
+		IHasInnerClasses,
+		IHasVisibilityModifiers,
+		IHasSealed,
+		IHasVirtual,
+		IHasOverride,
+		IHasReadonly,
+		IHasConst,
+		IHasAsync,
+		IHasNestedFunctions
 {
-    /// <inheritdoc/>
-    public static string Name => "C#";
+	/// <inheritdoc/>
+	public static string Name => "C#";
 
-    /// <inheritdoc/>
-    public static LanguageSyntax Syntax => CSharpSyntax.Create();
+	/// <inheritdoc/>
+	public static LanguageSyntax Syntax => CSharpSyntax.Create();
 }

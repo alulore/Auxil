@@ -7,12 +7,12 @@ namespace Auxil.CodeGeneration.Common.Model;
 [PublicAPI]
 public abstract class CodeMember : CodeNode
 {
-    /// <summary>Annotations (attributes/decorators) applied to the declaration.</summary>
-    public List<CodeAnnotation> Annotations { get; } = [];
+	/// <summary>Annotations (attributes/decorators) applied to the declaration.</summary>
+	public List<CodeAnnotation> Annotations { get; } = [];
 
-    /// <summary>The documentation comment rendered above the declaration, if any.</summary>
-    public CodeComment? DocComment { get; set; }
+	/// <summary>The documentation comment rendered above the declaration, if any.</summary>
+	public CodeComment? DocComment { get; set; }
 
-    /// <summary>The declaration modifiers.</summary>
-    public CodeModifier Modifiers { get; set; }
+	/// <summary>The declaration modifiers.</summary>
+	public CodeModifier Modifiers { get; set; }
 }

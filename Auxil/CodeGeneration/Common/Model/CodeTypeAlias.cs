@@ -8,9 +8,9 @@ namespace Auxil.CodeGeneration.Common.Model;
 [PublicAPI]
 public sealed class CodeTypeAlias : CodeMember
 {
-    /// <summary>The alias name, written verbatim (may include generics).</summary>
-    public required string Name { get; init; }
+	/// <summary>The alias name, written verbatim (may include generics).</summary>
+	public required string Name { get; init; }
 
-    /// <summary>The aliased definition, written verbatim.</summary>
-    public required string Definition { get; init; }
+	/// <summary>The aliased definition, written verbatim.</summary>
+	public required string Definition { get; init; }
 }

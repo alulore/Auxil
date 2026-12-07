@@ -8,9 +8,9 @@ namespace Auxil.CodeGeneration.Common.Syntax;
 [PublicAPI]
 public enum BaseListStyle
 {
-    /// <summary>Colon-separated base list, e.g. C# ": IRepo".</summary>
-    Colon,
+	/// <summary>Colon-separated base list, e.g. C# ": IRepo".</summary>
+	Colon,
 
-    /// <summary>Keyword-based, e.g. TypeScript/GDScript "extends Node".</summary>
-    Extends,
+	/// <summary>Keyword-based, e.g. TypeScript/GDScript "extends Node".</summary>
+	Extends,
 }

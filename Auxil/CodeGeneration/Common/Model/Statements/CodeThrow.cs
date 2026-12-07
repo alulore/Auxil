@@ -7,6 +7,6 @@ namespace Auxil.CodeGeneration.Common.Model.Statements;
 [PublicAPI]
 public sealed class CodeThrow : CodeStatement
 {
-    /// <summary>The thrown value, as a raw expression.</summary>
-    public required string Value { get; init; }
+	/// <summary>The thrown value, as a raw expression.</summary>
+	public required string Value { get; init; }
 }

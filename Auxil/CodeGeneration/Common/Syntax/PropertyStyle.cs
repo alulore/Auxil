@@ -6,12 +6,12 @@ namespace Auxil.CodeGeneration.Common.Syntax;
 [PublicAPI]
 public enum PropertyStyle
 {
-    /// <summary>Auto-accessors with optional accessor blocks, e.g. C#.</summary>
-    AutoAccessors,
+	/// <summary>Auto-accessors with optional accessor blocks, e.g. C#.</summary>
+	AutoAccessors,
 
-    /// <summary>Plain field-like declaration, e.g. TypeScript.</summary>
-    AsField,
+	/// <summary>Plain field-like declaration, e.g. TypeScript.</summary>
+	AsField,
 
-    /// <summary>Variable with optional get/set blocks, e.g. GDScript.</summary>
-    BlockForm,
+	/// <summary>Variable with optional get/set blocks, e.g. GDScript.</summary>
+	BlockForm,
 }

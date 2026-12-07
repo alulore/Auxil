@@ -4,6 +4,6 @@ namespace Auxil.Common.Cli;
 [PublicAPI]
 public sealed class CliOutputEventArgs(string line) : EventArgs
 {
-    /// <summary>The line of output text.</summary>
-    public string Line { get; } = line;
+	/// <summary>The line of output text.</summary>
+	public string Line { get; } = line;
 }

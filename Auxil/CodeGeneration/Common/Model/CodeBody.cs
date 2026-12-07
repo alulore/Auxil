@@ -8,9 +8,9 @@ namespace Auxil.CodeGeneration.Common.Model;
 [PublicAPI]
 public sealed class CodeBody : CodeNode
 {
-    /// <summary>An optional id for surgical editing.</summary>
-    public string? Id { get; set; }
+	/// <summary>An optional id for surgical editing.</summary>
+	public string? Id { get; set; }
 
-    /// <summary>The statements in execution order.</summary>
-    public List<CodeStatement> Statements { get; } = [];
+	/// <summary>The statements in execution order.</summary>
+	public List<CodeStatement> Statements { get; } = [];
 }

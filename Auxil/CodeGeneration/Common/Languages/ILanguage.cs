@@ -12,17 +12,17 @@ namespace Auxil.CodeGeneration.Common.Languages;
 [PublicAPI]
 public interface ILanguage
 {
-    /// <summary>The language name, used in warnings and diagnostics.</summary>
-    static abstract string Name { get; }
+	/// <summary>The language name, used in warnings and diagnostics.</summary>
+	static abstract string Name { get; }
 
-    /// <summary>The language's syntax profile (tokens, styles, type map).</summary>
-    static abstract LanguageSyntax Syntax { get; }
+	/// <summary>The language's syntax profile (tokens, styles, type map).</summary>
+	static abstract LanguageSyntax Syntax { get; }
 
-    /// <summary>
-    /// The language's shape bundle: how each construct looks. Defaults
-    /// to the shared implementations driven by the syntax profile; a
-    /// language overrides the hooks by declaring its own Shapes member
-    /// (implicit interface implementation, no override keyword).
-    /// </summary>
-    static virtual SyntaxShapes Shapes => SyntaxShapes.Default;
+	/// <summary>
+	/// The language's shape bundle: how each construct looks. Defaults
+	/// to the shared implementations driven by the syntax profile; a
+	/// language overrides the hooks by declaring its own Shapes member
+	/// (implicit interface implementation, no override keyword).
+	/// </summary>
+	static virtual SyntaxShapes Shapes => SyntaxShapes.Default;
 }

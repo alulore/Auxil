@@ -4,18 +4,18 @@ namespace Auxil.Common.Notifications;
 [PublicAPI]
 public sealed class NotificationActionInvokedEventArgs : EventArgs
 {
-    internal NotificationActionInvokedEventArgs(
-        Notification notification,
-        NotificationAction action
-    )
-    {
-        Notification = notification;
-        Action = action;
-    }
+	internal NotificationActionInvokedEventArgs(
+		Notification notification,
+		NotificationAction action
+	)
+	{
+		Notification = notification;
+		Action = action;
+	}
 
-    /// <summary>The immutable notification snapshot associated with the action.</summary>
-    public Notification Notification { get; }
+	/// <summary>The immutable notification snapshot associated with the action.</summary>
+	public Notification Notification { get; }
 
-    /// <summary>The selected notification action.</summary>
-    public NotificationAction Action { get; }
+	/// <summary>The selected notification action.</summary>
+	public NotificationAction Action { get; }
 }

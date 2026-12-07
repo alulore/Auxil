@@ -6,9 +6,9 @@ namespace Auxil.CodeGeneration.Common.Syntax;
 [PublicAPI]
 public enum FileLayoutStyle
 {
-    /// <summary>TypeScript, C#: imports, then top-level declarations.</summary>
-    Module,
+	/// <summary>TypeScript, C#: imports, then top-level declarations.</summary>
+	Module,
 
-    /// <summary>GDScript: the file itself is a class (class_name/extends then members).</summary>
-    ScriptClass,
+	/// <summary>GDScript: the file itself is a class (class_name/extends then members).</summary>
+	ScriptClass,
 }

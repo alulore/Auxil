@@ -10,15 +10,15 @@ namespace Auxil.CodeGeneration.Common.Model.Statements;
 [PublicAPI]
 public sealed class CodeRawBlock : CodeStatement
 {
-    /// <summary>The block header, written exactly as given.</summary>
-    public required string Header { get; init; }
+	/// <summary>The block header, written exactly as given.</summary>
+	public required string Header { get; init; }
 
-    /// <summary>The block body statements.</summary>
-    public List<CodeStatement> Body { get; } = [];
+	/// <summary>The block body statements.</summary>
+	public List<CodeStatement> Body { get; } = [];
 
-    /// <summary>
-    /// Text appended to the closing token, or null to close bare
-    /// (e.g. "}" for a function declaration).
-    /// </summary>
-    public string? CloseSuffix { get; init; }
+	/// <summary>
+	/// Text appended to the closing token, or null to close bare
+	/// (e.g. "}" for a function declaration).
+	/// </summary>
+	public string? CloseSuffix { get; init; }
 }

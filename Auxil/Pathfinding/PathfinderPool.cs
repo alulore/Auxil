@@ -12,151 +12,151 @@ namespace Auxil.Pathfinding;
 /// </summary>
 public sealed class PathfinderPool : IDisposable
 {
-    private readonly IPathWorld _world;
-    private readonly PathfinderAlgorithm _algorithm;
-    private readonly Lock _gate = new();
-    private readonly Stack<Pathfinder> _idle = [];
-    private readonly List<Pathfinder> _live = [];
-    private readonly SemaphoreSlim _slots;
-    private bool _disposed;
+	private readonly IPathWorld _world;
+	private readonly PathfinderAlgorithm _algorithm;
+	private readonly Lock _gate = new();
+	private readonly Stack<Pathfinder> _idle = [];
+	private readonly List<Pathfinder> _live = [];
+	private readonly SemaphoreSlim _slots;
+	private bool _disposed;
 
-    /// <summary>Creates a pool over a single map.</summary>
-    /// <param name="map">The map every query runs on.</param>
-    /// <param name="algorithm">The search engine for every query.</param>
-    /// <param name="maxConcurrency">Queries allowed at once; 0 or less picks the processor count.</param>
-    public PathfinderPool(
-        PathMap map,
-        PathfinderAlgorithm algorithm = PathfinderAlgorithm.Default,
-        int maxConcurrency = 0
-    )
-        : this(IPathWorld.Require(map, nameof(map)), algorithm, maxConcurrency)
-    {
-        Map = map;
-    }
+	/// <summary>Creates a pool over a single map.</summary>
+	/// <param name="map">The map every query runs on.</param>
+	/// <param name="algorithm">The search engine for every query.</param>
+	/// <param name="maxConcurrency">Queries allowed at once; 0 or less picks the processor count.</param>
+	public PathfinderPool(
+		PathMap map,
+		PathfinderAlgorithm algorithm = PathfinderAlgorithm.Default,
+		int maxConcurrency = 0
+	)
+		: this(IPathWorld.Require(map, nameof(map)), algorithm, maxConcurrency)
+	{
+		Map = map;
+	}
 
-    /// <summary>Creates a pool over a stack of maps.</summary>
-    /// <param name="stack">The stacked maps every query runs on.</param>
-    /// <param name="algorithm">The search engine for every query.</param>
-    /// <param name="maxConcurrency">Queries allowed at once; 0 or less picks the processor count.</param>
-    public PathfinderPool(
-        PathMapStack stack,
-        PathfinderAlgorithm algorithm = PathfinderAlgorithm.Default,
-        int maxConcurrency = 0
-    )
-        : this(IPathWorld.Require(stack, nameof(stack)), algorithm, maxConcurrency)
-    {
-        Stack = stack;
-    }
+	/// <summary>Creates a pool over a stack of maps.</summary>
+	/// <param name="stack">The stacked maps every query runs on.</param>
+	/// <param name="algorithm">The search engine for every query.</param>
+	/// <param name="maxConcurrency">Queries allowed at once; 0 or less picks the processor count.</param>
+	public PathfinderPool(
+		PathMapStack stack,
+		PathfinderAlgorithm algorithm = PathfinderAlgorithm.Default,
+		int maxConcurrency = 0
+	)
+		: this(IPathWorld.Require(stack, nameof(stack)), algorithm, maxConcurrency)
+	{
+		Stack = stack;
+	}
 
-    private PathfinderPool(IPathWorld world, PathfinderAlgorithm algorithm, int maxConcurrency)
-    {
-        _world = world;
-        _algorithm = algorithm;
-        int limit = maxConcurrency > 0 ? maxConcurrency : Environment.ProcessorCount;
-        _slots = new SemaphoreSlim(limit, limit);
-    }
+	private PathfinderPool(IPathWorld world, PathfinderAlgorithm algorithm, int maxConcurrency)
+	{
+		_world = world;
+		_algorithm = algorithm;
+		int limit = maxConcurrency > 0 ? maxConcurrency : Environment.ProcessorCount;
+		_slots = new SemaphoreSlim(limit, limit);
+	}
 
-    /// <summary>The map every query runs on; null when the pool was created from a stack.</summary>
-    public PathMap? Map { get; }
+	/// <summary>The map every query runs on; null when the pool was created from a stack.</summary>
+	public PathMap? Map { get; }
 
-    /// <summary>The stack every query runs on; null when the pool was created from a single map.</summary>
-    public PathMapStack? Stack { get; }
+	/// <summary>The stack every query runs on; null when the pool was created from a single map.</summary>
+	public PathMapStack? Stack { get; }
 
-    /// <summary>The search engine every query uses.</summary>
-    public PathfinderAlgorithm Algorithm => _algorithm;
+	/// <summary>The search engine every query uses.</summary>
+	public PathfinderAlgorithm Algorithm => _algorithm;
 
-    /// <summary>
-    /// Finds a route on a pool worker. Queries beyond the concurrency limit wait for a free slot.
-    /// Cancelling only stops a query that has not started yet; a running search finishes first.
-    /// </summary>
-    /// <param name="start">Where the route begins.</param>
-    /// <param name="goal">Where the route ends.</param>
-    /// <param name="cancellationToken">Stops a query that is still waiting for a free slot.</param>
-    public async Task<PathResult> FindPathAsync(
-        PathPoint start,
-        PathPoint goal,
-        CancellationToken cancellationToken = default
-    )
-    {
-        ThrowIfDisposed();
-        await _slots.WaitAsync(cancellationToken).ConfigureAwait(false);
+	/// <summary>
+	/// Finds a route on a pool worker. Queries beyond the concurrency limit wait for a free slot.
+	/// Cancelling only stops a query that has not started yet; a running search finishes first.
+	/// </summary>
+	/// <param name="start">Where the route begins.</param>
+	/// <param name="goal">Where the route ends.</param>
+	/// <param name="cancellationToken">Stops a query that is still waiting for a free slot.</param>
+	public async Task<PathResult> FindPathAsync(
+		PathPoint start,
+		PathPoint goal,
+		CancellationToken cancellationToken = default
+	)
+	{
+		ThrowIfDisposed();
+		await _slots.WaitAsync(cancellationToken).ConfigureAwait(false);
 
-        Pathfinder worker = RentWorker();
-        try
-        {
-            return await Task.Run(() => worker.FindPath(start, goal), cancellationToken)
-                .ConfigureAwait(false);
-        }
-        finally
-        {
-            ReturnWorker(worker);
-        }
-    }
+		Pathfinder worker = RentWorker();
+		try
+		{
+			return await Task.Run(() => worker.FindPath(start, goal), cancellationToken)
+				.ConfigureAwait(false);
+		}
+		finally
+		{
+			ReturnWorker(worker);
+		}
+	}
 
-    private void ThrowIfDisposed()
-    {
-        lock (_gate)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-        }
-    }
+	private void ThrowIfDisposed()
+	{
+		lock (_gate)
+		{
+			ObjectDisposedException.ThrowIf(_disposed, this);
+		}
+	}
 
-    private Pathfinder RentWorker()
-    {
-        lock (_gate)
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_idle.TryPop(out Pathfinder? worker))
-            {
-                return worker;
-            }
+	private Pathfinder RentWorker()
+	{
+		lock (_gate)
+		{
+			ObjectDisposedException.ThrowIf(_disposed, this);
+			if (_idle.TryPop(out Pathfinder? worker))
+			{
+				return worker;
+			}
 
-            _live.Add(CreateWorker());
-            return _live[^1];
-        }
-    }
+			_live.Add(CreateWorker());
+			return _live[^1];
+		}
+	}
 
-    private void ReturnWorker(Pathfinder worker)
-    {
-        lock (_gate)
-        {
-            if (_disposed)
-            {
-                _live.Remove(worker);
-                worker.Dispose();
-                return;
-            }
+	private void ReturnWorker(Pathfinder worker)
+	{
+		lock (_gate)
+		{
+			if (_disposed)
+			{
+				_live.Remove(worker);
+				worker.Dispose();
+				return;
+			}
 
-            _idle.Push(worker);
-            _slots.Release();
-        }
-    }
+			_idle.Push(worker);
+			_slots.Release();
+		}
+	}
 
-    /// <summary>Disposes the idle workers. Queries already running finish on their own.</summary>
-    public void Dispose()
-    {
-        lock (_gate)
-        {
-            if (_disposed)
-            {
-                return;
-            }
+	/// <summary>Disposes the idle workers. Queries already running finish on their own.</summary>
+	public void Dispose()
+	{
+		lock (_gate)
+		{
+			if (_disposed)
+			{
+				return;
+			}
 
-            _disposed = true;
-            while (_idle.TryPop(out Pathfinder? worker))
-            {
-                _live.Remove(worker);
-                worker.Dispose();
-            }
+			_disposed = true;
+			while (_idle.TryPop(out Pathfinder? worker))
+			{
+				_live.Remove(worker);
+				worker.Dispose();
+			}
 
-            _slots.Dispose();
-        }
-    }
+			_slots.Dispose();
+		}
+	}
 
-    private Pathfinder CreateWorker()
-    {
-        return _world is PathMapStack stack
-            ? new Pathfinder(stack, _algorithm)
-            : new Pathfinder((PathMap)_world, _algorithm);
-    }
+	private Pathfinder CreateWorker()
+	{
+		return _world is PathMapStack stack
+			? new Pathfinder(stack, _algorithm)
+			: new Pathfinder((PathMap)_world, _algorithm);
+	}
 }

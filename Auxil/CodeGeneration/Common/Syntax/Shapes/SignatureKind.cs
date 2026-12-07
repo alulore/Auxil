@@ -4,12 +4,12 @@ namespace Auxil.CodeGeneration.Common.Syntax.Shapes;
 [PublicAPI]
 public enum SignatureKind
 {
-    /// <summary>A method (class member).</summary>
-    Method,
+	/// <summary>A method (class member).</summary>
+	Method,
 
-    /// <summary>A constructor.</summary>
-    Constructor,
+	/// <summary>A constructor.</summary>
+	Constructor,
 
-    /// <summary>A top-level function.</summary>
-    Function,
+	/// <summary>A top-level function.</summary>
+	Function,
 }
