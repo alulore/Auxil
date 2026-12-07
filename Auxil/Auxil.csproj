@@ -8,7 +8,7 @@
 
 		<!-- NuGet Package Metadata -->
 		<PackageId>Auxil</PackageId>
-		<Version>0.3.1</Version>
+		<Version>0.4.0</Version>
 		<Authors>UPhoricStudios</Authors>
 		<Company>UPhoricStudios</Company>
 		<Description>A modern .NET utility library: fluent string manipulation, text analysis, result types, semantic versions, async CLI execution, JSON helpers, regex building, fuzzy search, dummy data, and code generation. Built on .NET 11 with C# extension members.</Description>

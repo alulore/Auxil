@@ -6,7 +6,7 @@ restores from the default NuGet source, with no extra feed or credentials.
 ## Package Reference
 
 ```xml
-<PackageReference Include="Auxil" Version="0.3.1" />
+<PackageReference Include="Auxil" Version="0.4.0" />
 ```
 
 Or install it from the command line:
