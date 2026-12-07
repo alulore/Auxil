@@ -11,14 +11,8 @@ public sealed record CodeType(string Name)
 {
 	/// <summary>Creates a type reference from a canonical type name.</summary>
 	/// <param name="name">The canonical type name.</param>
-	public static CodeType Of(string name)
-	{
-		return new CodeType(name);
-	}
+	public static CodeType Of(string name) => new(name);
 
 	/// <summary>The canonical type name.</summary>
-	public override string ToString()
-	{
-		return Name;
-	}
+	public override string ToString() => Name;
 }

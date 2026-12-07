@@ -40,6 +40,18 @@ public sealed class PathMapStack : IPathWorld
 	/// <summary>True when at least one tile on any layer has an extra cost.</summary>
 	public bool HasTerrainCosts { get; private set; }
 
+	Grid IPathWorld.Grid =>
+		_grid
+		?? throw new InvalidOperationException("The stack has no layers; call AddLayer first.");
+
+	int[] IPathWorld.ExtraCosts => _extraCosts;
+
+	int IPathWorld.Width => Width;
+
+	int IPathWorld.Height => Height;
+
+	int IPathWorld.LayerCount => LayerCount;
+
 	/// <summary>
 	/// Adds a map as the next layer, copying its tiles. The first layer fixes the size; every
 	/// later layer must match it.
@@ -179,18 +191,6 @@ public sealed class PathMapStack : IPathWorld
 		_extraCosts[IndexOf(x, y, layer)] = extraCost;
 		HasTerrainCosts = true;
 	}
-
-	Grid IPathWorld.Grid =>
-		_grid
-		?? throw new InvalidOperationException("The stack has no layers; call AddLayer first.");
-
-	int[] IPathWorld.ExtraCosts => _extraCosts;
-
-	int IPathWorld.Width => Width;
-
-	int IPathWorld.Height => Height;
-
-	int IPathWorld.LayerCount => LayerCount;
 
 	int IPathWorld.ToIndex(PathPoint point) => IndexOf(point.X, point.Y, point.Layer);
 

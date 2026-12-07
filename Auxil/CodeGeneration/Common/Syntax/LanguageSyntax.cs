@@ -150,22 +150,16 @@ public sealed class LanguageSyntax
 	/// Maps a canonical type name to this language's name.
 	/// Unknown names (custom classes, engine types) pass through unchanged.
 	/// </summary>
-	public string MapType(CodeType type)
-	{
-		return TypeMap.TryGetValue(type.Name, out string? mapped) ? mapped : type.Name;
-	}
+	public string MapType(CodeType type) =>
+		TypeMap.TryGetValue(type.Name, out string? mapped) ? mapped : type.Name;
 
 	/// <summary>Whether this language renders the given modifier.</summary>
-	public bool IsModifierSupported(CodeModifier modifier)
-	{
-		return ModifierKeywords.ContainsKey(modifier);
-	}
+	public bool IsModifierSupported(CodeModifier modifier) =>
+		ModifierKeywords.ContainsKey(modifier);
 
 	/// <summary>Keyword for a supported modifier, or null when unsupported.</summary>
-	public string? GetModifierKeyword(CodeModifier modifier)
-	{
-		return ModifierKeywords.GetValueOrDefault(modifier);
-	}
+	public string? GetModifierKeyword(CodeModifier modifier) =>
+		ModifierKeywords.GetValueOrDefault(modifier);
 
 	/// <summary>
 	/// Builds the modifier prefix for a declaration, in enum order,

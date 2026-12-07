@@ -31,10 +31,7 @@ public sealed class FileScope<TLanguage> : IScope
 	}
 
 	/// <summary>Alias of EndFile(): completes the file and returns to the builder.</summary>
-	public CodeBuilder<TLanguage> End()
-	{
-		return EndFile();
-	}
+	public CodeBuilder<TLanguage> End() => EndFile();
 
 	/// <summary>Adds a comment to the file.</summary>
 	/// <param name="text">The comment text.</param>
@@ -107,10 +104,7 @@ public sealed class FileScope<TLanguage> : IScope
 		string name,
 		string typeName,
 		string? defaultValue = null
-	)
-	{
-		return Field(name, CodeType.Of(typeName), defaultValue);
-	}
+	) => Field(name, CodeType.Of(typeName), defaultValue);
 
 	/// <summary>Adds a top-level property.</summary>
 	/// <param name="name">The property name.</param>
@@ -128,10 +122,8 @@ public sealed class FileScope<TLanguage> : IScope
 	/// <summary>Adds a top-level property using a type name string.</summary>
 	/// <param name="name">The property name.</param>
 	/// <param name="typeName">The property type name.</param>
-	public PropertyScope<TLanguage, FileScope<TLanguage>> Property(string name, string typeName)
-	{
-		return Property(name, CodeType.Of(typeName));
-	}
+	public PropertyScope<TLanguage, FileScope<TLanguage>> Property(string name, string typeName) =>
+		Property(name, CodeType.Of(typeName));
 
 	/// <summary>Adds a top-level method (the file-as-class form in GDScript).</summary>
 	/// <param name="name">The method name.</param>

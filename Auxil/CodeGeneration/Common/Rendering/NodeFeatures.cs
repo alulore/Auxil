@@ -187,13 +187,11 @@ internal static class NodeFeatures
 		}
 	}
 
-	private static bool IsInterfaceMember(Type nodeType)
-	{
-		return nodeType == typeof(CodeComment)
-			|| nodeType == typeof(CodeField)
-			|| nodeType == typeof(CodeProperty)
-			|| nodeType == typeof(CodeMethod);
-	}
+	private static bool IsInterfaceMember(Type nodeType) =>
+		nodeType == typeof(CodeComment)
+		|| nodeType == typeof(CodeField)
+		|| nodeType == typeof(CodeProperty)
+		|| nodeType == typeof(CodeMethod);
 
 	private static void RenderNode(
 		RenderContext ctx,

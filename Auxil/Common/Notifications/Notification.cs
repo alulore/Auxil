@@ -60,8 +60,5 @@ public sealed record Notification(string Title)
 
 	/// <summary>Returns whether the notification's expiration time has been reached.</summary>
 	/// <param name="now">The time against which expiration is evaluated.</param>
-	public bool IsExpired(DateTimeOffset now)
-	{
-		return ExpiresAt is { } expiresAt && expiresAt <= now;
-	}
+	public bool IsExpired(DateTimeOffset now) => ExpiresAt is { } expiresAt && expiresAt <= now;
 }

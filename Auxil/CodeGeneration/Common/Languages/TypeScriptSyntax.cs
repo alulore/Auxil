@@ -10,9 +10,8 @@ namespace Auxil.CodeGeneration.Common.Languages;
 public static class TypeScriptSyntax
 {
 	/// <summary>Creates the TypeScript language profile.</summary>
-	public static LanguageSyntax Create()
-	{
-		return new LanguageSyntax
+	public static LanguageSyntax Create() =>
+		new()
 		{
 			BlockStyle = BlockStyle.Braces,
 			BlockOpen = " {",
@@ -57,5 +56,4 @@ public static class TypeScriptSyntax
 			EnumCloseSuffix = ";",
 			EnumTrailingComma = false,
 		};
-	}
 }

@@ -2,7 +2,7 @@ namespace Auxil.Common.Text;
 
 /// <summary>Options controlling text analysis operations such as word and sentence counting.</summary>
 [PublicAPI]
-public record TextOptions
+public sealed record TextOptions
 {
 	/// <summary>Excludes end-of-line characters from character counts.</summary>
 	public bool ExcludeEndLineCharacters { get; init; } = true;

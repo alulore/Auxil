@@ -13,7 +13,7 @@ namespace Auxil.CodeGeneration.Common.Builders;
 /// misuse becomes a compile-time error instead of a runtime one.
 /// </summary>
 [PublicAPI]
-public class CodeBuilder<TLanguage>
+public sealed class CodeBuilder<TLanguage>
 	where TLanguage : struct, ILanguage
 {
 	private bool _fileOpen;
@@ -109,24 +109,15 @@ public class CodeBuilder<TLanguage>
 	}
 
 	/// <summary>Renders the model to a string in the target language.</summary>
-	public override string ToString()
-	{
-		return Render();
-	}
+	public override string ToString() => Render();
 
-	internal void CloseFile()
-	{
-		_fileOpen = false;
-	}
+	internal void CloseFile() => _fileOpen = false;
 
-	private List<CodeStatement>? FindStatementParent(string id)
-	{
-		return Model is null ? null : FindStatementParentInNode(Model, id);
-	}
+	private List<CodeStatement>? FindStatementParent(string id) =>
+		Model is null ? null : FindStatementParentInNode(Model, id);
 
-	private static List<CodeStatement>? FindStatementParentInNode(CodeNode node, string id)
-	{
-		return node switch
+	private static List<CodeStatement>? FindStatementParentInNode(CodeNode node, string id) =>
+		node switch
 		{
 			CodeFile file => FindStatementParentInChildren(file.Children, id),
 			CodeNamespace namespaceNode => FindStatementParentInChildren(
@@ -142,7 +133,6 @@ public class CodeBuilder<TLanguage>
 				?? FindStatementParentInBody(property.SetterBody, id),
 			_ => null,
 		};
-	}
 
 	private static List<CodeStatement>? FindStatementParentInChildren(
 		IEnumerable<CodeNode> children,
@@ -161,10 +151,8 @@ public class CodeBuilder<TLanguage>
 		return null;
 	}
 
-	private static List<CodeStatement>? FindStatementParentInBody(CodeBody? body, string id)
-	{
-		return body is null ? null : FindStatementParentInStatements(body.Statements, id);
-	}
+	private static List<CodeStatement>? FindStatementParentInBody(CodeBody? body, string id) =>
+		body is null ? null : FindStatementParentInStatements(body.Statements, id);
 
 	private static List<CodeStatement>? FindStatementParentInStatements(
 		List<CodeStatement> statements,

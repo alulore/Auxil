@@ -21,10 +21,7 @@ public sealed class PropertyScope<TLanguage, TParent>
 	}
 
 	/// <summary>Returns to the parent scope.</summary>
-	public TParent EndProperty()
-	{
-		return End();
-	}
+	public TParent EndProperty() => End();
 
 	/// <summary>Makes the property get-only (removes the setter).</summary>
 	public PropertyScope<TLanguage, TParent> GetOnly()

@@ -8,7 +8,7 @@ namespace Auxil.Tests.Pathfinding;
 /// diagonal needs at least one walkable orthogonal neighbour). Complements the hand-picked
 /// behaviour tests; the map generation is deterministic, so failures reproduce.
 /// </summary>
-public class RandomConsistencyTests
+public sealed class RandomConsistencyTests
 {
 	private static readonly PathfinderAlgorithm[] Algorithms =
 	[

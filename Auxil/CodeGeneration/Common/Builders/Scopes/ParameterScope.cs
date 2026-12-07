@@ -42,10 +42,8 @@ public abstract class ParameterScope<TLanguage, TScope, TParent>
 	/// <param name="name">The parameter name.</param>
 	/// <param name="typeName">The parameter type name.</param>
 	/// <param name="defaultValue">An optional default value, as a raw expression.</param>
-	public TScope Parameter(string name, string typeName, string? defaultValue = null)
-	{
-		return Parameter(name, CodeType.Of(typeName), defaultValue);
-	}
+	public TScope Parameter(string name, string typeName, string? defaultValue = null) =>
+		Parameter(name, CodeType.Of(typeName), defaultValue);
 
 	/// <summary>
 	/// Marks the most recently added parameter as nullable (may be absent).

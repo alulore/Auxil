@@ -5,7 +5,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Common.Text;
 
 [TestSubject(typeof(RegexLibrary))]
-public class RegexLibraryTest
+public sealed class RegexLibraryTest
 {
 	private static bool Matches(string pattern, string input) => Regex.IsMatch(input, pattern);
 

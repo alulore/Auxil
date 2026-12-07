@@ -6,7 +6,7 @@ namespace Auxil.Tests.Pathfinding;
 /// Black-box tests for the shared-goal flow field: distances, per-step movement and whole routes.
 /// No engine types, no internals.
 /// </summary>
-public class CrowdFieldTests
+public sealed class CrowdFieldTests
 {
 	[Fact]
 	public void FieldRoute_MatchesThePathfinder()

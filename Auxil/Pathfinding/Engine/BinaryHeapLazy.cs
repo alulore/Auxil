@@ -10,7 +10,6 @@ internal struct BinaryHeapLazy
 {
 	private int[] _key;
 	private int[] _id;
-	private int _count;
 
 	public BinaryHeapLazy(int capacity)
 	{
@@ -20,34 +19,34 @@ internal struct BinaryHeapLazy
 		}
 		_key = new int[capacity];
 		_id = new int[capacity];
-		_count = 0;
+		Count = 0;
 	}
 
-	public int Count => _count;
+	public int Count { get; private set; }
 
 	public void Init(Grid grid)
 	{
 		int cap = Math.Min(grid.Size, 1 << 18);
-		if (_key == null || _key.Length < cap)
+		if (_key is null || _key.Length < cap)
 		{
 			_key = new int[cap];
 			_id = new int[cap];
 		}
-		_count = 0;
+		Count = 0;
 	}
 
-	public void Clear() => _count = 0;
+	public void Clear() => Count = 0;
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public void Push(int key, int id)
 	{
-		if (_count == _key.Length)
+		if (Count == _key.Length)
 		{
 			Grow();
 		}
 		int[] keys = _key,
 			ids = _id;
-		int i = _count++;
+		int i = Count++;
 		while (i > 0)
 		{
 			int p = (i - 1) >> 1;
@@ -69,7 +68,7 @@ internal struct BinaryHeapLazy
 		int[] keys = _key,
 			ids = _id;
 		int id = ids[0];
-		int n = --_count;
+		int n = --Count;
 		if (n > 0)
 		{
 			int k = keys[n],

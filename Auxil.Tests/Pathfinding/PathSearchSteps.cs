@@ -6,16 +6,19 @@ internal static class PathSearchSteps
 {
 	private const int StepLimit = 10_000;
 
-	public static int RunToCompletion(this PathSearch search, int budget)
+	extension(PathSearch search)
 	{
-		int steps = 0;
-		while (search.Step(budget) is null)
+		public int RunToCompletion(int budget)
 		{
-			search.IsComplete.ShouldBeFalse();
-			steps++;
-			steps.ShouldBeLessThan(StepLimit);
-		}
+			int steps = 0;
+			while (search.Step(budget) is null)
+			{
+				search.IsComplete.ShouldBeFalse();
+				steps++;
+				steps.ShouldBeLessThan(StepLimit);
+			}
 
-		return steps;
+			return steps;
+		}
 	}
 }

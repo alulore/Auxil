@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration.GDScriptTests;
 
-public class RenderGuardTest
+public sealed class RenderGuardTest
 {
 	[Fact]
 	public void SecondFileThrows()

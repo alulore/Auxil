@@ -5,7 +5,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Utilities;
 
 [TestSubject(typeof(NewLine))]
-public class NewLineTest
+public sealed class NewLineTest
 {
 	[Theory]
 	[InlineData(NewLineCharacter.LineFeed, "\n")]

@@ -21,10 +21,7 @@ public sealed class InterfaceScope<TLanguage, TParent>
 	internal CodeInterface InterfaceNode { get; }
 
 	/// <summary>Returns to the parent scope.</summary>
-	public TParent EndInterface()
-	{
-		return End();
-	}
+	public TParent EndInterface() => End();
 
 	/// <summary>Adds base interfaces the current interface extends.</summary>
 	/// <param name="interfaces">The base interface names.</param>
@@ -70,10 +67,7 @@ public sealed class InterfaceScope<TLanguage, TParent>
 		string name,
 		string typeName,
 		string? defaultValue = null
-	)
-	{
-		return Field(name, CodeType.Of(typeName), defaultValue);
-	}
+	) => Field(name, CodeType.Of(typeName), defaultValue);
 
 	/// <summary>Adds a property to the interface.</summary>
 	/// <param name="name">The property name.</param>
@@ -98,10 +92,7 @@ public sealed class InterfaceScope<TLanguage, TParent>
 	public PropertyScope<TLanguage, InterfaceScope<TLanguage, TParent>> Property(
 		string name,
 		string typeName
-	)
-	{
-		return Property(name, CodeType.Of(typeName));
-	}
+	) => Property(name, CodeType.Of(typeName));
 
 	/// <summary>Adds a method signature to the interface.</summary>
 	/// <param name="name">The method name.</param>

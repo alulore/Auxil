@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration;
 
-public class CodeBuilderCoverageTest
+public sealed class CodeBuilderCoverageTest
 {
 	private static string Render<TLanguage>(Action<FileScope<TLanguage>> configure)
 		where TLanguage : struct, ILanguage

@@ -4,7 +4,7 @@ namespace Auxil.CodeGeneration.Common;
 /// Formatting options shared by all languages.
 /// </summary>
 [PublicAPI]
-public class CodeBuilderOptions
+public sealed class CodeBuilderOptions
 {
 	/// <summary>The string used for one indentation level.</summary>
 	public string Indent { get; set; } = "    ";

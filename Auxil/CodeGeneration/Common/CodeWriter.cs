@@ -9,7 +9,7 @@ namespace Auxil.CodeGeneration.Common;
 /// LanguageSyntax profile — no tokens are hardcoded here.
 /// </summary>
 [PublicAPI]
-public class CodeWriter
+public sealed class CodeWriter
 {
 	private readonly StringBuilder _builder = new();
 	private int _indentLevel;
@@ -31,22 +31,13 @@ public class CodeWriter
 	public CodeBuilderOptions Options { get; }
 
 	/// <summary>Increases the indentation level.</summary>
-	public void Indent()
-	{
-		_indentLevel++;
-	}
+	public void Indent() => _indentLevel++;
 
 	/// <summary>Decreases the indentation level, never below zero.</summary>
-	public void Dedent()
-	{
-		_indentLevel = Math.Max(0, _indentLevel - 1);
-	}
+	public void Dedent() => _indentLevel = Math.Max(0, _indentLevel - 1);
 
 	/// <summary>Resets the indentation level to zero.</summary>
-	public void ResetIndent()
-	{
-		_indentLevel = 0;
-	}
+	public void ResetIndent() => _indentLevel = 0;
 
 	/// <summary>Writes text at the current position, applying indentation on a fresh line.</summary>
 	/// <param name="text">The text to write.</param>
@@ -212,36 +203,23 @@ public class CodeWriter
 	/// (semicolon or empty) from the language profile unless the
 	/// options override it.
 	/// </summary>
-	public void WriteStatement(string text)
-	{
-		WriteLine(text + GetStatementTerminator());
-	}
+	public void WriteStatement(string text) => WriteLine(text + GetStatementTerminator());
 
 	/// <summary>The statement terminator honoring the options override.</summary>
-	public string GetStatementTerminator()
-	{
-		return Options.Semicolons switch
+	public string GetStatementTerminator() =>
+		Options.Semicolons switch
 		{
 			true => ";",
 			false => string.Empty,
 			null => Syntax.StatementTerminator,
 		};
-	}
 
 	/// <summary>The indentation string for the current level.</summary>
-	public string GetIndent()
-	{
-		return string.Concat(Enumerable.Repeat(Options.Indent, _indentLevel));
-	}
+	public string GetIndent() => string.Concat(Enumerable.Repeat(Options.Indent, _indentLevel));
 
 	/// <summary>The text written so far.</summary>
-	public override string ToString()
-	{
-		return _builder.ToString();
-	}
+	public override string ToString() => _builder.ToString();
 
-	private static string[] SplitLines(string text)
-	{
-		return text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-	}
+	private static string[] SplitLines(string text) =>
+		text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
 }

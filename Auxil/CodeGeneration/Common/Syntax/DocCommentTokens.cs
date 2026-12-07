@@ -12,8 +12,5 @@ public sealed record DocCommentTokens(string? Open, string LinePrefix, string? C
 
 	/// <summary>Creates tokens that prefix every doc line (e.g. "## " or "/// ").</summary>
 	/// <param name="prefix">The per-line prefix.</param>
-	public static DocCommentTokens LinePrefixStyle(string prefix)
-	{
-		return new DocCommentTokens(null, prefix, null);
-	}
+	public static DocCommentTokens LinePrefixStyle(string prefix) => new(null, prefix, null);
 }

@@ -6,7 +6,7 @@ namespace Auxil.Tests.Pathfinding;
 /// Black-box tests for stacked maps: layers, stairs, and routes that cross between floors.
 /// No engine types, no internals.
 /// </summary>
-public class PathMapStackTests
+public sealed class PathMapStackTests
 {
 	private const int Straight = 10;
 	private const int Diagonal = 14;

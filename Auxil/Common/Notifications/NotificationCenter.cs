@@ -156,18 +156,12 @@ public sealed class NotificationCenter
 	/// <summary>Marks an existing notification as read.</summary>
 	/// <param name="id">The notification identifier.</param>
 	/// <returns><c>true</c> when the read state changed; otherwise <c>false</c>.</returns>
-	public bool MarkRead(string id)
-	{
-		return SetReadState(id, true);
-	}
+	public bool MarkRead(string id) => SetReadState(id, true);
 
 	/// <summary>Marks an existing notification as unread.</summary>
 	/// <param name="id">The notification identifier.</param>
 	/// <returns><c>true</c> when the read state changed; otherwise <c>false</c>.</returns>
-	public bool MarkUnread(string id)
-	{
-		return SetReadState(id, false);
-	}
+	public bool MarkUnread(string id) => SetReadState(id, false);
 
 	/// <summary>Dismisses an active notification and retains it in history.</summary>
 	/// <param name="id">The notification identifier.</param>
@@ -497,10 +491,7 @@ public sealed class NotificationCenter
 		}
 	}
 
-	private static void ValidateId(string id)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(id);
-	}
+	private static void ValidateId(string id) => ArgumentException.ThrowIfNullOrWhiteSpace(id);
 
 	private static void ValidateNotification(Notification notification)
 	{
@@ -560,27 +551,20 @@ public sealed class NotificationCenter
 		}
 	}
 
-	private static Notification Normalize(Notification notification)
-	{
-		return notification with
+	private static Notification Normalize(Notification notification) =>
+		notification with
 		{
 			Actions = CopyActions(notification.Actions),
 			Tags = CopyTags(notification.Tags),
 			Metadata = CopyMetadata(notification.Metadata),
 		};
-	}
 
 	private static ImmutableArray<NotificationAction> CopyActions(
 		ImmutableArray<NotificationAction> actions
-	)
-	{
-		return actions.IsDefaultOrEmpty ? [] : [.. actions];
-	}
+	) => actions.IsDefaultOrEmpty ? [] : [.. actions];
 
-	private static ImmutableArray<string> CopyTags(ImmutableArray<string> tags)
-	{
-		return tags.IsDefaultOrEmpty ? [] : [.. tags];
-	}
+	private static ImmutableArray<string> CopyTags(ImmutableArray<string> tags) =>
+		tags.IsDefaultOrEmpty ? [] : [.. tags];
 
 	private static ImmutableDictionary<string, string> CopyMetadata(
 		ImmutableDictionary<string, string> metadata

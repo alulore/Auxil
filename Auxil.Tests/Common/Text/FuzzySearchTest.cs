@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Common.Text;
 
 [TestSubject(typeof(FuzzySearch))]
-public class FuzzySearchTest
+public sealed class FuzzySearchTest
 {
 	[Fact]
 	public void FindMatches_RanksExactMatchFirst()

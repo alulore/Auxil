@@ -22,12 +22,9 @@ namespace Auxil.Pathfinding;
 /// </summary>
 public sealed class Pathfinder : IDisposable
 {
-	private readonly IPathWorld _world;
-	private readonly IPathFinder _engine;
 	private readonly List<int> _idBuffer = [with(1024)];
 	private readonly List<int> _goalBuffer = [with(16)];
 	private MultiGoalAStar? _multiGoalEngine;
-	private bool _disposed;
 
 	/// <summary>Creates a pathfinder for a single map.</summary>
 	/// <param name="map">The map to search. It may change afterwards; the next query sees the change.</param>
@@ -52,12 +49,12 @@ public sealed class Pathfinder : IDisposable
 
 	private Pathfinder(IPathWorld world, PathfinderAlgorithm algorithm)
 	{
-		_world = world;
+		World = world;
 		ValidateAlgorithm(world, algorithm);
 
 		Algorithm = algorithm;
-		_engine = CreateEngine(world, algorithm);
-		_engine.Init(world.Grid);
+		Engine = CreateEngine(world, algorithm);
+		Engine.Init(world.Grid);
 	}
 
 	/// <summary>The map this pathfinder searches; null when it was created from a stack.</summary>
@@ -72,13 +69,13 @@ public sealed class Pathfinder : IDisposable
 	/// <summary>Behaviour knobs; smoothing is on by default.</summary>
 	public PathfinderOptions Options { get; } = new();
 
-	internal IPathWorld World => _world;
+	internal IPathWorld World { get; }
 
-	internal IPathFinder Engine => _engine;
+	internal IPathFinder Engine { get; }
 
-	internal WeightedAStar? SteppableEngine => _engine as WeightedAStar;
+	internal WeightedAStar? SteppableEngine => Engine as WeightedAStar;
 
-	internal bool Disposed => _disposed;
+	internal bool Disposed { get; private set; }
 
 	/// <summary>
 	/// Finds a route from start to goal. Never throws for bad input: out-of-bounds points and
@@ -91,35 +88,35 @@ public sealed class Pathfinder : IDisposable
 	/// <returns>True when a route was found.</returns>
 	public bool TryFindPath(PathPoint start, PathPoint goal, out PathResult result)
 	{
-		ObjectDisposedException.ThrowIf(_disposed, this);
+		ObjectDisposedException.ThrowIf(Disposed, this);
 
-		if (!_world.Contains(start) || !_world.Contains(goal))
+		if (!World.Contains(start) || !World.Contains(goal))
 		{
 			result = PathResult.Failure(PathStatus.Invalid, goal);
 			return false;
 		}
 
-		if (_world.IsBlocked(start))
+		if (World.IsBlocked(start))
 		{
 			result = PathResult.Failure(PathStatus.StartBlocked, goal);
 			return false;
 		}
 
-		if (_world.IsBlocked(goal))
+		if (World.IsBlocked(goal))
 		{
 			result = PathResult.Failure(PathStatus.GoalBlocked, goal);
 			return false;
 		}
 
-		int startId = _world.ToIndex(start);
-		int goalId = _world.ToIndex(goal);
+		int startId = World.ToIndex(start);
+		int goalId = World.ToIndex(goal);
 		if (startId == goalId)
 		{
 			result = PathResult.Success(goal, [start], 0, 0);
 			return true;
 		}
 
-		bool found = _engine.FindPath(startId, goalId, out int cost, out int expanded);
+		bool found = Engine.FindPath(startId, goalId, out int cost, out int expanded);
 		result = BuildResult(
 			goal,
 			goalId,
@@ -155,16 +152,16 @@ public sealed class Pathfinder : IDisposable
 		out PathResult result
 	)
 	{
-		ObjectDisposedException.ThrowIf(_disposed, this);
+		ObjectDisposedException.ThrowIf(Disposed, this);
 		ArgumentNullException.ThrowIfNull(goals);
 
-		if (!_world.Contains(start))
+		if (!World.Contains(start))
 		{
 			result = PathResult.Failure(PathStatus.Invalid, start);
 			return false;
 		}
 
-		if (_world.IsBlocked(start))
+		if (World.IsBlocked(start))
 		{
 			result = PathResult.Failure(PathStatus.StartBlocked, start);
 			return false;
@@ -173,9 +170,9 @@ public sealed class Pathfinder : IDisposable
 		_goalBuffer.Clear();
 		foreach (PathPoint goal in goals)
 		{
-			if (_world.Contains(goal) && !_world.IsBlocked(goal))
+			if (World.Contains(goal) && !World.IsBlocked(goal))
 			{
-				_goalBuffer.Add(_world.ToIndex(goal));
+				_goalBuffer.Add(World.ToIndex(goal));
 			}
 		}
 
@@ -187,7 +184,7 @@ public sealed class Pathfinder : IDisposable
 
 		MultiGoalAStar engine = EnsureMultiGoalEngine();
 		bool found = engine.FindPath(
-			_world.ToIndex(start),
+			World.ToIndex(start),
 			_goalBuffer,
 			out int reachedGoalId,
 			out int cost,
@@ -199,12 +196,12 @@ public sealed class Pathfinder : IDisposable
 			return false;
 		}
 
-		PathPoint reachedGoal = _world.ToPoint(reachedGoalId);
+		PathPoint reachedGoal = World.ToPoint(reachedGoalId);
 		engine.CollectPath(reachedGoalId, _idBuffer);
 		IReadOnlyList<PathPoint> points = ConvertPath(_idBuffer);
 		if (Options.Smooth)
 		{
-			points = PathSmoother.Smooth(_world, points);
+			points = PathSmoother.Smooth(World, points);
 		}
 
 		result = PathResult.Success(reachedGoal, points, cost, expanded);
@@ -232,20 +229,20 @@ public sealed class Pathfinder : IDisposable
 	/// <param name="goal">Where the route ends.</param>
 	public PathSearch BeginSearch(PathPoint start, PathPoint goal)
 	{
-		ObjectDisposedException.ThrowIf(_disposed, this);
+		ObjectDisposedException.ThrowIf(Disposed, this);
 		return new PathSearch(this, start, goal);
 	}
 
 	/// <summary>Releases the search buffers; the instance cannot be used afterwards.</summary>
 	public void Dispose()
 	{
-		if (_disposed)
+		if (Disposed)
 		{
 			return;
 		}
 
-		_disposed = true;
-		_engine.Release();
+		Disposed = true;
+		Engine.Release();
 		_multiGoalEngine?.Release();
 		_multiGoalEngine = null;
 	}
@@ -263,11 +260,11 @@ public sealed class Pathfinder : IDisposable
 			return PathResult.Failure(status, goal, expanded);
 		}
 
-		if (_engine is GridSearchBase gridEngine)
+		if (Engine is GridSearchBase gridEngine)
 		{
 			gridEngine.CollectPath(goalId, _idBuffer);
 		}
-		else if (_engine is HpaStar hpaEngine)
+		else if (Engine is HpaStar hpaEngine)
 		{
 			hpaEngine.CollectPath(_idBuffer);
 		}
@@ -279,7 +276,7 @@ public sealed class Pathfinder : IDisposable
 		IReadOnlyList<PathPoint> points = ConvertPath(_idBuffer);
 		if (Options.Smooth)
 		{
-			points = PathSmoother.Smooth(_world, points);
+			points = PathSmoother.Smooth(World, points);
 		}
 
 		return PathResult.Success(goal, points, cost, expanded);
@@ -289,8 +286,8 @@ public sealed class Pathfinder : IDisposable
 	{
 		if (_multiGoalEngine is null)
 		{
-			_multiGoalEngine = new MultiGoalAStar(_world.ExtraCosts);
-			_multiGoalEngine.Init(_world.Grid);
+			_multiGoalEngine = new MultiGoalAStar(World.ExtraCosts);
+			_multiGoalEngine.Init(World.Grid);
 		}
 
 		return _multiGoalEngine;
@@ -301,7 +298,7 @@ public sealed class Pathfinder : IDisposable
 		PathPoint[] points = new PathPoint[ids.Count];
 		for (int i = 0; i < ids.Count; i++)
 		{
-			points[i] = _world.ToPoint(ids[i]);
+			points[i] = World.ToPoint(ids[i]);
 		}
 
 		return points;
@@ -336,9 +333,8 @@ public sealed class Pathfinder : IDisposable
 		}
 	}
 
-	private static IPathFinder CreateEngine(IPathWorld world, PathfinderAlgorithm algorithm)
-	{
-		return algorithm switch
+	private static IPathFinder CreateEngine(IPathWorld world, PathfinderAlgorithm algorithm) =>
+		algorithm switch
 		{
 			PathfinderAlgorithm.Default => new WeightedAStar(world.ExtraCosts),
 			PathfinderAlgorithm.BitboardAStar => new BitboardAStar(),
@@ -351,5 +347,4 @@ public sealed class Pathfinder : IDisposable
 				"Unknown algorithm."
 			),
 		};
-	}
 }

@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration;
 
-public class CodeWriterTest
+public sealed class CodeWriterTest
 {
 	private static CodeWriter CreateWriter<TLanguage>(CodeBuilderOptions? options = null)
 		where TLanguage : struct, ILanguage

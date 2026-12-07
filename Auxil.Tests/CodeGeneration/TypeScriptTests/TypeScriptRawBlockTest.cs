@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration.TypeScriptTests;
 
-public class TypeScriptRawBlockTest
+public sealed class TypeScriptRawBlockTest
 {
 	private static string Render(Action<FileScope<TypeScript>> configure)
 	{

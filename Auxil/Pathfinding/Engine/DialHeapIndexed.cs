@@ -28,7 +28,6 @@ internal struct DialHeapIndexed
 
 	/// <summary>Highest bucket ever used in this query.</summary>
 	private int _max;
-	private int _count;
 	private int _bucketCount;
 
 	public DialHeapIndexed(int capacity, int bucketCount)
@@ -46,22 +45,22 @@ internal struct DialHeapIndexed
 		_bucketCount = bucketCount;
 		_cur = 0;
 		_max = -1;
-		_count = 0;
+		Count = 0;
 	}
 
-	public int Count => _count;
+	public int Count { get; private set; }
 
 	public void Init(Grid grid)
 	{
 		int cap = grid.Size;
-		if (_next == null || _next.Length < cap)
+		if (_next is null || _next.Length < cap)
 		{
 			_next = new int[cap];
 			_prev = new int[cap];
 			_key = new int[cap];
 		}
 		int bc = DialBucketCount(grid);
-		if (_head == null || _head.Length < bc)
+		if (_head is null || _head.Length < bc)
 		{
 			_head = new int[bc];
 			Array.Fill(_head, -1);
@@ -69,7 +68,7 @@ internal struct DialHeapIndexed
 		_bucketCount = bc;
 		_cur = 0;
 		_max = -1;
-		_count = 0;
+		Count = 0;
 	}
 
 	public static int DialBucketCount(Grid grid) =>
@@ -83,7 +82,7 @@ internal struct DialHeapIndexed
 		}
 		_cur = 0;
 		_max = -1;
-		_count = 0;
+		Count = 0;
 	}
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -111,7 +110,7 @@ internal struct DialHeapIndexed
 		{
 			_max = b;
 		}
-		_count++;
+		Count++;
 	}
 
 	private void GrowBuckets(int key)
@@ -185,7 +184,7 @@ internal struct DialHeapIndexed
 		{
 			_prev[n] = -1;
 		}
-		_count--;
+		Count--;
 		key = _cur;
 		return id;
 	}

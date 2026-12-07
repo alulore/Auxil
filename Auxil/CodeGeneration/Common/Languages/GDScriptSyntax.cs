@@ -10,9 +10,8 @@ namespace Auxil.CodeGeneration.Common.Languages;
 public static class GDScriptSyntax
 {
 	/// <summary>Creates the GDScript language profile.</summary>
-	public static LanguageSyntax Create()
-	{
-		return new LanguageSyntax
+	public static LanguageSyntax Create() =>
+		new()
 		{
 			BlockStyle = BlockStyle.Indentation,
 			BlockClose = string.Empty,
@@ -64,5 +63,4 @@ public static class GDScriptSyntax
 			SupportsNullable = false,
 			EnumTrailingComma = false,
 		};
-	}
 }

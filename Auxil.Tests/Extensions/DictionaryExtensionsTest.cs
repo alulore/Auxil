@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(DictionaryExtensions))]
-public class DictionaryExtensionsTest
+public sealed class DictionaryExtensionsTest
 {
 	[Fact]
 	public void GetOrDefault_ReturnsExistingValue()

@@ -20,14 +20,9 @@ public sealed class SignalScope<TLanguage, TParent>
 	}
 
 	/// <summary>Returns to the parent scope.</summary>
-	public TParent EndSignal()
-	{
-		return End();
-	}
+	public TParent EndSignal() => End();
 
 	/// <inheritdoc/>
-	protected override void AddParameter(CodeParameter parameter)
-	{
+	protected override void AddParameter(CodeParameter parameter) =>
 		_signal.Parameters.Add(parameter);
-	}
 }

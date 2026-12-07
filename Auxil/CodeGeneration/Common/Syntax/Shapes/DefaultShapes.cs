@@ -503,10 +503,8 @@ public static class DefaultShapes
 	}
 
 	/// <summary>Shapes a while statement (the shared default).</summary>
-	public static void While(ShapeContext ctx, string condition, List<CodeStatement> body)
-	{
+	public static void While(ShapeContext ctx, string condition, List<CodeStatement> body) =>
 		RenderBlock(ctx, FormatCondition(ctx, "while", condition), body);
-	}
 
 	/// <summary>Shapes a C-style for statement (the shared default).</summary>
 	public static void For(
@@ -757,9 +755,8 @@ public static class DefaultShapes
 		ShapeContext ctx,
 		List<CodeParameter> parameters,
 		bool interfaceMode = false
-	)
-	{
-		return string.Join(
+	) =>
+		string.Join(
 			", ",
 			parameters.Select(p =>
 			{
@@ -802,7 +799,6 @@ public static class DefaultShapes
 				return name;
 			})
 		);
-	}
 
 	private static string BuildNameWithGenerics(
 		ShapeContext ctx,
@@ -872,10 +868,8 @@ public static class DefaultShapes
 		}
 	}
 
-	private static string FormatCondition(ShapeContext ctx, string keyword, string condition)
-	{
-		return ctx.Syntax.ConditionParens ? $"{keyword} ({condition})" : $"{keyword} {condition}";
-	}
+	private static string FormatCondition(ShapeContext ctx, string keyword, string condition) =>
+		ctx.Syntax.ConditionParens ? $"{keyword} ({condition})" : $"{keyword} {condition}";
 
 	private static void RenderBlock(ShapeContext ctx, string header, List<CodeStatement> statements)
 	{

@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Common.Text;
 
 [TestSubject(typeof(FuzzySearchResult))]
-public class FuzzySearchResultTest
+public sealed class FuzzySearchResultTest
 {
 	[Fact]
 	public void RecordSemantics_EqualResultsAreEqual()

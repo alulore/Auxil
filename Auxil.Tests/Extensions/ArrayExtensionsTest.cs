@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(ArrayExtensions))]
-public class ArrayExtensionsTest
+public sealed class ArrayExtensionsTest
 {
 	[Fact]
 	public void Add_SingleElement()

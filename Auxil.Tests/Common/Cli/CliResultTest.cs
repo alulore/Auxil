@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Common.Cli;
 
 [TestSubject(typeof(CliResult))]
-public class CliResultTest
+public sealed class CliResultTest
 {
 	[Fact]
 	public void RecordSemantics_EqualResultsAreEqual()

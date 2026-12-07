@@ -6,7 +6,7 @@ namespace Auxil.Tests.Pathfinding;
 /// Black-box behaviour tests: give the pathfinder a map and two points, expect a status, a cost
 /// and a route. No engine types, no internals.
 /// </summary>
-public class PathfinderTests
+public sealed class PathfinderTests
 {
 	private const int OctileLeg = 48;
 	private const int ThroughTheOnlyCrossing = OctileLeg + OctileLeg;

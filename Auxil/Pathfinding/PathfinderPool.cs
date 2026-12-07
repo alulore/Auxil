@@ -13,7 +13,6 @@ namespace Auxil.Pathfinding;
 public sealed class PathfinderPool : IDisposable
 {
 	private readonly IPathWorld _world;
-	private readonly PathfinderAlgorithm _algorithm;
 	private readonly Lock _gate = new();
 	private readonly Stack<Pathfinder> _idle = [];
 	private readonly List<Pathfinder> _live = [];
@@ -51,7 +50,7 @@ public sealed class PathfinderPool : IDisposable
 	private PathfinderPool(IPathWorld world, PathfinderAlgorithm algorithm, int maxConcurrency)
 	{
 		_world = world;
-		_algorithm = algorithm;
+		Algorithm = algorithm;
 		int limit = maxConcurrency > 0 ? maxConcurrency : Environment.ProcessorCount;
 		_slots = new SemaphoreSlim(limit, limit);
 	}
@@ -63,7 +62,7 @@ public sealed class PathfinderPool : IDisposable
 	public PathMapStack? Stack { get; }
 
 	/// <summary>The search engine every query uses.</summary>
-	public PathfinderAlgorithm Algorithm => _algorithm;
+	public PathfinderAlgorithm Algorithm { get; }
 
 	/// <summary>
 	/// Finds a route on a pool worker. Queries beyond the concurrency limit wait for a free slot.
@@ -153,10 +152,8 @@ public sealed class PathfinderPool : IDisposable
 		}
 	}
 
-	private Pathfinder CreateWorker()
-	{
-		return _world is PathMapStack stack
-			? new Pathfinder(stack, _algorithm)
-			: new Pathfinder((PathMap)_world, _algorithm);
-	}
+	private Pathfinder CreateWorker() =>
+		_world is PathMapStack stack
+			? new Pathfinder(stack, Algorithm)
+			: new Pathfinder((PathMap)_world, Algorithm);
 }

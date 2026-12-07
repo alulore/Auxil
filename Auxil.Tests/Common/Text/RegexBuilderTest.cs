@@ -5,7 +5,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Common.Text;
 
 [TestSubject(typeof(RegexBuilder))]
-public class RegexBuilderTest
+public sealed class RegexBuilderTest
 {
 	[Fact]
 	public void AnyBetween_MatchesEachAlternate()

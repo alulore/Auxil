@@ -3,7 +3,7 @@ using Auxil.Pathfinding.Engine;
 namespace Auxil.Tests.Pathfinding;
 
 /// <summary>Wiring check for the test project; real black-box tests arrive with the public API.</summary>
-public class GridSmokeTests
+public sealed class GridSmokeTests
 {
 	[Theory]
 	[InlineData(0)]

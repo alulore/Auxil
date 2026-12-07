@@ -20,20 +20,12 @@ public sealed class ConstructorScope<TLanguage, TParent>
 	}
 
 	/// <summary>Returns to the parent scope.</summary>
-	public TParent EndConstructor()
-	{
-		return End();
-	}
+	public TParent EndConstructor() => End();
 
 	/// <inheritdoc/>
-	protected override void AddParameter(CodeParameter parameter)
-	{
+	protected override void AddParameter(CodeParameter parameter) =>
 		_ctor.Parameters.Add(parameter);
-	}
 
 	/// <inheritdoc/>
-	protected override void SetBody(CodeBody body)
-	{
-		_ctor.Body = body;
-	}
+	protected override void SetBody(CodeBody body) => _ctor.Body = body;
 }

@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration.CSharpTests;
 
-public class CSharpStatementsTest
+public sealed class CSharpStatementsTest
 {
 	private static string Render(Action<FileScope<CSharp>> configure)
 	{

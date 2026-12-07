@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Common;
 
 [TestSubject(typeof(Tags<>))]
-public class TagsTest
+public sealed class TagsTest
 {
 	[Fact]
 	public void Unique_AddReturnsFalseForDuplicateTag()

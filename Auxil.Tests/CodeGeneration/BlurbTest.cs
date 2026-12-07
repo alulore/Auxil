@@ -60,7 +60,7 @@ public struct Blurb : ILanguage, IHasImports, IHasConstructors
 		};
 }
 
-public class BlurbTest
+public sealed class BlurbTest
 {
 	[Fact]
 	public void FieldRendersWithCustomShape()

@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Utilities;
 
 [TestSubject(typeof(FileWatcher))]
-public class FileWatcherIgnoreTest
+public sealed class FileWatcherIgnoreTest
 {
 	[Fact]
 	public void EmptyList_IgnoresNothing()

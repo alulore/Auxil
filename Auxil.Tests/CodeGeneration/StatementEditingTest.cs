@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration;
 
-public class StatementEditingTest
+public sealed class StatementEditingTest
 {
 	[Fact]
 	public void ReplaceStatementChangesKind()

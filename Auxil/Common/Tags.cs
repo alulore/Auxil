@@ -3,13 +3,10 @@ namespace Auxil.Common;
 /// <summary>Represents a collection of tags that can behave as a set or as a multiset.</summary>
 /// <typeparam name="T">The tag type.</typeparam>
 [PublicAPI]
-public class Tags<T>
+public sealed class Tags<T>
 	where T : notnull
 {
 	private readonly Dictionary<T, int> _tagLookup = [];
-
-	/// <summary>Whether duplicate tags accumulate a count instead of being rejected.</summary>
-	public bool IsStackable { get; }
 
 	/// <summary>Creates a tag collection with the given stackability.</summary>
 	/// <param name="stackable">Whether duplicate tags accumulate a count.</param>
@@ -17,6 +14,9 @@ public class Tags<T>
 	{
 		IsStackable = stackable;
 	}
+
+	/// <summary>Whether duplicate tags accumulate a count instead of being rejected.</summary>
+	public bool IsStackable { get; }
 
 	/// <summary>Creates a tag collection that rejects duplicate tags.</summary>
 	public static Tags<T> Unique() => new(false);

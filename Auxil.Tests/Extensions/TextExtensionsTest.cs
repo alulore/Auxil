@@ -5,7 +5,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(StringExtensions))]
-public class TextExtensionsTest
+public sealed class TextExtensionsTest
 {
 	private static IsBetweenSearchOptions Options(
 		string textToFind,

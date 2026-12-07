@@ -20,10 +20,7 @@ public sealed class FieldScope<TLanguage, TParent>
 	}
 
 	/// <summary>Returns to the parent scope.</summary>
-	public TParent EndField()
-	{
-		return End();
-	}
+	public TParent EndField() => End();
 
 	/// <summary>
 	/// Marks the field as nullable (may be absent). TypeScript renders it

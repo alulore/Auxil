@@ -22,10 +22,7 @@ public sealed class ClassScope<TLanguage, TParent>
 	internal CodeClass ClassNode { get; }
 
 	/// <summary>Returns to the parent scope.</summary>
-	public TParent EndClass()
-	{
-		return End();
-	}
+	public TParent EndClass() => End();
 
 	/// <summary>Sets the base class of the current class.</summary>
 	/// <param name="baseType">The base class name.</param>
@@ -80,10 +77,7 @@ public sealed class ClassScope<TLanguage, TParent>
 		string name,
 		string typeName,
 		string? defaultValue = null
-	)
-	{
-		return Field(name, CodeType.Of(typeName), defaultValue);
-	}
+	) => Field(name, CodeType.Of(typeName), defaultValue);
 
 	/// <summary>Adds a property to the current class.</summary>
 	/// <param name="name">The property name.</param>
@@ -108,10 +102,7 @@ public sealed class ClassScope<TLanguage, TParent>
 	public PropertyScope<TLanguage, ClassScope<TLanguage, TParent>> Property(
 		string name,
 		string typeName
-	)
-	{
-		return Property(name, CodeType.Of(typeName));
-	}
+	) => Property(name, CodeType.Of(typeName));
 
 	/// <summary>Adds a method to the current class.</summary>
 	/// <param name="name">The method name.</param>

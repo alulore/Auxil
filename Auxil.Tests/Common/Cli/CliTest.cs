@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Common.Cli;
 
 [TestSubject(typeof(CliCommand))]
-public class CliTest
+public sealed class CliTest
 {
 	[Fact]
 	public void Execute_ReturnsZeroExitCodeForSuccessfulCommand()

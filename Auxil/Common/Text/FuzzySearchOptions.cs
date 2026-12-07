@@ -2,7 +2,7 @@ namespace Auxil.Common.Text;
 
 /// <summary>Options controlling fuzzy text matching.</summary>
 [PublicAPI]
-public record FuzzySearchOptions
+public sealed record FuzzySearchOptions
 {
 	/// <summary>Score awarded when the word starts like the query.</summary>
 	public int WordStartScore { get; init; } = 2;

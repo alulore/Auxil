@@ -5,7 +5,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(ListExtensions))]
-public class ListExtensionsTest
+public sealed class ListExtensionsTest
 {
 	[Fact]
 	public void GetAndRemove_RemovesTheItemAtTheGivenIndex()

@@ -6,7 +6,7 @@ namespace Auxil.Tests.Pathfinding;
 /// Black-box tests for running many queries in parallel on one map.
 /// No engine types, no internals.
 /// </summary>
-public class PathfinderPoolTests
+public sealed class PathfinderPoolTests
 {
 	private const int OctileLeg = 48;
 	private const int ThroughTheOnlyCrossing = OctileLeg + OctileLeg;

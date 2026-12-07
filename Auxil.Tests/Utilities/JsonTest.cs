@@ -5,7 +5,7 @@ using Json = Auxil.Utilities.Json;
 namespace Auxil.Tests.Utilities;
 
 [TestSubject(typeof(Json))]
-public class JsonTest
+public sealed class JsonTest
 {
 	[Fact]
 	public void Serialize_IsIndentedByDefault()

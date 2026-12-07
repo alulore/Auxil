@@ -48,7 +48,7 @@ public struct ScratchLanguage : ILanguage, IHasScriptClass, IHasSignals
 		};
 }
 
-public class FeatureCompositionTest
+public sealed class FeatureCompositionTest
 {
 	[Fact]
 	public void CustomLanguageComposesFromTraitsAndSyntax()

@@ -2,11 +2,8 @@ namespace Auxil.Common.Text;
 
 /// <summary>Ranks words in a list by how closely they match a query.</summary>
 [PublicAPI]
-public class FuzzySearch
+public sealed class FuzzySearch
 {
-	/// <summary>The words to search.</summary>
-	public List<string> SearchList { get; init; } = [];
-
 	/// <summary>Creates a fuzzy search over an empty word list.</summary>
 	public FuzzySearch() { }
 
@@ -18,6 +15,9 @@ public class FuzzySearch
 
 		SearchList = searchList.ToList();
 	}
+
+	/// <summary>The words to search.</summary>
+	public List<string> SearchList { get; init; } = [];
 
 	/// <summary>Returns the search words ranked by match quality, best first.</summary>
 	/// <param name="text">The query text.</param>

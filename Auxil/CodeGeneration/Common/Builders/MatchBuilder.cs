@@ -6,7 +6,7 @@ namespace Auxil.CodeGeneration.Common.Builders;
 /// Fluent helper for configuring the arms of a Match statement.
 /// </summary>
 [PublicAPI]
-public class MatchBuilder<TLanguage>
+public sealed class MatchBuilder<TLanguage>
 	where TLanguage : struct, ILanguage
 {
 	private readonly CodeMatch _match;

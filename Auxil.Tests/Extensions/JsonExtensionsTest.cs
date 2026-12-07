@@ -5,7 +5,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(JsonExtensions))]
-public class JsonExtensionsTest
+public sealed class JsonExtensionsTest
 {
 	private static JsonNode? Parse(string json) => JsonNode.Parse(json);
 

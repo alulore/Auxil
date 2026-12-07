@@ -9,7 +9,7 @@ namespace Auxil.CodeGeneration.Common.Builders;
 /// on feature traits: a language without a statement does not offer it.
 /// </summary>
 [PublicAPI]
-public class BodyBuilder<TLanguage>
+public sealed class BodyBuilder<TLanguage>
 	where TLanguage : struct, ILanguage
 {
 	internal BodyBuilder(List<CodeStatement> statements)
@@ -175,10 +175,7 @@ public class BodyBuilder<TLanguage>
 		string typeName,
 		string? value = null,
 		string? id = null
-	)
-	{
-		return Var(name, CodeType.Of(typeName), value, id);
-	}
+	) => Var(name, CodeType.Of(typeName), value, id);
 
 	/// <summary>Adds a constant local declaration.</summary>
 	/// <param name="name">The constant name.</param>
@@ -215,10 +212,7 @@ public class BodyBuilder<TLanguage>
 		string typeName,
 		string? value = null,
 		string? id = null
-	)
-	{
-		return Const(name, CodeType.Of(typeName), value, id);
-	}
+	) => Const(name, CodeType.Of(typeName), value, id);
 
 	/// <summary>Adds a return statement.</summary>
 	/// <param name="value">An optional return value, as a raw expression.</param>

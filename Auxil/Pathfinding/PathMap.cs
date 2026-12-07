@@ -9,10 +9,6 @@ namespace Auxil.Pathfinding;
 /// </summary>
 public sealed class PathMap : IPathWorld
 {
-	private readonly byte[] _cells;
-	private readonly int[] _extraCosts;
-	private bool _hasTerrainCosts;
-
 	/// <summary>Creates a map of the given size with every tile walkable.</summary>
 	/// <param name="width">Number of tiles horizontally; must be positive.</param>
 	/// <param name="height">Number of tiles vertically; must be positive.</param>
@@ -21,32 +17,28 @@ public sealed class PathMap : IPathWorld
 		ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
 		ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
 
-		_cells = new byte[width * height];
-		Array.Fill(_cells, Grid.Open);
-		_extraCosts = new int[width * height];
-		_hasTerrainCosts = false;
-		Grid = new Grid(width, height, 1, _cells);
+		Cells = new byte[width * height];
+		Array.Fill(Cells, Grid.Open);
+		ExtraCosts = new int[width * height];
+		HasTerrainCosts = false;
+		Grid = new Grid(width, height, 1, Cells);
 	}
 
 	private Grid Grid { get; }
 
-	internal int[] ExtraCosts => _extraCosts;
+	internal int[] ExtraCosts { get; }
 
-	internal byte[] Cells => _cells;
+	internal byte[] Cells { get; }
 
 	Grid IPathWorld.Grid => Grid;
 
-	int[] IPathWorld.ExtraCosts => _extraCosts;
+	int[] IPathWorld.ExtraCosts => ExtraCosts;
 
 	int IPathWorld.Width => Width;
 
 	int IPathWorld.Height => Height;
 
 	int IPathWorld.LayerCount => 1;
-
-	int IPathWorld.ToIndex(PathPoint point) => ToIndex(point);
-
-	PathPoint IPathWorld.ToPoint(int index) => ToPoint(index);
 
 	/// <summary>Number of tiles horizontally.</summary>
 	public int Width => Grid.Width;
@@ -55,7 +47,11 @@ public sealed class PathMap : IPathWorld
 	public int Height => Grid.Height;
 
 	/// <summary>True when at least one tile has an extra cost.</summary>
-	public bool HasTerrainCosts => _hasTerrainCosts;
+	public bool HasTerrainCosts { get; private set; }
+
+	int IPathWorld.ToIndex(PathPoint point) => ToIndex(point);
+
+	PathPoint IPathWorld.ToPoint(int index) => ToPoint(index);
 
 	/// <summary>True when the coordinates lie inside the map.</summary>
 	/// <param name="x">Horizontal position.</param>
@@ -72,7 +68,7 @@ public sealed class PathMap : IPathWorld
 	public bool IsBlocked(int x, int y)
 	{
 		ValidateCoordinates(x, y);
-		return _cells[y * Width + x] == Grid.Blocked;
+		return Cells[y * Width + x] == Grid.Blocked;
 	}
 
 	/// <summary>True when the point cannot be walked on.</summary>
@@ -90,7 +86,7 @@ public sealed class PathMap : IPathWorld
 	public void SetBlocked(int x, int y, bool blocked = true)
 	{
 		ValidateCoordinates(x, y);
-		_cells[y * Width + x] = blocked ? Grid.Blocked : Grid.Open;
+		Cells[y * Width + x] = blocked ? Grid.Blocked : Grid.Open;
 	}
 
 	/// <summary>Blocks or unblocks a rectangle of tiles.</summary>
@@ -112,7 +108,7 @@ public sealed class PathMap : IPathWorld
 			int rowStart = row * Width;
 			for (int column = x; column < x + width; column++)
 			{
-				_cells[rowStart + column] = value;
+				Cells[rowStart + column] = value;
 			}
 		}
 	}
@@ -123,7 +119,7 @@ public sealed class PathMap : IPathWorld
 	public int GetExtraCost(int x, int y)
 	{
 		ValidateCoordinates(x, y);
-		return _extraCosts[y * Width + x];
+		return ExtraCosts[y * Width + x];
 	}
 
 	/// <summary>
@@ -138,8 +134,8 @@ public sealed class PathMap : IPathWorld
 	{
 		ArgumentOutOfRangeException.ThrowIfNegative(extraCost);
 		ValidateCoordinates(x, y);
-		_extraCosts[y * Width + x] = extraCost;
-		_hasTerrainCosts = true;
+		ExtraCosts[y * Width + x] = extraCost;
+		HasTerrainCosts = true;
 	}
 
 	/// <summary>

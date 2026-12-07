@@ -6,7 +6,7 @@ namespace Auxil.Tests.Pathfinding;
 /// Black-box tests for the hierarchical A* engine exposed through the public API.
 /// No engine types, no internals.
 /// </summary>
-public class HpaStarTests
+public sealed class HpaStarTests
 {
 	[Fact]
 	public void FindsARouteAcrossAnOpenMap()

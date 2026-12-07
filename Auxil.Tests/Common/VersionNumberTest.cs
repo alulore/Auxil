@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Common;
 
 [TestSubject(typeof(VersionNumber))]
-public class VersionNumberTest
+public sealed class VersionNumberTest
 {
 	[Theory]
 	[InlineData(1, 2, 3, 0, VersionDevelopmentStage.None, "1.2.3")]

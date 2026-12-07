@@ -2,7 +2,7 @@ using Auxil.Pathfinding;
 
 namespace Auxil.Tests.Pathfinding;
 
-public class PathSmootherTests
+public sealed class PathSmootherTests
 {
 	[Fact]
 	public void LineOfSight_OnAnEmptyMap_IsClear()

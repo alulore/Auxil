@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration.GDScriptTests;
 
-public class GDScriptBuilderTest
+public sealed class GDScriptBuilderTest
 {
 	private static string Render(Action<FileScope<GDScript>> configure)
 	{

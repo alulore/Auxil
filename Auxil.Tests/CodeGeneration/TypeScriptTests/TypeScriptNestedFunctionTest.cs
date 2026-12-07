@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration.TypeScriptTests;
 
-public class TypeScriptNestedFunctionTest
+public sealed class TypeScriptNestedFunctionTest
 {
 	private static string Render(Action<FileScope<TypeScript>> configure)
 	{

@@ -5,7 +5,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(XmlExtensions))]
-public class XmlExtensionsTest
+public sealed class XmlExtensionsTest
 {
 	[Fact]
 	public void GetAttributeValue_ReturnsAttributeValue()

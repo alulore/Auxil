@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration.GDScriptTests;
 
-public class GDScriptWarningsTest
+public sealed class GDScriptWarningsTest
 {
 	[Fact]
 	public void GenericsAreSkippedWithWarning()

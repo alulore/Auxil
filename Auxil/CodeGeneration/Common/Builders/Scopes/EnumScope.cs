@@ -20,10 +20,7 @@ public sealed class EnumScope<TLanguage, TParent>
 	}
 
 	/// <summary>Returns to the parent scope.</summary>
-	public TParent EndEnum()
-	{
-		return End();
-	}
+	public TParent EndEnum() => End();
 
 	/// <summary>Adds a member to the enum.</summary>
 	/// <param name="name">The member name.</param>

@@ -6,6 +6,12 @@ namespace Auxil.Common;
 [PublicAPI]
 public sealed class Result
 {
+	private Result(bool isSuccess, string errorMessage)
+	{
+		IsSuccess = isSuccess;
+		ErrorMessage = errorMessage;
+	}
+
 	/// <summary>Whether the operation succeeded.</summary>
 	public bool IsSuccess { get; }
 
@@ -14,12 +20,6 @@ public sealed class Result
 
 	/// <summary>The error message when the operation failed.</summary>
 	public string ErrorMessage { get; }
-
-	private Result(bool isSuccess, string errorMessage)
-	{
-		IsSuccess = isSuccess;
-		ErrorMessage = errorMessage;
-	}
 
 	/// <summary>Creates a successful result.</summary>
 	public static Result Ok() => new(true, string.Empty);
@@ -95,6 +95,13 @@ public sealed class Result
 [PublicAPI]
 public sealed class Result<T>
 {
+	private Result(bool isSuccess, T? value, string errorMessage)
+	{
+		IsSuccess = isSuccess;
+		Value = value;
+		ErrorMessage = errorMessage;
+	}
+
 	/// <summary>Whether the operation succeeded.</summary>
 	[MemberNotNullWhen(true, nameof(Value))]
 	public bool IsSuccess { get; }
@@ -107,13 +114,6 @@ public sealed class Result<T>
 
 	/// <summary>The produced value when the operation succeeded; otherwise the default value.</summary>
 	public T? Value { get; }
-
-	private Result(bool isSuccess, T? value, string errorMessage)
-	{
-		IsSuccess = isSuccess;
-		Value = value;
-		ErrorMessage = errorMessage;
-	}
 
 	/// <summary>Creates a successful result carrying the given value.</summary>
 	/// <param name="value">The produced value.</param>

@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(StringBuilderExtensions))]
-public class StringBuilderExtensionsTest
+public sealed class StringBuilderExtensionsTest
 {
 	[Fact]
 	public void PeekBack_ReturnsLastCharByDefault()

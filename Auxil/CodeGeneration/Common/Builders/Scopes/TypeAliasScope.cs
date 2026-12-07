@@ -15,8 +15,5 @@ public sealed class TypeAliasScope<TLanguage, TParent>
 		: base(builder, alias, parent) { }
 
 	/// <summary>Returns to the parent scope.</summary>
-	public TParent EndTypeAlias()
-	{
-		return End();
-	}
+	public TParent EndTypeAlias() => End();
 }

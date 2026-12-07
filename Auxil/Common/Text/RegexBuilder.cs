@@ -5,7 +5,7 @@ namespace Auxil.Common.Text;
 
 /// <summary>A fluent builder for constructing regular expression patterns.</summary>
 [PublicAPI]
-public class RegexBuilder
+public sealed class RegexBuilder
 {
 	private readonly StringBuilder _sbPattern = new();
 	private readonly StringBuilder _sbPrefix = new();

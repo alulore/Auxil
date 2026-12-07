@@ -6,7 +6,7 @@ namespace Auxil.Tests.Pathfinding;
 /// Black-box tests for stepping a search across frames: BeginSearch, Step and GetResult.
 /// No engine types, no internals.
 /// </summary>
-public class PathSearchTests
+public sealed class PathSearchTests
 {
 	[Fact]
 	public void SteppedSearch_MatchesTheOneShotSearch()

@@ -49,17 +49,12 @@ public sealed class LanguageProfile
 	public IReadOnlySet<Type> Traits { get; }
 
 	/// <summary>Whether the language supports the given feature trait.</summary>
-	public bool Supports(Type trait)
-	{
-		return Traits.Contains(trait);
-	}
+	public bool Supports(Type trait) => Traits.Contains(trait);
 
 	/// <summary>Gets (and caches) the profile for a language type.</summary>
 	public static LanguageProfile Get<TLanguage>()
-		where TLanguage : struct, ILanguage
-	{
-		return Cache.GetOrAdd(typeof(TLanguage), static _ => Create<TLanguage>());
-	}
+		where TLanguage : struct, ILanguage =>
+		Cache.GetOrAdd(typeof(TLanguage), static _ => Create<TLanguage>());
 
 	private static LanguageProfile Create<TLanguage>()
 		where TLanguage : struct, ILanguage

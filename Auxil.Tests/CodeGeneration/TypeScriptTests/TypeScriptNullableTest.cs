@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration.TypeScriptTests;
 
-public class TypeScriptNullableTest
+public sealed class TypeScriptNullableTest
 {
 	private static string Render(Action<FileScope<TypeScript>> configure)
 	{

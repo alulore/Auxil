@@ -2,7 +2,7 @@ namespace Auxil.Common.Text;
 
 /// <summary>Options controlling how <c>ContextualSplit</c> breaks text into words.</summary>
 [PublicAPI]
-public class ContextualStringSplitOptions
+public sealed class ContextualStringSplitOptions
 {
 	/// <summary>Drops empty entries from the result.</summary>
 	public bool RemoveEmptyEntries { get; set; }

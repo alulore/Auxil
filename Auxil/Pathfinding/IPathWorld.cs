@@ -10,12 +10,6 @@ namespace Auxil.Pathfinding;
 /// </summary>
 internal interface IPathWorld
 {
-	internal static IPathWorld Require(IPathWorld? world, string paramName)
-	{
-		ArgumentNullException.ThrowIfNull(world, paramName);
-		return world;
-	}
-
 	Grid Grid { get; }
 
 	int[] ExtraCosts { get; }
@@ -27,6 +21,12 @@ internal interface IPathWorld
 	int Height { get; }
 
 	int LayerCount { get; }
+
+	internal static IPathWorld Require(IPathWorld? world, string paramName)
+	{
+		ArgumentNullException.ThrowIfNull(world, paramName);
+		return world;
+	}
 
 	bool Contains(PathPoint point);
 

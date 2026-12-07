@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration.TypeScriptTests;
 
-public class TypeScriptStatementsTest
+public sealed class TypeScriptStatementsTest
 {
 	private static string Render(Action<FileScope<TypeScript>> configure)
 	{

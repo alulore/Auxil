@@ -8,7 +8,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(StringExtensions))]
-public class StringExtensionsTest
+public sealed class StringExtensionsTest
 {
 	public static TheoryData<string, string, bool, List<int>> GetAllIndexesOfData =>
 		new()

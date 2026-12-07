@@ -6,7 +6,7 @@ namespace Auxil.Tests.CodeGeneration;
 /// callbacks build separate bodies, so a statement nested in a sub-block
 /// is never the target.
 /// </summary>
-public class BodyBindingTest
+public sealed class BodyBindingTest
 {
 	private static string Render(Action<BodyBuilder<CSharp>> configure)
 	{

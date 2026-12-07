@@ -8,7 +8,7 @@ namespace Auxil.CodeGeneration.Common.Builders;
 /// built from structured parts; the body renders one level deeper.
 /// </summary>
 [PublicAPI]
-public class FunctionStatementBuilder<TLanguage>
+public sealed class FunctionStatementBuilder<TLanguage>
 	where TLanguage : struct, ILanguage
 {
 	private readonly CodeNestedFunction _function;
@@ -91,10 +91,7 @@ public class FunctionStatementBuilder<TLanguage>
 		string name,
 		string typeName,
 		string? defaultValue = null
-	)
-	{
-		return Parameter(name, CodeType.Of(typeName), defaultValue);
-	}
+	) => Parameter(name, CodeType.Of(typeName), defaultValue);
 
 	/// <summary>
 	/// Marks the most recently added parameter as nullable (may be absent).
@@ -116,10 +113,8 @@ public class FunctionStatementBuilder<TLanguage>
 
 	/// <summary>Sets the function's return type using a type name string.</summary>
 	/// <param name="typeName">The return type name.</param>
-	public FunctionStatementBuilder<TLanguage> Returns(string typeName)
-	{
-		return Returns(CodeType.Of(typeName));
-	}
+	public FunctionStatementBuilder<TLanguage> Returns(string typeName) =>
+		Returns(CodeType.Of(typeName));
 
 	/// <summary>Sets the function body.</summary>
 	/// <param name="configure">Builds the body statements.</param>

@@ -11,9 +11,8 @@ namespace Auxil.CodeGeneration.Common.Languages;
 public static class CSharpSyntax
 {
 	/// <summary>Creates the C# language profile.</summary>
-	public static LanguageSyntax Create()
-	{
-		return new LanguageSyntax
+	public static LanguageSyntax Create() =>
+		new()
 		{
 			BlockStyle = BlockStyle.Braces,
 			BlockOpen = " {",
@@ -65,5 +64,4 @@ public static class CSharpSyntax
 			LocalVarKeyword = "var",
 			EnumTrailingComma = false,
 		};
-	}
 }

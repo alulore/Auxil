@@ -15,7 +15,6 @@ internal struct DialBucketsLazy
 	private int _bucketCount;
 	private int _cur;
 	private int _max;
-	private int _count;
 
 	public DialBucketsLazy(int initialBuckets)
 	{
@@ -28,15 +27,15 @@ internal struct DialBucketsLazy
 		_bucketCount = initialBuckets;
 		_cur = 0;
 		_max = -1;
-		_count = 0;
+		Count = 0;
 	}
 
-	public int Count => _count;
+	public int Count { get; private set; }
 
 	public void Init(Grid grid)
 	{
 		int bc = DialHeapIndexed.DialBucketCount(grid);
-		if (_data == null || _data.Length < bc)
+		if (_data is null || _data.Length < bc)
 		{
 			_data = new int[]?[bc];
 			_size = new int[bc];
@@ -48,7 +47,7 @@ internal struct DialBucketsLazy
 		_bucketCount = bc;
 		_cur = 0;
 		_max = -1;
-		_count = 0;
+		Count = 0;
 	}
 
 	public void Clear()
@@ -59,7 +58,7 @@ internal struct DialBucketsLazy
 		}
 		_cur = 0;
 		_max = -1;
-		_count = 0;
+		Count = 0;
 	}
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -75,7 +74,7 @@ internal struct DialBucketsLazy
 			GrowBuckets(b);
 		}
 		int[]? data = _data[b];
-		if (data == null)
+		if (data is null)
 		{
 			data = new int[8];
 			_data[b] = data;
@@ -92,7 +91,7 @@ internal struct DialBucketsLazy
 		{
 			_max = b;
 		}
-		_count++;
+		Count++;
 	}
 
 	private void GrowBuckets(int key)
@@ -114,7 +113,7 @@ internal struct DialBucketsLazy
 		int[] bucket = _data[_cur]
 			?? throw new InvalidOperationException("Popped from an empty bucket.");
 		int id = bucket[size];
-		_count--;
+		Count--;
 		key = _cur;
 		return id;
 	}

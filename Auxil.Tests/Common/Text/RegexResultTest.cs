@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Common.Text;
 
 [TestSubject(typeof(RegexResult))]
-public class RegexResultTest
+public sealed class RegexResultTest
 {
 	[Fact]
 	public void RecordSemantics_EqualResultsAreEqual()

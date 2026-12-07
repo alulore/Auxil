@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Utilities;
 
 [TestSubject(typeof(FileUtility))]
-public class FileUtilityTest : IDisposable
+public sealed class FileUtilityTest : IDisposable
 {
 	private readonly string _sourceDirectory = Path.Combine(
 		Path.GetTempPath(),

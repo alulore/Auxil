@@ -5,10 +5,16 @@ namespace Auxil.Common.Cli;
 
 /// <summary>A fluent builder for executing command-line processes with output capture.</summary>
 [PublicAPI]
-public class CliCommand
+public sealed class CliCommand
 {
 	private readonly List<string> _argumentList = [];
 	private readonly Dictionary<string, string> _environmentVariables = [];
+
+	/// <summary>Raised for each line of standard output.</summary>
+	public event EventHandler<CliOutputEventArgs>? OutputReceived;
+
+	/// <summary>Raised for each line of standard error output.</summary>
+	public event EventHandler<CliOutputEventArgs>? ErrorOutputReceived;
 
 	/// <summary>The executable to run.</summary>
 	public string Command { get; set; } = string.Empty;
@@ -30,12 +36,6 @@ public class CliCommand
 
 	/// <summary>Whether standard output is redirected and captured.</summary>
 	public bool RedirectStandardOutput { get; set; } = true;
-
-	/// <summary>Raised for each line of standard output.</summary>
-	public event EventHandler<CliOutputEventArgs>? OutputReceived;
-
-	/// <summary>Raised for each line of standard error output.</summary>
-	public event EventHandler<CliOutputEventArgs>? ErrorOutputReceived;
 
 	/// <summary>Sets the executable to run.</summary>
 	/// <param name="command">The executable.</param>
@@ -223,9 +223,8 @@ public class CliCommand
 		StringBuilder errorsBuilder,
 		DateTime startTime,
 		TimeSpan elapsed
-	)
-	{
-		return new CliResult
+	) =>
+		new()
 		{
 			Output = outputBuilder.ToString(),
 			ErrorOutput = errorsBuilder.ToString(),
@@ -233,7 +232,6 @@ public class CliCommand
 			StartTime = startTime,
 			ExitTime = startTime + elapsed,
 		};
-	}
 
 	private ProcessStartInfo BuildStartInfo()
 	{
@@ -292,15 +290,11 @@ public class CliCommand
 		}
 	}
 
-	private void OnOutputReceived(string? message)
-	{
+	private void OnOutputReceived(string? message) =>
 		OutputReceived?.Invoke(this, new CliOutputEventArgs(message ?? string.Empty));
-	}
 
-	private void OnErrorOutputReceived(string? message)
-	{
+	private void OnErrorOutputReceived(string? message) =>
 		ErrorOutputReceived?.Invoke(this, new CliOutputEventArgs(message ?? string.Empty));
-	}
 
 	private static CancellationTokenSource? CreateTimeoutSource(
 		TimeSpan? timeout,

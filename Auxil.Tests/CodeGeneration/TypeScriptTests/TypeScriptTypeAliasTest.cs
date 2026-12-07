@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration.TypeScriptTests;
 
-public class TypeScriptTypeAliasTest
+public sealed class TypeScriptTypeAliasTest
 {
 	private static string Render(Action<FileScope<TypeScript>> configure)
 	{

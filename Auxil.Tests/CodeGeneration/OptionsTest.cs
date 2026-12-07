@@ -1,6 +1,6 @@
 namespace Auxil.Tests.CodeGeneration;
 
-public class OptionsTest
+public sealed class OptionsTest
 {
 	[Fact]
 	public void CustomIndentIsUsed()

@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Utilities;
 
 [TestSubject(typeof(FileWatcher))]
-public class FileWatcherLifecycleTest
+public sealed class FileWatcherLifecycleTest
 {
 	private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 

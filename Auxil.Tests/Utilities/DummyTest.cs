@@ -5,7 +5,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Utilities;
 
 [TestSubject(typeof(Dummy))]
-public class DummyTest
+public sealed class DummyTest
 {
 	[Fact]
 	public void Word_LoremIpsum_ReturnsAWordFromTheLoremList()

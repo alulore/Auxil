@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(ObjectExtensions))]
-public class ObjectExtensionsTest
+public sealed class ObjectExtensionsTest
 {
 	[Fact]
 	public void DeepClone_CopiesValueIndependently()

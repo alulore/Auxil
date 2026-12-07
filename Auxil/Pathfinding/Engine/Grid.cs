@@ -29,35 +29,20 @@ internal sealed class Grid
 	/// <summary>Cell value for a ramp, which allows vertical movement between layers.</summary>
 	public const byte Ramp = 2;
 
-	/// <summary>Direction offsets: 0 = E, 1 = NE, 2 = N, 3 = NW, 4 = W, 5 = SW, 6 = S, 7 = SE; directions 8 and 9 are vertical (layer + 1 and layer - 1) with no in-plane offset.</summary>
-	public static readonly int[] OffX = [1, 1, 0, -1, -1, -1, 0, 1, 0, 0];
-	public static readonly int[] OffY = [0, 1, 1, 1, 0, -1, -1, -1, 0, 0];
-	public static readonly int[] OffZ = [0, 0, 0, 0, 0, 0, 0, 0, 1, -1];
-	public static readonly int[] MoveCost = [10, 14, 10, 14, 10, 14, 10, 14, 10, 10];
-
 	/// <summary>Number of in-plane directions (E..SE).</summary>
 	public const int InPlaneDirectionCount = 8;
 
 	/// <summary>Number of directions including vertical steps.</summary>
 	public const int DirectionCount = 10;
 
+	/// <summary>Direction offsets: 0 = E, 1 = NE, 2 = N, 3 = NW, 4 = W, 5 = SW, 6 = S, 7 = SE; directions 8 and 9 are vertical (layer + 1 and layer - 1) with no in-plane offset.</summary>
+	public static readonly int[] OffX = [1, 1, 0, -1, -1, -1, 0, 1, 0, 0];
+
+	public static readonly int[] OffY = [0, 1, 1, 1, 0, -1, -1, -1, 0, 0];
+	public static readonly int[] OffZ = [0, 0, 0, 0, 0, 0, 0, 0, 1, -1];
+	public static readonly int[] MoveCost = [10, 14, 10, 14, 10, 14, 10, 14, 10, 10];
+
 	private static readonly sbyte[] DirectionByOffset = BuildDirectionByOffset();
-
-	private static sbyte[] BuildDirectionByOffset()
-	{
-		sbyte[] map = new sbyte[9];
-		for (int i = 0; i < map.Length; i++)
-		{
-			map[i] = -1;
-		}
-		for (int direction = 0; direction < InPlaneDirectionCount; direction++)
-		{
-			map[(OffY[direction] + 1) * 3 + (OffX[direction] + 1)] = (sbyte)direction;
-		}
-		return map;
-	}
-
-	internal static Grid Empty { get; } = new(1, 1, 1, new byte[1]);
 
 	public Grid(int width, int height, int layers, byte[] cells)
 	{
@@ -77,6 +62,8 @@ internal sealed class Grid
 		Cells = cells;
 	}
 
+	internal static Grid Empty { get; } = new(1, 1, 1, new byte[1]);
+
 	public int Width { get; }
 	public int Height { get; }
 	public int Layers { get; }
@@ -88,6 +75,20 @@ internal sealed class Grid
 	public int Size { get; }
 
 	public byte[] Cells { get; }
+
+	private static sbyte[] BuildDirectionByOffset()
+	{
+		sbyte[] map = new sbyte[9];
+		for (int i = 0; i < map.Length; i++)
+		{
+			map[i] = -1;
+		}
+		for (int direction = 0; direction < InPlaneDirectionCount; direction++)
+		{
+			map[(OffY[direction] + 1) * 3 + (OffX[direction] + 1)] = (sbyte)direction;
+		}
+		return map;
+	}
 
 	/// <summary>Flat index of the cell at (x, y, z).</summary>
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -32,17 +32,17 @@ public sealed class FileWatcher : IDisposable
 		_options = options ?? new FileWatcherOptions();
 	}
 
-	/// <summary>The watched directory, normalized to an absolute path.</summary>
-	public string Directory { get; }
-
-	/// <summary>Whether the watcher is currently watching.</summary>
-	public bool IsRunning => _watcher is { EnableRaisingEvents: true };
-
 	/// <summary>Raised with a batch of changes after the directory has been quiet for <see cref="FileWatcherOptions.Debounce"/>.</summary>
 	public event EventHandler<FileWatcherBurstEventArgs>? Burst;
 
 	/// <summary>Raised when the underlying watcher reports an error; check <see cref="FileWatcherErrorEventArgs.IsBufferOverflow"/>.</summary>
 	public event EventHandler<FileWatcherErrorEventArgs>? Error;
+
+	/// <summary>The watched directory, normalized to an absolute path.</summary>
+	public string Directory { get; }
+
+	/// <summary>Whether the watcher is currently watching.</summary>
+	public bool IsRunning => _watcher is { EnableRaisingEvents: true };
 
 	/// <summary>Starts watching. No-op when already running; throws when the directory does not exist.</summary>
 	public void Start()
@@ -293,10 +293,8 @@ public sealed class FileWatcher : IDisposable
 		EnqueueEvent(kind, e.FullPath, null);
 	}
 
-	private void OnRenamed(object sender, RenamedEventArgs e)
-	{
+	private void OnRenamed(object sender, RenamedEventArgs e) =>
 		EnqueueEvent(FileWatcherEventKind.Renamed, e.FullPath, e.OldFullPath);
-	}
 
 	private void OnWatcherError(object sender, ErrorEventArgs e)
 	{
@@ -333,10 +331,8 @@ public sealed class FileWatcher : IDisposable
 		SignalWork();
 	}
 
-	private string GetRelativePath(string fullPath)
-	{
-		return Path.GetRelativePath(Directory, fullPath).ToForwardSlash();
-	}
+	private string GetRelativePath(string fullPath) =>
+		Path.GetRelativePath(Directory, fullPath).ToForwardSlash();
 
 	private void RaiseBurst(List<FileWatcherEventArgs> batch)
 	{
@@ -382,10 +378,8 @@ public sealed class FileWatcher : IDisposable
 		}
 	}
 
-	private static void ReportCallbackFailure(Exception exception)
-	{
+	private static void ReportCallbackFailure(Exception exception) =>
 		Trace.WriteLine($"FileWatcher callback failed: {exception}");
-	}
 
 	internal static bool IsIgnored(string relativePath, IReadOnlyList<string> ignoredPaths)
 	{

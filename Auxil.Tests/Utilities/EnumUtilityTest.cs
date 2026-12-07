@@ -5,7 +5,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Utilities;
 
 [TestSubject(typeof(EnumUtility<>))]
-public class EnumUtilityTest
+public sealed class EnumUtilityTest
 {
 	[Fact]
 	public void GetValueNames_ExcludesGivenValues()

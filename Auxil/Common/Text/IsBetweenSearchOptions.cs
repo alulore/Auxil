@@ -2,7 +2,7 @@ namespace Auxil.Common.Text;
 
 /// <summary>Options describing a search for text enclosed between delimiters.</summary>
 [PublicAPI]
-public record IsBetweenSearchOptions
+public sealed record IsBetweenSearchOptions
 {
 	/// <summary>The text to locate between the delimiters.</summary>
 	public string TextToFind { get; init; } = string.Empty;

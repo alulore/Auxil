@@ -20,10 +20,7 @@ public sealed class MethodScope<TLanguage, TParent>
 	internal CodeMethod MethodNode { get; }
 
 	/// <summary>Returns to the parent scope.</summary>
-	public TParent EndMethod()
-	{
-		return End();
-	}
+	public TParent EndMethod() => End();
 
 	/// <summary>Sets the method's return type.</summary>
 	/// <param name="type">The return type; null renders no return type (or void where the language requires it).</param>
@@ -35,20 +32,13 @@ public sealed class MethodScope<TLanguage, TParent>
 
 	/// <summary>Sets the method's return type using a type name string.</summary>
 	/// <param name="typeName">The return type name.</param>
-	public MethodScope<TLanguage, TParent> Returns(string typeName)
-	{
-		return Returns(CodeType.Of(typeName));
-	}
+	public MethodScope<TLanguage, TParent> Returns(string typeName) =>
+		Returns(CodeType.Of(typeName));
 
 	/// <inheritdoc/>
-	protected override void AddParameter(CodeParameter parameter)
-	{
+	protected override void AddParameter(CodeParameter parameter) =>
 		MethodNode.Parameters.Add(parameter);
-	}
 
 	/// <inheritdoc/>
-	protected override void SetBody(CodeBody body)
-	{
-		MethodNode.Body = body;
-	}
+	protected override void SetBody(CodeBody body) => MethodNode.Body = body;
 }

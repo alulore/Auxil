@@ -9,26 +9,31 @@ public static class RegexExtensions
 {
 	private const string MatchedStringKey = "0";
 
-	/// <summary>Runs the regex and returns a structured result with the named groups captured.</summary>
 	/// <param name="regex">The regular expression.</param>
-	/// <param name="input">The input text.</param>
-	public static RegexResult BetterMatch(this Regex regex, string input)
+	extension(Regex regex)
 	{
-		ArgumentNullException.ThrowIfNull(regex);
-		ArgumentNullException.ThrowIfNull(input);
+		/// <summary>Runs the regex and returns a structured result with the named groups captured.</summary>
+		/// <param name="input">The input text.</param>
+		public RegexResult BetterMatch(string input)
+		{
+			ArgumentNullException.ThrowIfNull(regex);
+			ArgumentNullException.ThrowIfNull(input);
 
-		return BuildRegexResult(regex.Match(input), input, regex);
-	}
+			return BuildRegexResult(regex.Match(input), input, regex);
+		}
 
-	/// <summary>Runs the regex over all matches and returns structured results with named groups captured.</summary>
-	/// <param name="regex">The regular expression.</param>
-	/// <param name="input">The input text.</param>
-	public static List<RegexResult> BetterMatches(this Regex regex, string input)
-	{
-		ArgumentNullException.ThrowIfNull(regex);
-		ArgumentNullException.ThrowIfNull(input);
+		/// <summary>Runs the regex over all matches and returns structured results with named groups captured.</summary>
+		/// <param name="input">The input text.</param>
+		public List<RegexResult> BetterMatches(string input)
+		{
+			ArgumentNullException.ThrowIfNull(regex);
+			ArgumentNullException.ThrowIfNull(input);
 
-		return regex.Matches(input).Select(match => BuildRegexResult(match, input, regex)).ToList();
+			return regex
+				.Matches(input)
+				.Select(match => BuildRegexResult(match, input, regex))
+				.ToList();
+		}
 	}
 
 	private static RegexResult BuildRegexResult(Match match, string input, Regex regex)

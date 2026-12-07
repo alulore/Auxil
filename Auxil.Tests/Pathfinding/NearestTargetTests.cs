@@ -6,7 +6,7 @@ namespace Auxil.Tests.Pathfinding;
 /// Black-box tests for walking to the nearest of several targets.
 /// No engine types, no internals.
 /// </summary>
-public class NearestTargetTests
+public sealed class NearestTargetTests
 {
 	[Fact]
 	public void PicksTheCheapestTarget()

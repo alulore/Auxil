@@ -15,8 +15,6 @@ internal sealed class WeightedAStar : GridSearchBase
 	private readonly int[]? _extraCosts;
 	private DialBucketsLazy _openList;
 	private int _searchGeneration;
-	private int _expandedCount;
-	private int _resultCost;
 	private SearchStepStatus _stepStatus;
 	private bool _hasActiveSearch;
 
@@ -27,10 +25,10 @@ internal sealed class WeightedAStar : GridSearchBase
 	}
 
 	/// <summary>Number of tiles expanded by the current search.</summary>
-	public int NodesExpanded => _expandedCount;
+	public int NodesExpanded { get; private set; }
 
 	/// <summary>Cost of the found route; valid once the state is <see cref="SearchStepStatus.Found"/>.</summary>
-	public int ResultCost => _resultCost;
+	public int ResultCost { get; private set; }
 
 	public override void Init(Grid grid)
 	{
@@ -48,8 +46,8 @@ internal sealed class WeightedAStar : GridSearchBase
 	{
 		BeginSearch(start, goal);
 		SearchStepStatus status = Step(int.MaxValue);
-		cost = _resultCost;
-		expanded = _expandedCount;
+		cost = ResultCost;
+		expanded = NodesExpanded;
 		return status == SearchStepStatus.Found;
 	}
 
@@ -59,8 +57,8 @@ internal sealed class WeightedAStar : GridSearchBase
 	public void BeginSearch(int start, int goal)
 	{
 		_hasActiveSearch = true;
-		_expandedCount = 0;
-		_resultCost = 0;
+		NodesExpanded = 0;
+		ResultCost = 0;
 
 		if (start == goal)
 		{
@@ -111,11 +109,11 @@ internal sealed class WeightedAStar : GridSearchBase
 			}
 
 			closed[currentId] = generation;
-			_expandedCount++;
+			NodesExpanded++;
 
 			if (currentId == GoalId)
 			{
-				_resultCost = costToReach[currentId];
+				ResultCost = costToReach[currentId];
 				_stepStatus = SearchStepStatus.Found;
 				return _stepStatus;
 			}

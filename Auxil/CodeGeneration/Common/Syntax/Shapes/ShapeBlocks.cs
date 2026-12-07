@@ -30,10 +30,7 @@ public static class ShapeBlocks
 	}
 
 	/// <summary>Closes the current block.</summary>
-	public static void Close(ShapeContext ctx)
-	{
-		Close(ctx, null);
-	}
+	public static void Close(ShapeContext ctx) => Close(ctx, null);
 
 	/// <summary>
 	/// Closes the current block, appending a suffix to the closing token

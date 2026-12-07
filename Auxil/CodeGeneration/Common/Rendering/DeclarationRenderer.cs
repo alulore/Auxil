@@ -356,9 +356,8 @@ internal static class DeclarationRenderer
 		ShapeBlocks.Close(ctx.Shape);
 	}
 
-	private static string BuildParamList(RenderContext ctx, List<CodeParameter> parameters)
-	{
-		return string.Join(
+	private static string BuildParamList(RenderContext ctx, List<CodeParameter> parameters) =>
+		string.Join(
 			", ",
 			parameters.Select(p =>
 			{
@@ -393,7 +392,6 @@ internal static class DeclarationRenderer
 				return name;
 			})
 		);
-	}
 
 	private static void WarnGenerics(
 		RenderContext ctx,
@@ -439,10 +437,8 @@ internal static class DeclarationRenderer
 		}
 	}
 
-	private static void WriteDocComment(RenderContext ctx, CodeMember member)
-	{
+	private static void WriteDocComment(RenderContext ctx, CodeMember member) =>
 		WriteDocComment(ctx, member.DocComment);
-	}
 
 	internal static void WriteDocComment(RenderContext ctx, CodeComment? comment)
 	{

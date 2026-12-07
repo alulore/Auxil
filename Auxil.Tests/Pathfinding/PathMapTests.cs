@@ -2,7 +2,7 @@ using Auxil.Pathfinding;
 
 namespace Auxil.Tests.Pathfinding;
 
-public class PathMapTests
+public sealed class PathMapTests
 {
 	[Theory]
 	[InlineData(0, 0, true)]

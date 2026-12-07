@@ -27,8 +27,5 @@ public abstract class ScopeBase<TLanguage, TParent> : IScope
 	protected CodeNode Node { get; }
 
 	/// <summary>Returns to the parent scope (alias of the explicit EndX() methods).</summary>
-	public TParent End()
-	{
-		return _parent;
-	}
+	public TParent End() => _parent;
 }

@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(EnumExtensions))]
-public class EnumExtensionsTest
+public sealed class EnumExtensionsTest
 {
 	[Theory]
 	[InlineData(VersionDevelopmentStage.None, "")]

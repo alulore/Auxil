@@ -5,7 +5,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Common;
 
 [TestSubject(typeof(Result<>))]
-public class ResultTest
+public sealed class ResultTest
 {
 	[Fact]
 	public void Ok_IsSuccessWithValue()

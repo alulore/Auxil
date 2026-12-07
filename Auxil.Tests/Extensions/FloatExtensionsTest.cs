@@ -4,7 +4,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(FloatExtensions))]
-public class FloatExtensionsTest
+public sealed class FloatExtensionsTest
 {
 	[Theory]
 	[InlineData(3.9f, 3)]

@@ -29,9 +29,7 @@ public sealed class PathSearch
 	private readonly int _startId;
 	private readonly int _goalId;
 	private int _cost;
-	private int _expanded;
 	private PathStatus _status;
-	private bool _complete;
 
 	internal PathSearch(Pathfinder finder, PathPoint start, PathPoint goal)
 	{
@@ -71,13 +69,13 @@ public sealed class PathSearch
 	}
 
 	/// <summary>True once the search has stopped, successfully or not.</summary>
-	public bool IsComplete => _complete;
+	public bool IsComplete { get; private set; }
 
 	/// <summary>True when the search completed and found a route.</summary>
-	public bool Found => _complete && _status == PathStatus.Found;
+	public bool Found => IsComplete && _status == PathStatus.Found;
 
 	/// <summary>How many tiles the search expanded so far.</summary>
-	public int NodesExpanded => _expanded;
+	public int NodesExpanded { get; private set; }
 
 	/// <summary>
 	/// Runs up to <paramref name="maxNodes"/> expansions and reports where the search stands:
@@ -90,7 +88,7 @@ public sealed class PathSearch
 	{
 		ObjectDisposedException.ThrowIf(_finder.Disposed, _finder);
 
-		if (_complete)
+		if (IsComplete)
 		{
 			return _status;
 		}
@@ -98,7 +96,7 @@ public sealed class PathSearch
 		if (_steppable is not null)
 		{
 			SearchStepStatus stepStatus = _steppable.Step(maxNodes);
-			_expanded = _steppable.NodesExpanded;
+			NodesExpanded = _steppable.NodesExpanded;
 			if (stepStatus == SearchStepStatus.Found)
 			{
 				Complete(PathStatus.Found, _steppable.ResultCost);
@@ -108,11 +106,11 @@ public sealed class PathSearch
 				Complete(PathStatus.NoPath, 0);
 			}
 
-			return _complete ? _status : null;
+			return IsComplete ? _status : null;
 		}
 
 		bool found = _finder.Engine.FindPath(_startId, _goalId, out int cost, out int expanded);
-		_expanded = expanded;
+		NodesExpanded = expanded;
 		Complete(found ? PathStatus.Found : PathStatus.NoPath, found ? cost : 0);
 		return _status;
 	}
@@ -125,7 +123,7 @@ public sealed class PathSearch
 	{
 		ObjectDisposedException.ThrowIf(_finder.Disposed, _finder);
 
-		if (!_complete)
+		if (!IsComplete)
 		{
 			throw new InvalidOperationException(
 				"The search is still running; call Step until it returns a status."
@@ -134,7 +132,7 @@ public sealed class PathSearch
 
 		if (_status != PathStatus.Found)
 		{
-			return PathResult.Failure(_status, _goal, _expanded);
+			return PathResult.Failure(_status, _goal, NodesExpanded);
 		}
 
 		if (_immediateGoal)
@@ -142,13 +140,13 @@ public sealed class PathSearch
 			return PathResult.Success(_goal, [_start], 0, 0);
 		}
 
-		return _finder.BuildResult(_goal, _goalId, _cost, _expanded, PathStatus.Found);
+		return _finder.BuildResult(_goal, _goalId, _cost, NodesExpanded, PathStatus.Found);
 	}
 
 	private void Complete(PathStatus status, int cost)
 	{
 		_status = status;
 		_cost = cost;
-		_complete = true;
+		IsComplete = true;
 	}
 }

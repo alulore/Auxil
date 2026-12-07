@@ -110,18 +110,16 @@ public static class BodyBuilderFeatures
 
 		/// <summary>Adds a bare catch block to the most recent Try statement in the current body.</summary>
 		/// <param name="body">Builds the catch block.</param>
-		public BodyBuilder<TLanguage> Catch(Action<BodyBuilder<TLanguage>> body)
-		{
-			return builder.AddCatch(null, null, body);
-		}
+		public BodyBuilder<TLanguage> Catch(Action<BodyBuilder<TLanguage>> body) =>
+			builder.AddCatch(null, null, body);
 
 		/// <summary>Adds an untyped catch block to the most recent Try statement.</summary>
 		/// <param name="variable">The exception variable name, or null for a bare catch.</param>
 		/// <param name="body">Builds the catch block.</param>
-		public BodyBuilder<TLanguage> Catch(string? variable, Action<BodyBuilder<TLanguage>> body)
-		{
-			return builder.AddCatch(null, variable, body);
-		}
+		public BodyBuilder<TLanguage> Catch(
+			string? variable,
+			Action<BodyBuilder<TLanguage>> body
+		) => builder.AddCatch(null, variable, body);
 
 		/// <summary>Adds a typed catch block to the most recent Try statement.</summary>
 		/// <param name="type">The exception type.</param>
@@ -220,10 +218,7 @@ public static class BodyBuilderFeatures
 		public BodyBuilder<TLanguage> ObjectLiteral(
 			Action<ObjectLiteralBuilder<TLanguage>> configure,
 			string? id = null
-		)
-		{
-			return builder.ObjectLiteral(null, configure, id);
-		}
+		) => builder.ObjectLiteral(null, configure, id);
 	}
 
 	private static void ConfigureBlock<TLanguage>(

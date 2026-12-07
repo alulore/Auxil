@@ -24,10 +24,7 @@ public sealed class NamespaceScope<TLanguage, TParent> : ScopeBase<TLanguage, TP
 	internal CodeNamespace NamespaceNode { get; }
 
 	/// <summary>Returns to the parent scope.</summary>
-	public TParent EndNamespace()
-	{
-		return End();
-	}
+	public TParent EndNamespace() => End();
 
 	/// <summary>Adds a nested namespace to the current namespace.</summary>
 	/// <param name="name">The nested namespace name.</param>

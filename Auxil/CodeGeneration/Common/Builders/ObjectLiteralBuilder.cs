@@ -9,7 +9,7 @@ namespace Auxil.CodeGeneration.Common.Builders;
 /// literal, or a function (rendered as a method shorthand).
 /// </summary>
 [PublicAPI]
-public class ObjectLiteralBuilder<TLanguage>
+public sealed class ObjectLiteralBuilder<TLanguage>
 	where TLanguage : struct, ILanguage
 {
 	private readonly CodeObjectLiteral _literal;

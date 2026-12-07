@@ -6,7 +6,7 @@ using JetBrains.Annotations;
 namespace Auxil.Tests.Extensions;
 
 [TestSubject(typeof(RegexExtensions))]
-public class RegexExtensionsTest
+public sealed class RegexExtensionsTest
 {
 	private static readonly Regex NamedGroupRegex = new(@"(?<word>\w+)");
 
