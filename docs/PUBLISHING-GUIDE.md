@@ -1,19 +1,12 @@
 # Publishing Auxil
 
-Auxil is published to GitHub Packages from the `alulore/Auxil` repository.
-The workflow builds and tests the solution for pushes to `production` and pull
-requests targeting `production`. A push to `production` also publishes a
-temporary CI package. Version tags publish stable packages.
+Auxil is published to [nuget.org](https://www.nuget.org/packages/Auxil) from
+the `alulore/Auxil` repository. The workflow builds and tests the solution for
+pushes to `production` and pull requests targeting `production`. Only version
+tags publish a package.
 
-## CI builds
-
-Every push to `production` publishes a temporary package using the format
-`Major.Year.DayOfYear.RunNumber`. For example, a CI package might be
-`0.2026.237.12`.
-
-Temporary CI versions are intended for validation and are not stable releases.
-When a stable version tag is published, all four-part numeric CI versions are
-removed from GitHub Packages. Stable versions published from tags are kept.
+nuget.org does not let anyone delete a published version, only unlist it, so
+every tag is a permanent release.
 
 ## Release a version
 
@@ -23,19 +16,27 @@ removed from GitHub Packages. Stable versions published from tags are kept.
 4. Create and push a tag with the `v` prefix.
 
 ```bash
-git tag -a v0.1.0 -m "Release Auxil 0.1.0"
-git push origin v0.1.0
+git tag -a v0.4.0 -m "Release Auxil 0.4.0"
+git push origin v0.4.0
 ```
 
-The workflow uses the tag without the `v` prefix as the package version. For
-example, `v0.1.0` publishes `Auxil` version `0.1.0`, then removes the previous
-temporary CI versions.
+The tag without the `v` prefix must match `<Version>` in the project file, or
+the workflow stops before packing. For example, `v0.4.0` publishes `Auxil`
+version `0.4.0`, with its symbols package.
 
-## Package feed
+## Signing in to nuget.org
 
-```text
-https://nuget.pkg.github.com/alulore/index.json
-```
+The workflow uses
+[Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing):
+`NuGet/login` exchanges the job's GitHub OIDC token for an API key that lasts
+one hour. No long-lived key is stored in the repository.
 
-Publishing uses the workflow's `GITHUB_TOKEN`. Consumers need a Personal
-Access Token (classic) with the `read:packages` scope.
+It needs, once:
+
+- A Trusted Publishing policy on nuget.org for repository owner `alulore`,
+  repository `Auxil` and workflow file `publish.yml`, with Environment left
+  empty. Its package scope must allow pushing new packages and cover `Auxil`.
+  A new policy can start out active for only 7 days; publish once within that
+  window, or restart the window on nuget.org.
+- A `NUGET_USER` repository secret holding the nuget.org user name (the
+  profile name, not the email address) that owns the policy.

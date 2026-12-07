@@ -2,6 +2,17 @@
 
 All notable changes to Auxil are documented here.
 
+## 0.3.1 - Unreleased
+
+### Changed
+
+- Auxil is now on nuget.org instead of GitHub Packages, so restoring it no longer needs a GitHub token or an extra package source. Pushes to `production` no longer publish temporary CI packages.
+- Dependencies: FastCloner 3.5.6 and Nager.Country 4.8.0.
+
+### Fixed
+
+- `CliCommand` no longer fails on Linux when a fast child process exits before its start time is read.
+
 ## 0.3.0 - 2026-11-22
 
 ### Breaking changes

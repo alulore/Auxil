@@ -13,8 +13,7 @@ concurrency:
 
 env:
   DOTNET_VERSION: '11.0.x'
-  GITHUB_PACKAGES_URL: https://nuget.pkg.github.com/alulore/index.json
-  PACKAGE_NAME: Auxil
+  NUGET_SOURCE: https://api.nuget.org/v3/index.json
 
 jobs:
   build:
@@ -47,43 +46,41 @@ jobs:
       - name: Test
         run: dotnet test Auxil.sln --configuration Release --no-build --verbosity normal
 
-      - name: Choose the package version
-        if: github.event_name == 'push'
+      - name: Check the tag matches the project version
+        if: startsWith(github.ref, 'refs/tags/v')
         id: version
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-          else
-            MAJOR=$(grep -oP '(?<=<Version>)[0-9]+' Auxil/Auxil.csproj | head -n 1)
-            if [[ -z "$MAJOR" ]]; then
-              echo "Could not read the major version from Auxil/Auxil.csproj" >&2
-              exit 1
-            fi
-            VERSION="${MAJOR}.$(date +%Y).$(date +%j).${GITHUB_RUN_NUMBER}"
+          VERSION="${GITHUB_REF_NAME#v}"
+          PROJECT_VERSION=$(grep -oP '(?<=<Version>)[^<]+' Auxil/Auxil.csproj | head -n 1)
+          if [[ "$VERSION" != "$PROJECT_VERSION" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match <Version>$PROJECT_VERSION</Version> in Auxil/Auxil.csproj" >&2
+            exit 1
           fi
           echo "Package version: ${VERSION}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Pack
-        if: github.event_name == 'push'
+        if: startsWith(github.ref, 'refs/tags/v')
         run: dotnet pack Auxil/Auxil.csproj --configuration Release --no-build --output ./packages /p:Version=${{ steps.version.outputs.version }}
 
       - name: Keep the package for the publish job
-        if: github.event_name == 'push'
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v7
         with:
           name: auxil-package
-          path: ./packages/*.nupkg
+          path: |
+            ./packages/*.nupkg
+            ./packages/*.snupkg
           retention-days: 7
 
   publish:
-    if: github.event_name == 'push'
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
+      id-token: write
 
     steps:
       - name: Fetch the package
@@ -97,76 +94,15 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Read the stable version
-        if: startsWith(github.ref, 'refs/tags/v')
-        id: version
-        shell: bash
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Publish to GitHub Packages
-        run: |
-          dotnet nuget add source "$GITHUB_PACKAGES_URL" \
-            --name github \
-            --username "${{ github.actor }}" \
-            --password "${{ secrets.GITHUB_TOKEN }}" \
-            --store-password-in-clear-text
-          dotnet nuget push ./packages/*.nupkg --source github --skip-duplicate
-
-      - name: Remove temporary CI versions
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: actions/github-script@v8
-        env:
-          STABLE_VERSION: ${{ steps.version.outputs.version }}
+      # Trusted Publishing: swaps the job's OIDC token for a short-lived
+      # nuget.org API key. Needs a matching policy on nuget.org.
+      - name: Sign in to nuget.org
+        id: nuget-login
+        uses: NuGet/login@v1
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            const packageType = 'nuget';
-            const packageName = process.env.PACKAGE_NAME;
-            const stableVersion = process.env.STABLE_VERSION;
+          user: ${{ secrets.NUGET_USER }}
 
-            try {
-              const versions = await github.paginate(
-                github.rest.packages.getAllPackageVersionsForPackageOwnedByOrg,
-                {
-                  org: context.repo.owner,
-                  package_type: packageType,
-                  package_name: packageName,
-                  per_page: 100,
-                },
-              );
-
-              const temporaryVersions = versions.filter((version) => {
-                const parts = version.name.split('.');
-                return version.name !== stableVersion
-                  && parts.length === 4
-                  && parts.every((part) => /^\d+$/.test(part));
-              });
-
-              core.info(`Found ${temporaryVersions.length} temporary CI versions.`);
-              const failures = [];
-
-              for (const version of temporaryVersions) {
-                try {
-                  await github.rest.packages.deletePackageVersionForOrg({
-                    org: context.repo.owner,
-                    package_type: packageType,
-                    package_name: packageName,
-                    package_version_id: version.id,
-                  });
-                  core.info(`Deleted ${version.name}.`);
-                } catch (error) {
-                  failures.push(`${version.name}: ${error.message}`);
-                  core.error(`Failed to delete ${version.name}: ${error.message}`);
-                }
-              }
-
-              if (failures.length > 0) {
-                throw new Error(`Failed to delete ${failures.length} temporary CI version(s).`);
-              }
-            } catch (error) {
-              if (error.status === 404) {
-                core.info('Auxil has no package versions to clean up.');
-                return;
-              }
-              throw error;
-            }
+      - name: Publish to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push ./packages/*.nupkg --source "$NUGET_SOURCE" --api-key "$NUGET_API_KEY" --skip-duplicate
