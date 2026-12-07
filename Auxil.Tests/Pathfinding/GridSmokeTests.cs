@@ -17,7 +17,7 @@ public sealed class GridSmokeTests
 	public void TryStep_OnEmptyGrid_AllowsEveryInPlaneDirection(int direction)
 	{
 		byte[] cells = new byte[9];
-		Array.Fill(cells, Grid.Open);
+		Array.Fill(cells, Grid.OPEN);
 		Grid grid = new(3, 3, 1, cells);
 		int center = grid.Index(1, 1, 0);
 
@@ -28,8 +28,8 @@ public sealed class GridSmokeTests
 	public void TryStep_AgainstAWall_IsRejected()
 	{
 		byte[] cells = new byte[9];
-		Array.Fill(cells, Grid.Open);
-		cells[1 * 3 + 2] = Grid.Blocked;
+		Array.Fill(cells, Grid.OPEN);
+		cells[1 * 3 + 2] = Grid.BLOCKED;
 		Grid grid = new(3, 3, 1, cells);
 		int center = grid.Index(1, 1, 0);
 

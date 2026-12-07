@@ -109,35 +109,26 @@ public sealed class StringExtensionsTest
 		string subString,
 		bool ignoreCase,
 		IEnumerable<int> expected
-	)
-	{
-		text.AllIndexesOf(subString, ignoreCase).ShouldBeEquivalentTo(expected);
-	}
+	) => text.AllIndexesOf(subString, ignoreCase).ShouldBeEquivalentTo(expected);
 
 	[Fact]
-	public void ContextualSplit_WithoutOptions()
-	{
+	public void ContextualSplit_WithoutOptions() =>
 		"A normal split.".ContextualSplit([' ']).ShouldBe(["A", "normal", "split."]);
-	}
 
 	[Fact]
-	public void ContextualSplit_TrimsEntries()
-	{
+	public void ContextualSplit_TrimsEntries() =>
 		"  A normal  split.  "
 			.ContextualSplit(
 				[' '],
 				new ContextualStringSplitOptions { RemoveEmptyEntries = true, TrimEntries = true }
 			)
 			.ShouldBe(["A", "normal", "split."]);
-	}
 
 	[Fact]
-	public void ContextualSplit_DefaultsSeparatorsToSpaceWhenEmpty()
-	{
+	public void ContextualSplit_DefaultsSeparatorsToSpaceWhenEmpty() =>
 		"A B CD"
 			.ContextualSplit([], new ContextualStringSplitOptions { IncludeAcronyms = true })
 			.ShouldBe(["A", "B", "CD"]);
-	}
 
 	[Theory]
 	[MemberData(nameof(GetContextualSplitData), MemberType = typeof(StringExtensionsTest))]
@@ -146,10 +137,7 @@ public sealed class StringExtensionsTest
 		char[] separators,
 		ContextualStringSplitOptions options,
 		string[] expected
-	)
-	{
-		text.ContextualSplit(separators, options).ShouldBe(expected);
-	}
+	) => text.ContextualSplit(separators, options).ShouldBe(expected);
 
 	[Theory]
 	[InlineData("hello", "Hello")]
@@ -158,10 +146,7 @@ public sealed class StringExtensionsTest
 	[InlineData("", "")]
 	[InlineData("t", "T")]
 	[InlineData("éclair", "Éclair")]
-	public void Capitalize(string text, string expected)
-	{
-		text.Capitalize().ShouldBe(expected);
-	}
+	public void Capitalize(string text, string expected) => text.Capitalize().ShouldBe(expected);
 
 	[Fact]
 	public void Capitalize_IsCultureInvariant()
@@ -189,10 +174,7 @@ public sealed class StringExtensionsTest
 	[InlineData("123", true)]
 	[InlineData("ÉCLAIR", true)]
 	[InlineData("", true)]
-	public void IsAllUpper(string text, bool expected)
-	{
-		text.IsAllUpper.ShouldBe(expected);
-	}
+	public void IsAllUpper(string text, bool expected) => text.IsAllUpper.ShouldBe(expected);
 
 	[Theory]
 	[InlineData("hello", true)]
@@ -202,10 +184,7 @@ public sealed class StringExtensionsTest
 	[InlineData("123", true)]
 	[InlineData("éclair", true)]
 	[InlineData("", true)]
-	public void IsAllLower(string text, bool expected)
-	{
-		text.IsAllLower.ShouldBe(expected);
-	}
+	public void IsAllLower(string text, bool expected) => text.IsAllLower.ShouldBe(expected);
 
 	[Fact]
 	public void IsAllUpperLower_AreCultureInvariant()
@@ -234,10 +213,8 @@ public sealed class StringExtensionsTest
 	[InlineData("  Beta  ", VersionDevelopmentStage.Beta)]
 	[InlineData("", VersionDevelopmentStage.None)]
 	[InlineData("Invalid", VersionDevelopmentStage.None)]
-	public void ToEnum_ParsesByName(string text, VersionDevelopmentStage expected)
-	{
+	public void ToEnum_ParsesByName(string text, VersionDevelopmentStage expected) =>
 		text.ToEnum<VersionDevelopmentStage>().ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("ALPHA", true, VersionDevelopmentStage.Alpha)]
@@ -246,16 +223,11 @@ public sealed class StringExtensionsTest
 		string text,
 		bool ignoreCase,
 		VersionDevelopmentStage expected
-	)
-	{
-		text.ToEnum<VersionDevelopmentStage>(ignoreCase: ignoreCase).ShouldBe(expected);
-	}
+	) => text.ToEnum<VersionDevelopmentStage>(ignoreCase: ignoreCase).ShouldBe(expected);
 
 	[Fact]
-	public void ToEnum_UsesDefaultWhenParseFails()
-	{
+	public void ToEnum_UsesDefaultWhenParseFails() =>
 		"not-an-enum".ToEnum(VersionDevelopmentStage.Beta).ShouldBe(VersionDevelopmentStage.Beta);
-	}
 
 	[Theory]
 	[InlineData("hello\nworld", 1)]
@@ -264,10 +236,7 @@ public sealed class StringExtensionsTest
 	[InlineData("\r\n", 1)]
 	[InlineData("no newlines here", 0)]
 	[InlineData("", 0)]
-	public void EndLineCount(string text, int expected)
-	{
-		text.EndLineCount().ShouldBe(expected);
-	}
+	public void EndLineCount(string text, int expected) => text.EndLineCount().ShouldBe(expected);
 
 	[Theory]
 	[InlineData("hello", "hello")]
@@ -276,10 +245,7 @@ public sealed class StringExtensionsTest
 	[InlineData("HelloWorldABC", "helloworld_abc")]
 	[InlineData("Hello-WorldABC123", "hello_world_abc_123")]
 	[InlineData("", "")]
-	public void ToSnakeCase(string text, string expected)
-	{
-		text.ToSnakeCase().ShouldBe(expected);
-	}
+	public void ToSnakeCase(string text, string expected) => text.ToSnakeCase().ShouldBe(expected);
 
 	[Theory]
 	[InlineData("hello", "Hello")]
@@ -288,10 +254,8 @@ public sealed class StringExtensionsTest
 	[InlineData("helloWorldABC", "HelloworldAbc")]
 	[InlineData("hello-worldABC123", "HelloWorldAbc123")]
 	[InlineData("", "")]
-	public void ToPascalCase(string text, string expected)
-	{
+	public void ToPascalCase(string text, string expected) =>
 		text.ToPascalCase().ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("hello", "hello")]
@@ -300,10 +264,7 @@ public sealed class StringExtensionsTest
 	[InlineData("helloWorldABC", "helloworldAbc")]
 	[InlineData("hello-worldABC123", "helloWorldAbc123")]
 	[InlineData("", "")]
-	public void ToCamelCase(string text, string expected)
-	{
-		text.ToCamelCase().ShouldBe(expected);
-	}
+	public void ToCamelCase(string text, string expected) => text.ToCamelCase().ShouldBe(expected);
 
 	[Theory]
 	[InlineData("hello\n", NewLineCharacter.LineFeed)]
@@ -336,10 +297,8 @@ public sealed class StringExtensionsTest
 	[InlineData("hello\nworld", 6, true, "world")]
 	[InlineData("a\r\nb", 1, true, "\r\nb")]
 	[InlineData("a\r\nb", 2, true, "b")]
-	public void RemoveLeft(string text, int count, bool treatNewLineAsSingle, string expected)
-	{
+	public void RemoveLeft(string text, int count, bool treatNewLineAsSingle, string expected) =>
 		text.RemoveLeft(count, treatNewLineAsSingle).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("hello", 2, true, "hel")]
@@ -353,10 +312,8 @@ public sealed class StringExtensionsTest
 	[InlineData("hello\r\nworld", 5, true, "hello\r\n")]
 	[InlineData("a\r\nb", 2, true, "a")]
 	[InlineData("a\r\nb", 1, true, "a\r\n")]
-	public void RemoveRight(string text, int count, bool treatNewLineAsSingle, string expected)
-	{
+	public void RemoveRight(string text, int count, bool treatNewLineAsSingle, string expected) =>
 		text.RemoveRight(count, treatNewLineAsSingle).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("AGGTAB", "GXTXAYB", "GTAB")]
@@ -367,27 +324,21 @@ public sealed class StringExtensionsTest
 	[InlineData("abc", "xyz", "")]
 	[InlineData("", "abc", "")]
 	[InlineData("abc", "", "")]
-	public void LongestCommonSubsequence(string text, string otherText, string expected)
-	{
+	public void LongestCommonSubsequence(string text, string otherText, string expected) =>
 		text.LongestCommonSubsequence(otherText).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("path\\to\\file.txt", "path/to/file.txt")]
 	[InlineData("no-backslashes", "no-backslashes")]
 	[InlineData("", "")]
-	public void ToForwardSlash(string text, string expected)
-	{
+	public void ToForwardSlash(string text, string expected) =>
 		text.ToForwardSlash().ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("hello", 'l', "helo")]
 	[InlineData("aa", 'a', "a")]
-	public void RemoveConsecutiveDuplicates(string text, char character, string expected)
-	{
+	public void RemoveConsecutiveDuplicates(string text, char character, string expected) =>
 		text.RemoveConsecutiveDuplicates(character).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("aa..bb!!", new[] { 'a', '.', '!' }, "a.bb!")]
@@ -395,25 +346,16 @@ public sealed class StringExtensionsTest
 		string text,
 		char[] characters,
 		string expected
-	)
-	{
-		text.RemoveConsecutiveDuplicates(characters).ShouldBe(expected);
-	}
+	) => text.RemoveConsecutiveDuplicates(characters).ShouldBe(expected);
 
 	[Theory]
 	[InlineData("42", 42)]
 	[InlineData("-7", -7)]
 	[InlineData("0", 0)]
-	public void Parse_Integer(string text, int expected)
-	{
-		text.Parse<int>().ShouldBe(expected);
-	}
+	public void Parse_Integer(string text, int expected) => text.Parse<int>().ShouldBe(expected);
 
 	[Fact]
-	public void Parse_Float()
-	{
-		"3.5".Parse<float>().ShouldBe(3.5f);
-	}
+	public void Parse_Float() => "3.5".Parse<float>().ShouldBe(3.5f);
 
 	[Fact]
 	public void Parse_Boolean()
@@ -423,22 +365,16 @@ public sealed class StringExtensionsTest
 	}
 
 	[Fact]
-	public void Parse_DateOnly()
-	{
+	public void Parse_DateOnly() =>
 		"2024-01-15".Parse<DateOnly>().ShouldBe(new DateOnly(2024, 1, 15));
-	}
 
 	[Fact]
-	public void Parse_ThrowsFormatException()
-	{
+	public void Parse_ThrowsFormatException() =>
 		Should.Throw<FormatException>(() => "not-a-number".Parse<int>());
-	}
 
 	[Fact]
-	public void Parse_ThrowsOverflowException()
-	{
+	public void Parse_ThrowsOverflowException() =>
 		Should.Throw<OverflowException>(() => "99999999999999999999".Parse<int>());
-	}
 
 	[Fact]
 	public void TryParse_ReturnsTrueWithValue()
@@ -463,141 +399,103 @@ public sealed class StringExtensionsTest
 
 	[Theory]
 	[InlineData("hello", "ll", "heo")]
-	public void Remove_String(string text, string textToRemove, string expected)
-	{
+	public void Remove_String(string text, string textToRemove, string expected) =>
 		text.Remove(textToRemove).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("abcabc", new[] { 'a', 'c' }, "bb")]
-	public void Remove_Chars(string text, char[] charsToRemove, string expected)
-	{
+	public void Remove_Chars(string text, char[] charsToRemove, string expected) =>
 		text.Remove(charsToRemove).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("hello", 2, "he")]
 	[InlineData("hello", 0, "")]
 	[InlineData("hello", 10, "hello")]
-	public void Left(string text, int count, string expected)
-	{
+	public void Left(string text, int count, string expected) =>
 		text.Left(count).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("hello", 2, "lo")]
 	[InlineData("hello", 0, "")]
 	[InlineData("hello", 10, "hello")]
-	public void Right(string text, int count, string expected)
-	{
+	public void Right(string text, int count, string expected) =>
 		text.Right(count).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("abc123", true)]
 	[InlineData("abc 123", false)]
 	[InlineData("", true)]
-	public void IsAlphanumeric(string text, bool expected)
-	{
+	public void IsAlphanumeric(string text, bool expected) =>
 		text.IsAlphanumeric().ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("hello world", 6, 6)]
 	[InlineData("hello world", 3, 0)]
-	public void GetStartBoundary(string text, int startIndex, int expected)
-	{
+	public void GetStartBoundary(string text, int startIndex, int expected) =>
 		text.GetStartBoundary(startIndex).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("hello world", 6, 10)]
 	[InlineData("hello", 0, 4)]
-	public void GetEndBoundary(string text, int startIndex, int expected)
-	{
+	public void GetEndBoundary(string text, int startIndex, int expected) =>
 		text.GetEndBoundary(startIndex).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("hello world", -1)]
 	[InlineData("hello world", 11)]
 	[InlineData("hello world", 5)]
-	public void GetEndBoundary_InvalidStartReturnsMinusOne(string text, int startIndex)
-	{
+	public void GetEndBoundary_InvalidStartReturnsMinusOne(string text, int startIndex) =>
 		text.GetEndBoundary(startIndex).ShouldBe(-1);
-	}
 
 	[Fact]
-	public void GetEndBoundary_InvalidBoundaryCharacterAtStart()
-	{
+	public void GetEndBoundary_InvalidBoundaryCharacterAtStart() =>
 		"hello".GetEndBoundary(0, ['h']).ShouldBe(-1);
-	}
 
 	[Theory]
 	[InlineData("hello world", -1)]
 	[InlineData("hello world", 11)]
 	[InlineData("hello world", 5)]
-	public void GetStartBoundary_InvalidStartReturnsMinusOne(string text, int startIndex)
-	{
+	public void GetStartBoundary_InvalidStartReturnsMinusOne(string text, int startIndex) =>
 		text.GetStartBoundary(startIndex).ShouldBe(-1);
-	}
 
 	[Fact]
-	public void GetStartBoundary_InvalidBoundaryCharacterAtStart()
-	{
+	public void GetStartBoundary_InvalidBoundaryCharacterAtStart() =>
 		"hello".GetStartBoundary(0, ['h']).ShouldBe(-1);
-	}
 
 	[Theory]
 	[InlineData("{hello}", "hello")]
 	[InlineData("no braces", "")]
-	public void GetTextInCurlyBraces(string text, string expected)
-	{
+	public void GetTextInCurlyBraces(string text, string expected) =>
 		text.GetTextInCurlyBraces().ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("\"hello\"", "hello")]
 	[InlineData("no quotes", "")]
-	public void GetTextInQuotes(string text, string expected)
-	{
+	public void GetTextInQuotes(string text, string expected) =>
 		text.GetTextInQuotes().ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("Hello, world!", "Hello world")]
-	public void RemoveAllPunctuation(string text, string expected)
-	{
+	public void RemoveAllPunctuation(string text, string expected) =>
 		text.RemoveAllPunctuation().ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("café", "cafe")]
 	[InlineData("plain", "plain")]
-	public void RemoveDiacritics(string text, string expected)
-	{
+	public void RemoveDiacritics(string text, string expected) =>
 		text.RemoveDiacritics().ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("ab", 3, "ababab")]
 	[InlineData("ab", 0, "")]
-	public void Repeat(string text, int count, string expected)
-	{
+	public void Repeat(string text, int count, string expected) =>
 		text.Repeat(count).ShouldBe(expected);
-	}
 
 	[Fact]
-	public void Suffix_AppendsValue()
-	{
-		"hello".Suffix("!").ShouldBe("hello!");
-	}
+	public void Suffix_AppendsValue() => "hello".Suffix("!").ShouldBe("hello!");
 
 	[Fact]
-	public void Prefix_PrependsValue()
-	{
-		"hello".Prefix(">").ShouldBe(">hello");
-	}
+	public void Prefix_PrependsValue() => "hello".Prefix(">").ShouldBe(">hello");
 
 	[Theory]
 	[InlineData("hello", "\"", "\"hello\"")]
@@ -606,10 +504,7 @@ public sealed class StringExtensionsTest
 		string text,
 		string delimiter,
 		string expected
-	)
-	{
-		text.SurroundWith(delimiter).ShouldBe(expected);
-	}
+	) => text.SurroundWith(delimiter).ShouldBe(expected);
 
 	[Theory]
 	[InlineData("hello", "[", "]", "[hello]")]
@@ -618,24 +513,17 @@ public sealed class StringExtensionsTest
 		string startDelimiter,
 		string endDelimiter,
 		string expected
-	)
-	{
-		text.SurroundWith(startDelimiter, endDelimiter).ShouldBe(expected);
-	}
+	) => text.SurroundWith(startDelimiter, endDelimiter).ShouldBe(expected);
 
 	[Theory]
 	[InlineData("hello world", "hello ", "world")]
-	public void RemovePrefix(string text, string prefix, string expected)
-	{
+	public void RemovePrefix(string text, string prefix, string expected) =>
 		text.RemovePrefix(prefix).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("hello world", "world", "hello ")]
-	public void RemoveSuffix(string text, string suffix, string expected)
-	{
+	public void RemoveSuffix(string text, string suffix, string expected) =>
 		text.RemoveSuffix(suffix).ShouldBe(expected);
-	}
 
 	[Fact]
 	public void GetLines_WithOptions()
@@ -645,20 +533,13 @@ public sealed class StringExtensionsTest
 	}
 
 	[Fact]
-	public void RegexEscape_EscapesMetacharacters()
-	{
-		".".RegexEscape().ShouldBe(@"\.");
-	}
+	public void RegexEscape_EscapesMetacharacters() => ".".RegexEscape().ShouldBe(@"\.");
 
 	[Fact]
-	public void RegexReplace_ReplacesMatches()
-	{
+	public void RegexReplace_ReplacesMatches() =>
 		"hello world".RegexReplace("world", "there").ShouldBe("hello there");
-	}
 
 	[Fact]
-	public void RegexReplace_WithOptions()
-	{
+	public void RegexReplace_WithOptions() =>
 		"AbC".RegexReplace("b", "x", RegexOptions.IgnoreCase).ShouldBe("AxC");
-	}
 }

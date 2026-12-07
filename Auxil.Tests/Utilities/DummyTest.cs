@@ -8,30 +8,22 @@ namespace Auxil.Tests.Utilities;
 public sealed class DummyTest
 {
 	[Fact]
-	public void Word_LoremIpsum_ReturnsAWordFromTheLoremList()
-	{
+	public void Word_LoremIpsum_ReturnsAWordFromTheLoremList() =>
 		StaticDummyData.LoremWords.ShouldContain(Dummy.Word(DummyDataType.LoremIpsum));
-	}
 
 	[Fact]
-	public void Word_EnglishGibberish_ReturnsAWordFromTheGibberishList()
-	{
+	public void Word_EnglishGibberish_ReturnsAWordFromTheGibberishList() =>
 		StaticDummyData.RandomEnglishWords.ShouldContain(
 			Dummy.Word(DummyDataType.EnglishGibberish)
 		);
-	}
 
 	[Fact]
-	public void Word_ThrowsForInvalidType()
-	{
+	public void Word_ThrowsForInvalidType() =>
 		Should.Throw<ArgumentException>(() => Dummy.Word((DummyDataType)99));
-	}
 
 	[Fact]
-	public void Words_ReturnsRequestedCount()
-	{
+	public void Words_ReturnsRequestedCount() =>
 		Dummy.Words(DummyDataType.LoremIpsum, 5).Count.ShouldBe(5);
-	}
 
 	[Fact]
 	public void Sentence_RespectsInclusiveBounds()
@@ -83,10 +75,8 @@ public sealed class DummyTest
 	}
 
 	[Fact]
-	public void Sentence_WithMinimumFarAboveMaximum_Throws()
-	{
+	public void Sentence_WithMinimumFarAboveMaximum_Throws() =>
 		Should.Throw<ArgumentOutOfRangeException>(() =>
 			Dummy.Sentence(DummyDataType.LoremIpsum, 9, 5)
 		);
-	}
 }

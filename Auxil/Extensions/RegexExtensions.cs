@@ -7,7 +7,7 @@ namespace Auxil.Extensions;
 [PublicAPI]
 public static class RegexExtensions
 {
-	private const string MatchedStringKey = "0";
+	private const string MATCHED_STRING_KEY = "0";
 
 	/// <param name="regex">The regular expression.</param>
 	extension(Regex regex)
@@ -53,7 +53,7 @@ public static class RegexExtensions
 
 			if (name == "0")
 			{
-				namedCaptures.Add(MatchedStringKey, group.Value);
+				namedCaptures.Add(MATCHED_STRING_KEY, group.Value);
 				startIndex = group.Index;
 				endIndex = group.Index + group.Length;
 				continue;

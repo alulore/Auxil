@@ -18,16 +18,16 @@ namespace Auxil.Pathfinding.Engine;
 /// </summary>
 internal sealed class JpsPlusSearch : GridSearchBase
 {
-	private const byte NoParentDirection = 255;
+	private const byte NO_PARENT_DIRECTION = 255;
 
-	private const int East = 0;
-	private const int North = 2;
-	private const int West = 4;
-	private const int South = 6;
-	private const byte EastFlag = 1;
-	private const byte NorthFlag = 2;
-	private const byte WestFlag = 4;
-	private const byte SouthFlag = 8;
+	private const int EAST = 0;
+	private const int NORTH = 2;
+	private const int WEST = 4;
+	private const int SOUTH = 6;
+	private const byte EAST_FLAG = 1;
+	private const byte NORTH_FLAG = 2;
+	private const byte WEST_FLAG = 4;
+	private const byte SOUTH_FLAG = 8;
 
 	private readonly bool _intermediatePruning;
 
@@ -51,7 +51,7 @@ internal sealed class JpsPlusSearch : GridSearchBase
 			throw new InvalidOperationException("JPS+ is defined for single-layer grids.");
 		}
 		InitializeSearchState(grid);
-		_distanceTable = new short[Grid.DirectionCount * NodeCount];
+		_distanceTable = new short[Grid.DIRECTION_COUNT * NodeCount];
 		_parentDirection = new byte[NodeCount];
 		_fScore = new int[NodeCount];
 		_openGeneration = new int[NodeCount];
@@ -99,7 +99,7 @@ internal sealed class JpsPlusSearch : GridSearchBase
 			for (int x = 0; x < Width; x++)
 			{
 				int cell = y * Width + x;
-				if (Cells[cell] != Grid.Blocked)
+				if (Cells[cell] != Grid.BLOCKED)
 				{
 					primary[cell] = PrimaryFlagsAt(x, y);
 				}
@@ -113,19 +113,19 @@ internal sealed class JpsPlusSearch : GridSearchBase
 		byte flags = 0;
 		if (IsForcedTurn(x, y, 1, 1, 0, 1) || IsForcedTurn(x, y, 1, -1, 0, -1))
 		{
-			flags |= EastFlag;
+			flags |= EAST_FLAG;
 		}
 		if (IsForcedTurn(x, y, -1, 1, 0, 1) || IsForcedTurn(x, y, -1, -1, 0, -1))
 		{
-			flags |= WestFlag;
+			flags |= WEST_FLAG;
 		}
 		if (IsForcedTurn(x, y, 1, 1, 1, 0) || IsForcedTurn(x, y, -1, 1, -1, 0))
 		{
-			flags |= NorthFlag;
+			flags |= NORTH_FLAG;
 		}
 		if (IsForcedTurn(x, y, 1, -1, 1, 0) || IsForcedTurn(x, y, -1, -1, -1, 0))
 		{
-			flags |= SouthFlag;
+			flags |= SOUTH_FLAG;
 		}
 		return flags;
 	}
@@ -142,8 +142,8 @@ internal sealed class JpsPlusSearch : GridSearchBase
 		int blockedY = y + blockedDy;
 		return IsInBounds(openX, openY)
 			&& IsInBounds(blockedX, blockedY)
-			&& Cells[openY * Width + openX] != Grid.Blocked
-			&& Cells[blockedY * Width + blockedX] == Grid.Blocked;
+			&& Cells[openY * Width + openX] != Grid.BLOCKED
+			&& Cells[blockedY * Width + blockedX] == Grid.BLOCKED;
 	}
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -158,10 +158,10 @@ internal sealed class JpsPlusSearch : GridSearchBase
 	)
 	{
 		short[] wallDistance = new short[NodeCount];
-		short[] eastTable = SweepStraightTable(primary, wallDistance, East, EastFlag);
-		short[] westTable = SweepStraightTable(primary, wallDistance, West, WestFlag);
-		short[] northTable = SweepStraightTable(primary, wallDistance, North, NorthFlag);
-		short[] southTable = SweepStraightTable(primary, wallDistance, South, SouthFlag);
+		short[] eastTable = SweepStraightTable(primary, wallDistance, EAST, EAST_FLAG);
+		short[] westTable = SweepStraightTable(primary, wallDistance, WEST, WEST_FLAG);
+		short[] northTable = SweepStraightTable(primary, wallDistance, NORTH, NORTH_FLAG);
+		short[] southTable = SweepStraightTable(primary, wallDistance, SOUTH, SOUTH_FLAG);
 		return (eastTable, northTable, westTable, southTable);
 	}
 
@@ -184,7 +184,7 @@ internal sealed class JpsPlusSearch : GridSearchBase
 			{
 				int x = stepX > 0 ? Width - 1 - column : column;
 				int cell = y * Width + x;
-				if (Cells[cell] == Grid.Blocked)
+				if (Cells[cell] == Grid.BLOCKED)
 				{
 					table[cell] = 0;
 					wallDistance[cell] = 0;
@@ -236,9 +236,9 @@ internal sealed class JpsPlusSearch : GridSearchBase
 		int stepY = Grid.OffY[direction];
 		int neighborOffset = stepX + stepY * Width;
 		short[] horizontal = stepX > 0 ? straight.East : straight.West;
-		byte horizontalFlag = stepX > 0 ? EastFlag : WestFlag;
+		byte horizontalFlag = stepX > 0 ? EAST_FLAG : WEST_FLAG;
 		short[] vertical = stepY > 0 ? straight.North : straight.South;
-		byte verticalFlag = stepY > 0 ? NorthFlag : SouthFlag;
+		byte verticalFlag = stepY > 0 ? NORTH_FLAG : SOUTH_FLAG;
 		short[] diagonalJump = new short[NodeCount];
 
 		for (int row = 0; row < Height; row++)
@@ -247,7 +247,7 @@ internal sealed class JpsPlusSearch : GridSearchBase
 			for (int x = 0; x < Width; x++)
 			{
 				int cell = y * Width + x;
-				if (Cells[cell] == Grid.Blocked || !CanStepDiagonally(cell, x, y, stepX, stepY))
+				if (Cells[cell] == Grid.BLOCKED || !CanStepDiagonally(cell, x, y, stepX, stepY))
 				{
 					diagonalJump[cell] = 0;
 					wallDistance[cell] = 0;
@@ -279,8 +279,8 @@ internal sealed class JpsPlusSearch : GridSearchBase
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private bool CanStepDiagonally(int cell, int x, int y, int stepX, int stepY) =>
 		IsInBounds(x + stepX, y + stepY)
-		&& Cells[cell + stepX + stepY * Width] != Grid.Blocked
-		&& (Cells[cell + stepX] != Grid.Blocked || Cells[cell + stepY * Width] != Grid.Blocked);
+		&& Cells[cell + stepX + stepY * Width] != Grid.BLOCKED
+		&& (Cells[cell + stepX] != Grid.BLOCKED || Cells[cell + stepY * Width] != Grid.BLOCKED);
 
 	/// <summary>
 	/// Static diagonal jump point test at a cell for travel direction (dx, dy). A straight jump
@@ -312,8 +312,8 @@ internal sealed class JpsPlusSearch : GridSearchBase
 		int behindY = y + dy;
 		if (
 			IsInBounds(behindX, behindY)
-			&& Cells[behindY * Width + behindX] != Grid.Blocked
-			&& Cells[y * Width + behindX] == Grid.Blocked
+			&& Cells[behindY * Width + behindX] != Grid.BLOCKED
+			&& Cells[y * Width + behindX] == Grid.BLOCKED
 		)
 		{
 			return true;
@@ -322,8 +322,8 @@ internal sealed class JpsPlusSearch : GridSearchBase
 		int sideX = x + dx;
 		int sideY = y - dy;
 		return IsInBounds(sideX, sideY)
-			&& Cells[sideY * Width + sideX] != Grid.Blocked
-			&& Cells[sideY * Width + x] == Grid.Blocked;
+			&& Cells[sideY * Width + sideX] != Grid.BLOCKED
+			&& Cells[sideY * Width + x] == Grid.BLOCKED;
 	}
 
 	private static bool IsStraightJumpSource(
@@ -342,7 +342,7 @@ internal sealed class JpsPlusSearch : GridSearchBase
 		}
 
 		int generation = StartSearch(start, goal);
-		_parentDirection[start] = NoParentDirection;
+		_parentDirection[start] = NO_PARENT_DIRECTION;
 
 		_openList.Clear();
 		int startF = Heuristic(Grid.XOf(start), Grid.YOf(start), 0);
@@ -378,7 +378,7 @@ internal sealed class JpsPlusSearch : GridSearchBase
 		int currentCost = CostToReach[currentId];
 		int parentDirection = _parentDirection[currentId];
 
-		if (parentDirection == NoParentDirection)
+		if (parentDirection == NO_PARENT_DIRECTION)
 		{
 			ExpandStartNode(currentId, x, y, currentCost, generation);
 			return;
@@ -403,7 +403,7 @@ internal sealed class JpsPlusSearch : GridSearchBase
 
 	private void ExpandStartNode(int currentId, int x, int y, int currentCost, int generation)
 	{
-		for (int direction = 0; direction < Grid.InPlaneDirectionCount; direction++)
+		for (int direction = 0; direction < Grid.IN_PLANE_DIRECTION_COUNT; direction++)
 		{
 			int dx = Grid.OffX[direction];
 			int dy = Grid.OffY[direction];
@@ -904,5 +904,5 @@ internal sealed class JpsPlusSearch : GridSearchBase
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private bool IsWalkable(int x, int y) =>
-		(uint)x < (uint)Width && (uint)y < (uint)Height && Cells[y * Width + x] != Grid.Blocked;
+		(uint)x < (uint)Width && (uint)y < (uint)Height && Cells[y * Width + x] != Grid.BLOCKED;
 }

@@ -8,12 +8,10 @@ namespace Auxil.Tests.Utilities;
 public sealed class EnumUtilityTest
 {
 	[Fact]
-	public void GetValueNames_ExcludesGivenValues()
-	{
+	public void GetValueNames_ExcludesGivenValues() =>
 		EnumUtility<VersionDevelopmentStage>
 			.GetValueNames([VersionDevelopmentStage.Alpha, VersionDevelopmentStage.Final])
 			.ShouldBe(new[] { "None", "PreAlpha", "Beta", "Rc" });
-	}
 
 	[Fact]
 	public void GetValueNames_ExcludingAllReturnsEmpty()

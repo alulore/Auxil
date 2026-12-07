@@ -354,16 +354,10 @@ public sealed class NotificationCenterTest
 	private static NotificationCenter CreateCenter(
 		ManualTimeProvider clock,
 		uint historyLimit = 100
-	)
-	{
-		return new NotificationCenter(
-			new NotificationCenterOptions { HistoryLimit = historyLimit, TimeProvider = clock }
-		);
-	}
+	) => new(new NotificationCenterOptions { HistoryLimit = historyLimit, TimeProvider = clock });
 
-	private static Notification CreateNotification(string title, string? id = null)
-	{
-		return new Notification(title)
+	private static Notification CreateNotification(string title, string? id = null) =>
+		new(title)
 		{
 			Id = id,
 			Source = "tests",
@@ -371,20 +365,13 @@ public sealed class NotificationCenterTest
 			Severity = NotificationSeverity.Information,
 			Message = $"Message for {title}",
 		};
-	}
 
 	private sealed class ManualTimeProvider(DateTimeOffset current) : TimeProvider
 	{
 		private DateTimeOffset Current { get; set; } = current;
 
-		public override DateTimeOffset GetUtcNow()
-		{
-			return Current;
-		}
+		public override DateTimeOffset GetUtcNow() => Current;
 
-		public void Advance(TimeSpan duration)
-		{
-			Current = Current.Add(duration);
-		}
+		public void Advance(TimeSpan duration) => Current = Current.Add(duration);
 	}
 }

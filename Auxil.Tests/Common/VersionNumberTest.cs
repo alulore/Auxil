@@ -240,18 +240,14 @@ public sealed class VersionNumberTest
 	}
 
 	[Fact]
-	public void Parse_ReturnsVersionForValidInput()
-	{
+	public void Parse_ReturnsVersionForValidInput() =>
 		VersionNumber
 			.Parse("1.2.3-beta+4", null)
 			.ShouldBe(new VersionNumber(1, 2, 3, 4, VersionDevelopmentStage.Beta));
-	}
 
 	[Fact]
-	public void Parse_ThrowsFormatExceptionForInvalidInput()
-	{
+	public void Parse_ThrowsFormatExceptionForInvalidInput() =>
 		Should.Throw<FormatException>(() => VersionNumber.Parse("not-a-version", null));
-	}
 
 	[Fact]
 	public void Deconstruct_YieldsAllComponents()

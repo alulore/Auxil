@@ -15,7 +15,7 @@ namespace Auxil.Pathfinding.Engine;
 /// </summary>
 internal sealed class JumpPointSearch : GridSearchBase
 {
-	private const byte NoParentDirection = 255;
+	private const byte NO_PARENT_DIRECTION = 255;
 
 	private byte[] _parentDirection = [];
 	private BinaryHeapLazy _openList = new(1024);
@@ -54,7 +54,7 @@ internal sealed class JumpPointSearch : GridSearchBase
 		}
 
 		int generation = StartSearch(start, goal);
-		_parentDirection[start] = NoParentDirection;
+		_parentDirection[start] = NO_PARENT_DIRECTION;
 
 		_openList.Clear();
 		_openList.Push(Heuristic(Grid.XOf(start), Grid.YOf(start), 0), start);
@@ -91,9 +91,9 @@ internal sealed class JumpPointSearch : GridSearchBase
 		int currentCost = CostToReach[currentId];
 		int parentDirection = _parentDirection[currentId];
 
-		if (parentDirection == NoParentDirection)
+		if (parentDirection == NO_PARENT_DIRECTION)
 		{
-			for (int direction = 0; direction < Grid.InPlaneDirectionCount; direction++)
+			for (int direction = 0; direction < Grid.IN_PLANE_DIRECTION_COUNT; direction++)
 			{
 				TryJumpDirection(
 					currentId,
@@ -466,5 +466,5 @@ internal sealed class JumpPointSearch : GridSearchBase
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	private bool IsWalkable(int x, int y) =>
-		(uint)x < (uint)Width && (uint)y < (uint)Height && Cells[y * Width + x] != Grid.Blocked;
+		(uint)x < (uint)Width && (uint)y < (uint)Height && Cells[y * Width + x] != Grid.BLOCKED;
 }

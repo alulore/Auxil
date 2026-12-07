@@ -112,15 +112,15 @@ public sealed class PathMapStack : IPathWorld
 
 		int lower = IndexOf(x, y, lowerLayer);
 		int upper = IndexOf(x, y, lowerLayer + 1);
-		if (_cells[lower] == Grid.Blocked || _cells[upper] == Grid.Blocked)
+		if (_cells[lower] == Grid.BLOCKED || _cells[upper] == Grid.BLOCKED)
 		{
 			throw new InvalidOperationException(
 				"Both tiles must be walkable before they can be connected; unblock them first."
 			);
 		}
 
-		_cells[lower] = Grid.Ramp;
-		_cells[upper] = Grid.Ramp;
+		_cells[lower] = Grid.RAMP;
+		_cells[upper] = Grid.RAMP;
 	}
 
 	/// <summary>True when the point lies inside the stack.</summary>
@@ -142,7 +142,7 @@ public sealed class PathMapStack : IPathWorld
 	/// <param name="x">Horizontal position.</param>
 	/// <param name="y">Vertical position.</param>
 	/// <param name="layer">Layer index.</param>
-	public bool IsBlocked(int x, int y, int layer) => _cells[IndexOf(x, y, layer)] == Grid.Blocked;
+	public bool IsBlocked(int x, int y, int layer) => _cells[IndexOf(x, y, layer)] == Grid.BLOCKED;
 
 	/// <summary>Blocks or unblocks one tile on one layer.</summary>
 	/// <param name="point">The tile to change.</param>
@@ -156,7 +156,7 @@ public sealed class PathMapStack : IPathWorld
 	/// <param name="layer">Layer index.</param>
 	/// <param name="blocked">True to block the tile, false to make it walkable again.</param>
 	public void SetBlocked(int x, int y, int layer, bool blocked = true) =>
-		_cells[IndexOf(x, y, layer)] = blocked ? Grid.Blocked : Grid.Open;
+		_cells[IndexOf(x, y, layer)] = blocked ? Grid.BLOCKED : Grid.OPEN;
 
 	/// <summary>Extra cost added when entering this tile; 0 means normal ground.</summary>
 	/// <param name="point">The tile to read.</param>

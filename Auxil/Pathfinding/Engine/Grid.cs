@@ -5,7 +5,7 @@ namespace Auxil.Pathfinding.Engine;
 /// <summary>
 /// Flat layered grid used by every path finder in this project.
 ///
-/// Cell values: <see cref="Blocked"/>, <see cref="Open"/> or <see cref="Ramp"/>.
+/// Cell values: <see cref="BLOCKED"/>, <see cref="OPEN"/> or <see cref="RAMP"/>.
 ///
 /// Movement model (the single definition of what a legal step is):
 ///   * 8-way movement in-plane; straight cost 10, diagonal cost 14.
@@ -21,19 +21,19 @@ namespace Auxil.Pathfinding.Engine;
 internal sealed class Grid
 {
 	/// <summary>Cell value for an impassable tile.</summary>
-	public const byte Blocked = 0;
+	public const byte BLOCKED = 0;
 
 	/// <summary>Cell value for a normal walkable tile.</summary>
-	public const byte Open = 1;
+	public const byte OPEN = 1;
 
 	/// <summary>Cell value for a ramp, which allows vertical movement between layers.</summary>
-	public const byte Ramp = 2;
+	public const byte RAMP = 2;
 
 	/// <summary>Number of in-plane directions (E..SE).</summary>
-	public const int InPlaneDirectionCount = 8;
+	public const int IN_PLANE_DIRECTION_COUNT = 8;
 
 	/// <summary>Number of directions including vertical steps.</summary>
-	public const int DirectionCount = 10;
+	public const int DIRECTION_COUNT = 10;
 
 	/// <summary>Direction offsets: 0 = E, 1 = NE, 2 = N, 3 = NW, 4 = W, 5 = SW, 6 = S, 7 = SE; directions 8 and 9 are vertical (layer + 1 and layer - 1) with no in-plane offset.</summary>
 	public static readonly int[] OffX = [1, 1, 0, -1, -1, -1, 0, 1, 0, 0];
@@ -83,7 +83,7 @@ internal sealed class Grid
 		{
 			map[i] = -1;
 		}
-		for (int direction = 0; direction < InPlaneDirectionCount; direction++)
+		for (int direction = 0; direction < IN_PLANE_DIRECTION_COUNT; direction++)
 		{
 			map[(OffY[direction] + 1) * 3 + (OffX[direction] + 1)] = (sbyte)direction;
 		}
@@ -109,7 +109,7 @@ internal sealed class Grid
 	/// </summary>
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public int NeighborId(int currentId, int direction) =>
-		direction < InPlaneDirectionCount
+		direction < IN_PLANE_DIRECTION_COUNT
 			? currentId + OffY[direction] * Width + OffX[direction]
 			: currentId + OffZ[direction] * LayerSize;
 
@@ -123,9 +123,9 @@ internal sealed class Grid
 	{
 		neighborId = -1;
 
-		if (direction >= InPlaneDirectionCount)
+		if (direction >= IN_PLANE_DIRECTION_COUNT)
 		{
-			if (Layers == 1 || Cells[currentId] != Ramp)
+			if (Layers == 1 || Cells[currentId] != RAMP)
 			{
 				return false;
 			}
@@ -135,7 +135,7 @@ internal sealed class Grid
 				return false;
 			}
 			int verticalId = currentId + OffZ[direction] * LayerSize;
-			if (Cells[verticalId] != Ramp)
+			if (Cells[verticalId] != RAMP)
 			{
 				return false;
 			}
@@ -151,15 +151,15 @@ internal sealed class Grid
 		}
 
 		int id = currentId + OffY[direction] * Width + OffX[direction];
-		if (Cells[id] == Blocked)
+		if (Cells[id] == BLOCKED)
 		{
 			return false;
 		}
 
 		if (
 			(direction & 1) != 0
-			&& Cells[currentId + OffX[direction]] == Blocked
-			&& Cells[currentId + OffY[direction] * Width] == Blocked
+			&& Cells[currentId + OffX[direction]] == BLOCKED
+			&& Cells[currentId + OffY[direction] * Width] == BLOCKED
 		)
 		{
 			return false;
@@ -176,7 +176,7 @@ internal sealed class Grid
 	/// <summary>The direction that walks back along <paramref name="direction"/>.</summary>
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
 	public static int OppositeDirection(int direction) =>
-		direction < InPlaneDirectionCount ? (direction + 4) & 7 : (direction == 8 ? 9 : 8);
+		direction < IN_PLANE_DIRECTION_COUNT ? (direction + 4) & 7 : (direction == 8 ? 9 : 8);
 
 	/// <summary>
 	/// The direction that moves from one cell to another, or -1 when they are not neighbours.

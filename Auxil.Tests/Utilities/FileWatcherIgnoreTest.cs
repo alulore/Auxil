@@ -7,16 +7,11 @@ namespace Auxil.Tests.Utilities;
 public sealed class FileWatcherIgnoreTest
 {
 	[Fact]
-	public void EmptyList_IgnoresNothing()
-	{
-		FileWatcher.IsIgnored("a.txt", []).ShouldBeFalse();
-	}
+	public void EmptyList_IgnoresNothing() => FileWatcher.IsIgnored("a.txt", []).ShouldBeFalse();
 
 	[Fact]
-	public void ExactFileMatch_IsIgnored()
-	{
+	public void ExactFileMatch_IsIgnored() =>
 		FileWatcher.IsIgnored("src/generated.cs", ["src/generated.cs"]).ShouldBeTrue();
-	}
 
 	[Fact]
 	public void DirectoryPrefix_IsIgnored()
@@ -41,22 +36,15 @@ public sealed class FileWatcherIgnoreTest
 	}
 
 	[Fact]
-	public void BackslashEntries_AreNormalized()
-	{
+	public void BackslashEntries_AreNormalized() =>
 		FileWatcher.IsIgnored("bin/obj/x/a.dll", ["bin\\obj"]).ShouldBeTrue();
-	}
 
 	[Fact]
-	public void TrailingSlashEntry_IsAccepted()
-	{
+	public void TrailingSlashEntry_IsAccepted() =>
 		FileWatcher.IsIgnored("bin/x/a.dll", ["bin/"]).ShouldBeTrue();
-	}
 
 	[Fact]
-	public void EmptyEntry_IsSkipped()
-	{
-		FileWatcher.IsIgnored("a.txt", [""]).ShouldBeFalse();
-	}
+	public void EmptyEntry_IsSkipped() => FileWatcher.IsIgnored("a.txt", [""]).ShouldBeFalse();
 
 	[Fact]
 	public void AnyEntryMatching_Ignores()

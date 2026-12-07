@@ -48,12 +48,10 @@ public sealed class FileUtilityTest : IDisposable
 	}
 
 	[Fact]
-	public void CopyDirectory_MissingSourceReturnsFalse()
-	{
+	public void CopyDirectory_MissingSourceReturnsFalse() =>
 		FileUtility
 			.CopyDirectory(Path.Combine(_sourceDirectory, "missing"), _destinationDirectory)
 			.ShouldBeFalse();
-	}
 
 	[Fact]
 	public void CopyDirectory_ExistingDestinationWithoutOverwriteReturnsFalse()
@@ -116,8 +114,7 @@ public sealed class FileUtilityTest : IDisposable
 	}
 
 	[Fact]
-	public async Task CopyDirectoryAsync_MissingSourceReturnsFalse()
-	{
+	public async Task CopyDirectoryAsync_MissingSourceReturnsFalse() =>
 		(
 			await FileUtility.CopyDirectoryAsync(
 				Path.Combine(_sourceDirectory, "missing"),
@@ -125,7 +122,6 @@ public sealed class FileUtilityTest : IDisposable
 				cancellationToken: TestContext.Current.CancellationToken
 			)
 		).ShouldBeFalse();
-	}
 
 	[Fact]
 	public async Task CopyDirectoryAsync_ExistingDestinationWithoutOverwriteReturnsFalse()

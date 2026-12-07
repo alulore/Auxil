@@ -11,19 +11,15 @@ public sealed class NewLineTest
 	[InlineData(NewLineCharacter.LineFeed, "\n")]
 	[InlineData(NewLineCharacter.CarriageReturn, "\r")]
 	[InlineData(NewLineCharacter.CarriageReturnLineFeed, "\r\n")]
-	public void GetCharacterByType(NewLineCharacter newLineCharacter, string expected)
-	{
+	public void GetCharacterByType(NewLineCharacter newLineCharacter, string expected) =>
 		NewLine.GetCharacterByType(newLineCharacter).ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData(NewLineCharacter.None)]
 	[InlineData(NewLineCharacter.Mixed)]
 	[InlineData((NewLineCharacter)999)]
-	public void GetCharacterByType_ThrowsForNonCharacterTypes(NewLineCharacter newLineCharacter)
-	{
+	public void GetCharacterByType_ThrowsForNonCharacterTypes(NewLineCharacter newLineCharacter) =>
 		Should.Throw<ArgumentOutOfRangeException>(() =>
 			NewLine.GetCharacterByType(newLineCharacter)
 		);
-	}
 }

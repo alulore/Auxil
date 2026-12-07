@@ -11,8 +11,8 @@ namespace Auxil.Extensions;
 [PublicAPI]
 public static class StringExtensions
 {
-	private const string BracesRegexPattern = @"\{([^}]+)\}";
-	private const string QuotesRegexPattern = "\"([^\"]*)\"|'([^']*)'";
+	private const string BRACES_REGEX_PATTERN = @"\{([^}]+)\}";
+	private const string QUOTES_REGEX_PATTERN = "\"([^\"]*)\"|'([^']*)'";
 	private static readonly char[] CommonSeparators = [' ', '-', '_'];
 	private static readonly List<char> Punctuations =
 	[
@@ -300,7 +300,7 @@ public static class StringExtensions
 
 		/// <summary>Removes all punctuation and symbol characters from the text.</summary>
 		public string RemoveAllPunctuation() =>
-			Regex.Replace(text, RegexLibrary.Punctuation, string.Empty);
+			Regex.Replace(text, RegexLibrary.PUNCTUATION, string.Empty);
 
 		/// <summary>Removes diacritical marks (accents) from the text.</summary>
 		public string RemoveDiacritics()
@@ -631,12 +631,12 @@ public static class StringExtensions
 	{
 		/// <summary>Returns the text inside the first pair of curly braces.</summary>
 		public string GetTextInCurlyBraces() =>
-			Regex.Match(input, BracesRegexPattern).Groups[1].Value;
+			Regex.Match(input, BRACES_REGEX_PATTERN).Groups[1].Value;
 
 		/// <summary>Returns the text inside the first quoted segment, double or single quotes.</summary>
 		public string GetTextInQuotes() =>
 			Regex
-				.Match(input, QuotesRegexPattern)
+				.Match(input, QUOTES_REGEX_PATTERN)
 				.Groups.Cast<Group>()
 				.Skip(1)
 				.FirstOrDefault(g => g.Success)
@@ -796,7 +796,7 @@ public static class StringExtensions
 
 			char[] sentenceEndings = ['.', '!', '?'];
 
-			string[] words = text.RegexReplace(RegexLibrary.DottedAbbreviation, string.Empty)
+			string[] words = text.RegexReplace(RegexLibrary.DOTTED_ABBREVIATION, string.Empty)
 				.RemoveConsecutiveDuplicates(['.', '!', '?'])
 				.Split(Array.Empty<char>(), splitOptions);
 

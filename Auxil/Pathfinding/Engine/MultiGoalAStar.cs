@@ -179,7 +179,7 @@ internal sealed class MultiGoalAStar : GridSearchBase
 		int y = Grid.YOf(currentId);
 		int z = Grid.ZOf(currentId);
 		int currentCost = costToReach[currentId];
-		int directionCount = LayerCount > 1 ? Grid.DirectionCount : Grid.InPlaneDirectionCount;
+		int directionCount = LayerCount > 1 ? Grid.DIRECTION_COUNT : Grid.IN_PLANE_DIRECTION_COUNT;
 
 		for (int direction = 0; direction < directionCount; direction++)
 		{

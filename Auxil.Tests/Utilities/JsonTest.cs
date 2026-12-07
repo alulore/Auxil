@@ -27,10 +27,8 @@ public sealed class JsonTest
 	}
 
 	[Fact]
-	public void Serialize_NullProducesNullLiteral()
-	{
+	public void Serialize_NullProducesNullLiteral() =>
 		Json.Serialize<object?>(null).ShouldBe("null");
-	}
 
 	[Fact]
 	public void Deserialize_RoundTripsValue()
@@ -45,10 +43,8 @@ public sealed class JsonTest
 	[Theory]
 	[InlineData("[1, 2, 3]")]
 	[InlineData("[1,2,3]")]
-	public void DeserializeSingleOrList_ArrayInput(string json)
-	{
+	public void DeserializeSingleOrList_ArrayInput(string json) =>
 		Json.DeserializeSingleOrList<int>(json).ShouldBe(new[] { 1, 2, 3 });
-	}
 
 	[Fact]
 	public void DeserializeSingleOrList_SingleObjectInput()
@@ -66,16 +62,12 @@ public sealed class JsonTest
 	[InlineData("")]
 	[InlineData("   ")]
 	[InlineData("null")]
-	public void DeserializeSingleOrList_ReturnsEmptyListForNonContent(string json)
-	{
+	public void DeserializeSingleOrList_ReturnsEmptyListForNonContent(string json) =>
 		Json.DeserializeSingleOrList<int>(json).ShouldBeEmpty();
-	}
 
 	[Fact]
-	public void DeserializeSingleOrList_ThrowsForInvalidJson()
-	{
+	public void DeserializeSingleOrList_ThrowsForInvalidJson() =>
 		Should.Throw<JsonException>(() => Json.DeserializeSingleOrList<int>("not json"));
-	}
 
 	private sealed class TestPayload : IEquatable<TestPayload>
 	{

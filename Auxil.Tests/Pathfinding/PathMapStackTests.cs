@@ -185,10 +185,8 @@ public sealed class PathMapStackTests
 	}
 
 	[Fact]
-	public void EmptyStack_CannotBeSearched()
-	{
+	public void EmptyStack_CannotBeSearched() =>
 		Should.Throw<InvalidOperationException>(() => new Pathfinder(new PathMapStack()));
-	}
 
 	[Fact]
 	public void JpsPlus_RejectsStackedMaps()

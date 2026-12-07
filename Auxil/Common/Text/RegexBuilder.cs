@@ -39,7 +39,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the absolute end-of-string anchor (<c>\z</c>) to the pattern suffix.</summary>
 	public RegexBuilder AbsoluteEndOfString()
 	{
-		_sbSuffix.Append(RegexLibrary.AbsoluteEndOfString);
+		_sbSuffix.Append(RegexLibrary.ABSOLUTE_END_OF_STRING);
 
 		return this;
 	}
@@ -58,7 +58,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-character token (<c>.</c>).</summary>
 	public RegexBuilder AnyCharacter()
 	{
-		_sbPattern.Append(RegexLibrary.AnyCharacter);
+		_sbPattern.Append(RegexLibrary.ANY_CHARACTER);
 
 		return this;
 	}
@@ -77,7 +77,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-digit token (<c>\d</c>).</summary>
 	public RegexBuilder AnyDigit()
 	{
-		_sbPattern.Append(RegexLibrary.AnyDigit);
+		_sbPattern.Append(RegexLibrary.ANY_DIGIT);
 
 		return this;
 	}
@@ -85,7 +85,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the integer pattern.</summary>
 	public RegexBuilder AnyInteger()
 	{
-		_sbPattern.Append(RegexLibrary.Integer);
+		_sbPattern.Append(RegexLibrary.INTEGER);
 
 		return this;
 	}
@@ -93,7 +93,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-letter class (<c>\p{L}</c>).</summary>
 	public RegexBuilder AnyLetter()
 	{
-		_sbPattern.Append(RegexLibrary.AnyLetter);
+		_sbPattern.Append(RegexLibrary.ANY_LETTER);
 
 		return this;
 	}
@@ -101,7 +101,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-lowercase-letter class (<c>\p{Ll}</c>).</summary>
 	public RegexBuilder AnyLowerLetter()
 	{
-		_sbPattern.Append(RegexLibrary.AnyLowerLetter);
+		_sbPattern.Append(RegexLibrary.ANY_LOWER_LETTER);
 
 		return this;
 	}
@@ -109,7 +109,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-non-digit token (<c>\D</c>).</summary>
 	public RegexBuilder AnyNonDigit()
 	{
-		_sbPattern.Append(RegexLibrary.AnyNonDigit);
+		_sbPattern.Append(RegexLibrary.ANY_NON_DIGIT);
 
 		return this;
 	}
@@ -117,7 +117,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-non-letter class (<c>\P{L}</c>).</summary>
 	public RegexBuilder AnyNonLetter()
 	{
-		_sbPattern.Append(RegexLibrary.AnyNonLetter);
+		_sbPattern.Append(RegexLibrary.ANY_NON_LETTER);
 
 		return this;
 	}
@@ -125,7 +125,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-non-lowercase-letter class (<c>\P{Ll}</c>).</summary>
 	public RegexBuilder AnyNonLowerLetter()
 	{
-		_sbPattern.Append(RegexLibrary.AnyNonLowerLetter);
+		_sbPattern.Append(RegexLibrary.ANY_NON_LOWER_LETTER);
 
 		return this;
 	}
@@ -133,7 +133,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-non-uppercase-letter class (<c>\P{Lu}</c>).</summary>
 	public RegexBuilder AnyNonUpperLetter()
 	{
-		_sbPattern.Append(RegexLibrary.AnyNonUpperLetter);
+		_sbPattern.Append(RegexLibrary.ANY_NON_UPPER_LETTER);
 
 		return this;
 	}
@@ -141,7 +141,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-non-white-space token (<c>\S</c>).</summary>
 	public RegexBuilder AnyNonWhiteSpace()
 	{
-		_sbPattern.Append(RegexLibrary.AnyNonWhiteSpace);
+		_sbPattern.Append(RegexLibrary.ANY_NON_WHITE_SPACE);
 
 		return this;
 	}
@@ -149,7 +149,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-non-word token (<c>\W</c>).</summary>
 	public RegexBuilder AnyNonWord()
 	{
-		_sbPattern.Append(RegexLibrary.AnyNonWord);
+		_sbPattern.Append(RegexLibrary.ANY_NON_WORD);
 
 		return this;
 	}
@@ -168,7 +168,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-uppercase-letter class (<c>\p{Lu}</c>).</summary>
 	public RegexBuilder AnyUpperLetter()
 	{
-		_sbPattern.Append(RegexLibrary.AnyUpperLetter);
+		_sbPattern.Append(RegexLibrary.ANY_UPPER_LETTER);
 
 		return this;
 	}
@@ -176,7 +176,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-white-space token (<c>\s</c>).</summary>
 	public RegexBuilder AnyWhiteSpace()
 	{
-		_sbPattern.Append(RegexLibrary.AnyWhiteSpace);
+		_sbPattern.Append(RegexLibrary.ANY_WHITE_SPACE);
 
 		return this;
 	}
@@ -184,7 +184,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the any-word token (<c>\w</c>).</summary>
 	public RegexBuilder AnyWord()
 	{
-		_sbPattern.Append(RegexLibrary.AnyWord);
+		_sbPattern.Append(RegexLibrary.ANY_WORD);
 
 		return this;
 	}
@@ -218,7 +218,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the word boundary token (<c>\b</c>).</summary>
 	public RegexBuilder Boundary()
 	{
-		_sbPattern.Append(RegexLibrary.Boundary);
+		_sbPattern.Append(RegexLibrary.BOUNDARY);
 
 		return this;
 	}
@@ -279,7 +279,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the end-of-string anchor (<c>\Z</c>) to the pattern suffix.</summary>
 	public RegexBuilder EndOfString()
 	{
-		_sbSuffix.Append(RegexLibrary.EndOfString);
+		_sbSuffix.Append(RegexLibrary.END_OF_STRING);
 
 		return this;
 	}
@@ -335,7 +335,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the line break class (<c>[\r\n]</c>).</summary>
 	public RegexBuilder LineBreak()
 	{
-		_sbPattern.Append(RegexLibrary.LineBreak);
+		_sbPattern.Append(RegexLibrary.LINE_BREAK);
 
 		return this;
 	}
@@ -358,7 +358,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the non-word-boundary token (<c>\B</c>).</summary>
 	public RegexBuilder NonBoundary()
 	{
-		_sbPattern.Append(RegexLibrary.NonBoundary);
+		_sbPattern.Append(RegexLibrary.NON_BOUNDARY);
 
 		return this;
 	}
@@ -393,7 +393,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the one-or-more quantifier (<c>+</c>).</summary>
 	public RegexBuilder OneOrMore()
 	{
-		_sbPattern.Append(RegexLibrary.OneOrMore);
+		_sbPattern.Append(RegexLibrary.ONE_OR_MORE);
 
 		return this;
 	}
@@ -425,7 +425,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the space-or-tab class (<c>[ \t]</c>).</summary>
 	public RegexBuilder SpaceOrTab()
 	{
-		_sbPattern.Append(RegexLibrary.SpaceOrTab);
+		_sbPattern.Append(RegexLibrary.SPACE_OR_TAB);
 
 		return this;
 	}
@@ -433,7 +433,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the start-of-string anchor (<c>\A</c>) to the pattern prefix.</summary>
 	public RegexBuilder StartOfString()
 	{
-		_sbPrefix.Append(RegexLibrary.StartOfString);
+		_sbPrefix.Append(RegexLibrary.START_OF_STRING);
 
 		return this;
 	}
@@ -441,7 +441,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the tab token (<c>\t</c>).</summary>
 	public RegexBuilder Tab()
 	{
-		_sbPattern.Append(RegexLibrary.Tab);
+		_sbPattern.Append(RegexLibrary.TAB);
 
 		return this;
 	}
@@ -485,7 +485,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the white-space class (<c>[ \t\r\n]</c>).</summary>
 	public RegexBuilder WhiteSpace()
 	{
-		_sbPattern.Append(RegexLibrary.WhiteSpace);
+		_sbPattern.Append(RegexLibrary.WHITE_SPACE);
 
 		return this;
 	}
@@ -493,7 +493,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the zero-or-more quantifier (<c>*</c>).</summary>
 	public RegexBuilder ZeroOrMore()
 	{
-		_sbPattern.Append(RegexLibrary.ZeroOrMore);
+		_sbPattern.Append(RegexLibrary.ZERO_OR_MORE);
 
 		return this;
 	}
@@ -501,7 +501,7 @@ public sealed class RegexBuilder
 	/// <summary>Appends the zero-or-one quantifier (<c>?</c>).</summary>
 	public RegexBuilder ZeroOrOne()
 	{
-		_sbPattern.Append(RegexLibrary.ZeroOrOne);
+		_sbPattern.Append(RegexLibrary.ZERO_OR_ONE);
 
 		return this;
 	}

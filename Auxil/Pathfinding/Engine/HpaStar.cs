@@ -17,8 +17,8 @@ namespace Auxil.Pathfinding.Engine;
 /// </summary>
 internal sealed class HpaStar : IPathFinder
 {
-	private const int TruncatedNeighborsPerEntrance = 12;
-	private const long IntraEdgeBudget = 24_000_000;
+	private const int TRUNCATED_NEIGHBORS_PER_ENTRANCE = 12;
+	private const long INTRA_EDGE_BUDGET = 24_000_000;
 
 	private readonly int _clusterSize;
 	private Grid _grid = Grid.Empty;
@@ -155,7 +155,7 @@ internal sealed class HpaStar : IPathFinder
 		List<int> entrances = [];
 		for (int cell = 0; cell < _nodeCount; cell++)
 		{
-			if (_cells[cell] == Grid.Blocked)
+			if (_cells[cell] == Grid.BLOCKED)
 			{
 				continue;
 			}
@@ -223,7 +223,8 @@ internal sealed class HpaStar : IPathFinder
 			int y = (cell % _layerSize) / _width;
 			int z = cell / _layerSize;
 			int cluster = _clusterOfCell[cell];
-			int directionCount = _layerCount > 1 ? Grid.DirectionCount : Grid.InPlaneDirectionCount;
+			int directionCount =
+				_layerCount > 1 ? Grid.DIRECTION_COUNT : Grid.IN_PLANE_DIRECTION_COUNT;
 
 			for (int direction = 0; direction < directionCount; direction++)
 			{
@@ -282,7 +283,7 @@ internal sealed class HpaStar : IPathFinder
 			pairCount += entrances * (entrances - 1);
 		}
 
-		if (pairCount <= IntraEdgeBudget)
+		if (pairCount <= INTRA_EDGE_BUDGET)
 		{
 			PrecomputeAllIntraEdges(clusterCount);
 			return;
@@ -356,7 +357,7 @@ internal sealed class HpaStar : IPathFinder
 
 	private void PrecomputeTruncatedIntraEdges(int clusterCount)
 	{
-		long edgeCount = (long)_entranceCount * TruncatedNeighborsPerEntrance;
+		long edgeCount = (long)_entranceCount * TRUNCATED_NEIGHBORS_PER_ENTRANCE;
 		if (edgeCount > int.MaxValue - 16)
 		{
 			_usePrecomputedIntraEdges = false;
@@ -367,14 +368,14 @@ internal sealed class HpaStar : IPathFinder
 		_intraEdgeStart = new int[_entranceCount + 1];
 		for (int entrance = 0; entrance <= _entranceCount; entrance++)
 		{
-			_intraEdgeStart[entrance] = entrance * TruncatedNeighborsPerEntrance;
+			_intraEdgeStart[entrance] = entrance * TRUNCATED_NEIGHBORS_PER_ENTRANCE;
 		}
 		_intraEdgeTarget = new int[(int)edgeCount];
 		_intraEdgeCost = new int[(int)edgeCount];
 		Array.Fill(_intraEdgeTarget, -1);
 		Array.Fill(_intraEdgeCost, int.MaxValue / 4);
-		_selectionCosts = new int[TruncatedNeighborsPerEntrance + 1];
-		_selectionEntrances = new int[TruncatedNeighborsPerEntrance + 1];
+		_selectionCosts = new int[TRUNCATED_NEIGHBORS_PER_ENTRANCE + 1];
+		_selectionEntrances = new int[TRUNCATED_NEIGHBORS_PER_ENTRANCE + 1];
 
 		for (int cluster = 0; cluster < clusterCount; cluster++)
 		{
@@ -411,13 +412,13 @@ internal sealed class HpaStar : IPathFinder
 				continue;
 			}
 
-			if (count < TruncatedNeighborsPerEntrance)
+			if (count < TRUNCATED_NEIGHBORS_PER_ENTRANCE)
 			{
 				InsertSelection(count++, cost, other);
 			}
-			else if (cost < _selectionCosts[TruncatedNeighborsPerEntrance - 1])
+			else if (cost < _selectionCosts[TRUNCATED_NEIGHBORS_PER_ENTRANCE - 1])
 			{
-				InsertSelection(TruncatedNeighborsPerEntrance - 1, cost, other);
+				InsertSelection(TRUNCATED_NEIGHBORS_PER_ENTRANCE - 1, cost, other);
 			}
 		}
 
@@ -449,7 +450,7 @@ internal sealed class HpaStar : IPathFinder
 		int y = (cell % _layerSize) / _width;
 		int z = cell / _layerSize;
 		int cluster = _clusterOfCell[cell];
-		int directionCount = _layerCount > 1 ? Grid.DirectionCount : Grid.InPlaneDirectionCount;
+		int directionCount = _layerCount > 1 ? Grid.DIRECTION_COUNT : Grid.IN_PLANE_DIRECTION_COUNT;
 		for (int direction = 0; direction < directionCount; direction++)
 		{
 			if (
@@ -470,7 +471,7 @@ internal sealed class HpaStar : IPathFinder
 		int z = cell / _layerSize;
 		int cluster = _clusterOfCell[cell];
 		int count = 0;
-		int directionCount = _layerCount > 1 ? Grid.DirectionCount : Grid.InPlaneDirectionCount;
+		int directionCount = _layerCount > 1 ? Grid.DIRECTION_COUNT : Grid.IN_PLANE_DIRECTION_COUNT;
 		for (int direction = 0; direction < directionCount; direction++)
 		{
 			if (
@@ -849,7 +850,8 @@ internal sealed class HpaStar : IPathFinder
 			int x = current % _width;
 			int y = (current % _layerSize) / _width;
 			int z = current / _layerSize;
-			int directionCount = _layerCount > 1 ? Grid.DirectionCount : Grid.InPlaneDirectionCount;
+			int directionCount =
+				_layerCount > 1 ? Grid.DIRECTION_COUNT : Grid.IN_PLANE_DIRECTION_COUNT;
 
 			for (int direction = 0; direction < directionCount; direction++)
 			{

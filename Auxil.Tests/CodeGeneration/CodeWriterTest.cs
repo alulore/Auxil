@@ -3,10 +3,8 @@ namespace Auxil.Tests.CodeGeneration;
 public sealed class CodeWriterTest
 {
 	private static CodeWriter CreateWriter<TLanguage>(CodeBuilderOptions? options = null)
-		where TLanguage : struct, ILanguage
-	{
-		return new CodeWriter(TLanguage.Syntax, options ?? new CodeBuilderOptions());
-	}
+		where TLanguage : struct, ILanguage =>
+		new(TLanguage.Syntax, options ?? new CodeBuilderOptions());
 
 	[Fact]
 	public void ResetIndentClearsLevel()

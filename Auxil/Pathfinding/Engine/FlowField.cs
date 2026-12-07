@@ -12,7 +12,7 @@ namespace Auxil.Pathfinding.Engine;
 /// </summary>
 internal sealed class FlowField
 {
-	private const byte NoFlow = 255;
+	private const byte NO_FLOW = 255;
 
 	private Grid _grid = Grid.Empty;
 	private int _width,
@@ -76,11 +76,11 @@ internal sealed class FlowField
 		_integrationCost[goal] = 0;
 		_integrationGeneration[goal] = generation;
 		_flowGeneration[goal] = generation;
-		_flowDirection[goal] = NoFlow;
+		_flowDirection[goal] = NO_FLOW;
 		_queue.Clear();
 		_queue.Push(0, goal);
 
-		int directionCount = _layerCount > 1 ? Grid.DirectionCount : Grid.InPlaneDirectionCount;
+		int directionCount = _layerCount > 1 ? Grid.DIRECTION_COUNT : Grid.IN_PLANE_DIRECTION_COUNT;
 		int[] integrationCost = _integrationCost;
 		int[] integrationGeneration = _integrationGeneration;
 		int[] closedGeneration = _closedGeneration;
@@ -145,7 +145,7 @@ internal sealed class FlowField
 		}
 
 		int direction = _flowDirection[cell];
-		if (direction == NoFlow)
+		if (direction == NO_FLOW)
 		{
 			return false;
 		}

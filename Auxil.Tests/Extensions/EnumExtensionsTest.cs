@@ -15,10 +15,10 @@ public sealed class EnumExtensionsTest
 	[InlineData(VersionDevelopmentStage.Beta, "beta")]
 	[InlineData(VersionDevelopmentStage.Rc, "rc")]
 	[InlineData(VersionDevelopmentStage.Final, "")]
-	public void GetStringValue_ReturnsAttributeValue(VersionDevelopmentStage stage, string expected)
-	{
-		stage.GetStringValue().ShouldBe(expected);
-	}
+	public void GetStringValue_ReturnsAttributeValue(
+		VersionDevelopmentStage stage,
+		string expected
+	) => stage.GetStringValue().ShouldBe(expected);
 
 	[Fact]
 	public void GetStringValue_ReturnsEmptyForEnumWithoutAttribute()
@@ -28,10 +28,8 @@ public sealed class EnumExtensionsTest
 	}
 
 	[Fact]
-	public void GetStringValue_ReturnsEmptyForUndefinedEnumValue()
-	{
+	public void GetStringValue_ReturnsEmptyForUndefinedEnumValue() =>
 		((VersionDevelopmentStage)99).GetStringValue().ShouldBe(string.Empty);
-	}
 
 	[Fact]
 	public void GetStringValue_IsCachedAcrossCalls()

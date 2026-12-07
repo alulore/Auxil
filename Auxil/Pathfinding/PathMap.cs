@@ -18,7 +18,7 @@ public sealed class PathMap : IPathWorld
 		ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
 
 		Cells = new byte[width * height];
-		Array.Fill(Cells, Grid.Open);
+		Array.Fill(Cells, Grid.OPEN);
 		ExtraCosts = new int[width * height];
 		HasTerrainCosts = false;
 		Grid = new Grid(width, height, 1, Cells);
@@ -68,7 +68,7 @@ public sealed class PathMap : IPathWorld
 	public bool IsBlocked(int x, int y)
 	{
 		ValidateCoordinates(x, y);
-		return Cells[y * Width + x] == Grid.Blocked;
+		return Cells[y * Width + x] == Grid.BLOCKED;
 	}
 
 	/// <summary>True when the point cannot be walked on.</summary>
@@ -86,7 +86,7 @@ public sealed class PathMap : IPathWorld
 	public void SetBlocked(int x, int y, bool blocked = true)
 	{
 		ValidateCoordinates(x, y);
-		Cells[y * Width + x] = blocked ? Grid.Blocked : Grid.Open;
+		Cells[y * Width + x] = blocked ? Grid.BLOCKED : Grid.OPEN;
 	}
 
 	/// <summary>Blocks or unblocks a rectangle of tiles.</summary>
@@ -102,7 +102,7 @@ public sealed class PathMap : IPathWorld
 		ValidateCoordinates(x, y);
 		ValidateCoordinates(x + width - 1, y + height - 1);
 
-		byte value = blocked ? Grid.Blocked : Grid.Open;
+		byte value = blocked ? Grid.BLOCKED : Grid.OPEN;
 		for (int row = y; row < y + height; row++)
 		{
 			int rowStart = row * Width;

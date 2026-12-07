@@ -5,107 +5,107 @@ namespace Auxil.Common.Text;
 public static class RegexLibrary
 {
 	/// <summary>The absolute end-of-string anchor (<c>\z</c>).</summary>
-	public const string AbsoluteEndOfString = @"\z";
+	public const string ABSOLUTE_END_OF_STRING = @"\z";
 
 	/// <summary>The any-character token (<c>.</c>).</summary>
-	public const char AnyCharacter = '.';
+	public const char ANY_CHARACTER = '.';
 
 	/// <summary>The any-digit token (<c>\d</c>).</summary>
-	public const string AnyDigit = @"\d";
+	public const string ANY_DIGIT = @"\d";
 
 	/// <summary>The any-letter class (<c>\p{L}</c>).</summary>
-	public const string AnyLetter = @"\p{L}";
+	public const string ANY_LETTER = @"\p{L}";
 
 	/// <summary>The any-lowercase-letter class (<c>\p{Ll}</c>).</summary>
-	public const string AnyLowerLetter = @"\p{Ll}";
+	public const string ANY_LOWER_LETTER = @"\p{Ll}";
 
 	/// <summary>The any-non-digit token (<c>\D</c>).</summary>
-	public const string AnyNonDigit = @"\D";
+	public const string ANY_NON_DIGIT = @"\D";
 
 	/// <summary>The any-non-letter class (<c>\P{L}</c>).</summary>
-	public const string AnyNonLetter = @"\P{L}";
+	public const string ANY_NON_LETTER = @"\P{L}";
 
 	/// <summary>The any-non-lowercase-letter class (<c>\P{Ll}</c>).</summary>
-	public const string AnyNonLowerLetter = @"\P{Ll}";
+	public const string ANY_NON_LOWER_LETTER = @"\P{Ll}";
 
 	/// <summary>The any-non-uppercase-letter class (<c>\P{Lu}</c>).</summary>
-	public const string AnyNonUpperLetter = @"\P{Lu}";
+	public const string ANY_NON_UPPER_LETTER = @"\P{Lu}";
 
 	/// <summary>The any-non-white-space token (<c>\S</c>).</summary>
-	public const string AnyNonWhiteSpace = @"\S";
+	public const string ANY_NON_WHITE_SPACE = @"\S";
 
 	/// <summary>The any-non-word token (<c>\W</c>).</summary>
-	public const string AnyNonWord = @"\W";
+	public const string ANY_NON_WORD = @"\W";
 
 	/// <summary>The any-uppercase-letter class (<c>\p{Lu}</c>).</summary>
-	public const string AnyUpperLetter = @"\p{Lu}";
+	public const string ANY_UPPER_LETTER = @"\p{Lu}";
 
 	/// <summary>The any-white-space token (<c>\s</c>).</summary>
-	public const string AnyWhiteSpace = @"\s";
+	public const string ANY_WHITE_SPACE = @"\s";
 
 	/// <summary>The any-word token (<c>\w</c>).</summary>
-	public const string AnyWord = @"\w";
+	public const string ANY_WORD = @"\w";
 
 	/// <summary>The word boundary token (<c>\b</c>).</summary>
-	public const string Boundary = @"\b";
+	public const string BOUNDARY = @"\b";
 
 	/// <summary>Matches dotted abbreviations such as <c>U.S.A</c>.</summary>
-	public const string DottedAbbreviation = @"(?>[A-Za-z]\.){2,}[A-Za-z]?";
+	public const string DOTTED_ABBREVIATION = @"(?>[A-Za-z]\.){2,}[A-Za-z]?";
 
 	/// <summary>The end-of-string anchor (<c>\Z</c>).</summary>
-	public const string EndOfString = @"\Z";
+	public const string END_OF_STRING = @"\Z";
 
 	/// <summary>Matches floating point numbers such as <c>-2.5</c>.</summary>
-	public const string Float = @"-?\d+(?:\.\d+)*";
+	public const string FLOAT = @"-?\d+(?:\.\d+)*";
 
 	/// <summary>Matches hex colors such as <c>#fff</c> or <c>#aabbcc</c>.</summary>
-	public const string HexColor = $"#(?:{HexDigit}{{6}}|{HexDigit}{{3}})";
+	public const string HEX_COLOR = $"#(?:{HEX_DIGIT}{{6}}|{HEX_DIGIT}{{3}})";
 
 	/// <summary>The hex digit class (<c>[A-Fa-f0-9]</c>).</summary>
-	public const string HexDigit = "[A-Fa-f0-9]";
+	public const string HEX_DIGIT = "[A-Fa-f0-9]";
 
 	/// <summary>Matches identifier-like tokens such as <c>foo_bar</c>.</summary>
-	public const string Identifier = "[a-zA-Z_][a-zA-Z0-9_]*";
+	public const string IDENTIFIER = "[a-zA-Z_][a-zA-Z0-9_]*";
 
 	/// <summary>Matches text within double quotes.</summary>
-	public const string WithinDoubleQuotes = "\"(?<content>.*?[^\\\\])?\"";
+	public const string WITHIN_DOUBLE_QUOTES = "\"(?<content>.*?[^\\\\])?\"";
 
 	/// <summary>Matches text within single quotes.</summary>
-	public const string WithinSingleQuotes = @"'(?<content>.*?[^\\])?'";
+	public const string WITHIN_SINGLE_QUOTES = @"'(?<content>.*?[^\\])?'";
 
 	/// <summary>Matches integer numbers such as <c>-7</c>.</summary>
-	public const string Integer = @"-?\d+";
+	public const string INTEGER = @"-?\d+";
 
 	/// <summary>The line break class (<c>[\r\n]</c>).</summary>
-	public const string LineBreak = @"[\r\n]";
+	public const string LINE_BREAK = @"[\r\n]";
 
 	/// <summary>The non-word-boundary token (<c>\B</c>).</summary>
-	public const string NonBoundary = @"\B";
+	public const string NON_BOUNDARY = @"\B";
 
 	/// <summary>The one-or-more quantifier (<c>+</c>).</summary>
-	public const char OneOrMore = '+';
+	public const char ONE_OR_MORE = '+';
 
 	/// <summary>Matches punctuation and symbol characters.</summary>
-	public const string Punctuation = @"[\p{P}\p{S}]";
+	public const string PUNCTUATION = @"[\p{P}\p{S}]";
 
 	/// <summary>The space-or-tab class (<c>[ \t]</c>).</summary>
-	public const string SpaceOrTab = @"[ \t]";
+	public const string SPACE_OR_TAB = @"[ \t]";
 
 	/// <summary>The start-of-string anchor (<c>\A</c>).</summary>
-	public const string StartOfString = @"\A";
+	public const string START_OF_STRING = @"\A";
 
 	/// <summary>The tab token (<c>\t</c>).</summary>
-	public const string Tab = @"\t";
+	public const string TAB = @"\t";
 
 	/// <summary>Matches unsigned integers such as <c>42</c>.</summary>
-	public const string UnsignedInteger = @"\d+";
+	public const string UNSIGNED_INTEGER = @"\d+";
 
 	/// <summary>The white-space class (<c>[ \t\r\n]</c>).</summary>
-	public const string WhiteSpace = @"[ \t\r\n]";
+	public const string WHITE_SPACE = @"[ \t\r\n]";
 
 	/// <summary>The zero-or-more quantifier (<c>*</c>).</summary>
-	public const char ZeroOrMore = '*';
+	public const char ZERO_OR_MORE = '*';
 
 	/// <summary>The zero-or-one quantifier (<c>?</c>).</summary>
-	public const char ZeroOrOne = '?';
+	public const char ZERO_OR_ONE = '?';
 }

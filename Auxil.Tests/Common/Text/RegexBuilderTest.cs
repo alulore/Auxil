@@ -326,7 +326,7 @@ public sealed class RegexBuilderTest
 	{
 		RegexBuilder builder = new RegexBuilder()
 			.StartOfString()
-			.Library(RegexLibrary.Identifier)
+			.Library(RegexLibrary.IDENTIFIER)
 			.EndOfString();
 
 		builder.IsMatch("foo_bar").ShouldBeTrue();

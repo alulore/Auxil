@@ -114,13 +114,11 @@ public sealed class CliTest
 	}
 
 	[Fact]
-	public async Task ExecuteAsync_ThrowsTimeoutExceptionWhenProcessExceedsTimeout()
-	{
+	public async Task ExecuteAsync_ThrowsTimeoutExceptionWhenProcessExceedsTimeout() =>
 		await Should.ThrowAsync<TimeoutException>(() =>
 			LongRunning()
 				.ExecuteAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)
 		);
-	}
 
 	[Fact]
 	public async Task ExecuteAsync_ThrowsOperationCanceledExceptionWhenCancelled()

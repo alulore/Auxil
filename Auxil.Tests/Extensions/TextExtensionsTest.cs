@@ -31,10 +31,7 @@ public sealed class TextExtensionsTest
 	[InlineData("   ", 0)]
 	[InlineData("hello-world", 1)]
 	[InlineData("hello123", 1)]
-	public void CountWords(string text, int expected)
-	{
-		text.CountWords().ShouldBe(expected);
-	}
+	public void CountWords(string text, int expected) => text.CountWords().ShouldBe(expected);
 
 	[Theory]
 	[InlineData("hello123", false, 1)]
@@ -64,10 +61,8 @@ public sealed class TextExtensionsTest
 	[InlineData("hello", 5)]
 	[InlineData("hello world", 11)]
 	[InlineData("", 0)]
-	public void CountCharacters(string text, int expected)
-	{
+	public void CountCharacters(string text, int expected) =>
 		text.CountCharacters().ShouldBe(expected);
-	}
 
 	[Fact]
 	public void CountCharacters_ExcludesEndLineCharactersByDefault()
@@ -88,26 +83,20 @@ public sealed class TextExtensionsTest
 	[InlineData("a\n\nb", 2)]
 	[InlineData("a\nb", 1)]
 	[InlineData("", 0)]
-	public void CountParagraphs(string text, int expected)
-	{
+	public void CountParagraphs(string text, int expected) =>
 		text.CountParagraphs().ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("Hello world. How are you?", 2)]
 	[InlineData("Hello world", 1)]
 	[InlineData("Wow! Really? Amazing.", 3)]
 	[InlineData("", 0)]
-	public void CountSentences(string text, int expected)
-	{
+	public void CountSentences(string text, int expected) =>
 		text.CountSentences().ShouldBe(expected);
-	}
 
 	[Fact]
-	public void CountSentences_SkipsSentenceEndFollowedByLowercaseWord()
-	{
+	public void CountSentences_SkipsSentenceEndFollowedByLowercaseWord() =>
 		"Is this it. yes".CountSentences().ShouldBe(1);
-	}
 
 	[Fact]
 	public void CountSentences_CountsSentenceEndFollowedByLowercaseWordWhenNotExcluded()
@@ -118,10 +107,8 @@ public sealed class TextExtensionsTest
 	}
 
 	[Fact]
-	public void CountUniqueWords_CountsDistinctWords()
-	{
+	public void CountUniqueWords_CountsDistinctWords() =>
 		"hello hello world".CountUniqueWords().ShouldBe(2);
-	}
 
 	[Fact]
 	public void CountUniqueWords_RespectsCaseSensitivity()
@@ -139,10 +126,8 @@ public sealed class TextExtensionsTest
 	[InlineData("hello, world!", new[] { "hello", "world" })]
 	[InlineData("'quoted' text", new[] { "'quoted'", "text" })]
 	[InlineData("hyphen-ated", new[] { "hyphen-ated" })]
-	public void Words_SplitsAndStripsPunctuation(string text, string[] expected)
-	{
+	public void Words_SplitsAndStripsPunctuation(string text, string[] expected) =>
 		text.Words.ShouldBe(expected);
-	}
 
 	[Fact]
 	public void GetWordFrequency_CountsOccurrences()
@@ -186,18 +171,13 @@ public sealed class TextExtensionsTest
 	[InlineData("a\n", new[] { "a" })]
 	[InlineData("a\r\nb", new[] { "a", "b" })]
 	[InlineData("", new string[0])]
-	public void Lines_RemovesEmptyLines(string text, string[] expected)
-	{
+	public void Lines_RemovesEmptyLines(string text, string[] expected) =>
 		text.Lines.ShouldBe(expected);
-	}
 
 	[Theory]
 	[InlineData("hello", 4)]
 	[InlineData("", -1)]
-	public void LastIndex(string text, int expected)
-	{
-		text.LastIndex.ShouldBe(expected);
-	}
+	public void LastIndex(string text, int expected) => text.LastIndex.ShouldBe(expected);
 
 	[Theory]
 	[InlineData("(abc)", "abc", '(', ')')]
@@ -209,10 +189,7 @@ public sealed class TextExtensionsTest
 		string textToFind,
 		char leftDelimiter,
 		char rightDelimiter
-	)
-	{
-		overallText.IsBetween(textToFind, leftDelimiter, rightDelimiter).ShouldBeTrue();
-	}
+	) => overallText.IsBetween(textToFind, leftDelimiter, rightDelimiter).ShouldBeTrue();
 
 	[Theory]
 	[InlineData("(abc", "abc", '(', ')')]
@@ -225,24 +202,17 @@ public sealed class TextExtensionsTest
 		string textToFind,
 		char leftDelimiter,
 		char rightDelimiter
-	)
-	{
-		overallText.IsBetween(textToFind, leftDelimiter, rightDelimiter).ShouldBeFalse();
-	}
+	) => overallText.IsBetween(textToFind, leftDelimiter, rightDelimiter).ShouldBeFalse();
 
 	[Fact]
-	public void IsBetween_EscapedLeftDelimiterNotCounted()
-	{
+	public void IsBetween_EscapedLeftDelimiterNotCounted() =>
 		("\\" + "(abc)")
 			.IsBetween("abc", '(', ')', canBeEscaped: true, escapeChar: '\\')
 			.ShouldBeFalse();
-	}
 
 	[Fact]
-	public void IsBetween_EscapedRightDelimiterNotCounted()
-	{
+	public void IsBetween_EscapedRightDelimiterNotCounted() =>
 		"(abc\\)".IsBetween("abc", '(', ')', canBeEscaped: true, escapeChar: '\\').ShouldBeFalse();
-	}
 
 	[Fact]
 	public void IsBetween_EscapeCharIgnoredWhenEscapingDisabled()
@@ -276,8 +246,6 @@ public sealed class TextExtensionsTest
 	}
 
 	[Fact]
-	public void IsBetween_ReturnsFalseForEmptyTextToFind()
-	{
+	public void IsBetween_ReturnsFalseForEmptyTextToFind() =>
 		"(abc)".IsBetween("", '(', ')').ShouldBeFalse();
-	}
 }
