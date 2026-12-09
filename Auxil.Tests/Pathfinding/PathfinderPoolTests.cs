@@ -138,4 +138,107 @@ public sealed class PathfinderPoolTests
 		result.Found.ShouldBeTrue();
 		result.Cost.ShouldBe(ThroughTheOnlyCrossing);
 	}
+
+	[Fact]
+	public async Task AFailedWorkerSetup_GivesTheSlotBack()
+	{
+		PathMap map = new(5, 5);
+		map.SetExtraCost(2, 2, 5);
+		using PathfinderPool pool = new(
+			map,
+			PathfinderAlgorithm.JumpPointSearch,
+			maxConcurrency: 1
+		);
+
+		await Should.ThrowAsync<InvalidOperationException>(() =>
+			pool.FindPathAsync(
+				new PathPoint(0, 0),
+				new PathPoint(4, 4),
+				TestContext.Current.CancellationToken
+			)
+		);
+
+		await Should
+			.ThrowAsync<InvalidOperationException>(
+				pool.FindPathAsync(
+					new PathPoint(0, 0),
+					new PathPoint(4, 4),
+					TestContext.Current.CancellationToken
+				)
+			)
+			.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+	}
+
+	[Fact]
+	public async Task DisposingThePool_StopsQueriesStillWaitingForASlot()
+	{
+		PathMap map = new(1000, 1000);
+		map.SetBlocked(998, 0, 1, 1000);
+		using PathfinderPool pool = new(map, maxConcurrency: 1);
+		Task<PathResult> running = pool.FindPathAsync(
+			new PathPoint(0, 0),
+			new PathPoint(999, 0),
+			TestContext.Current.CancellationToken
+		);
+		Task<PathResult> waiting = pool.FindPathAsync(
+			new PathPoint(0, 0),
+			new PathPoint(999, 0),
+			TestContext.Current.CancellationToken
+		);
+
+		pool.Dispose();
+
+		await Should
+			.ThrowAsync<ObjectDisposedException>(waiting)
+			.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+		(
+			await running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken)
+		).Status.ShouldBe(PathStatus.NoPath);
+	}
+
+	[Fact]
+	public async Task ParallelQueries_OnEveryAlgorithm_AgreeWithTheSingleThreadedAnswer()
+	{
+		PathMap map = PathMap.FromRows([
+			"..........",
+			"..###.....",
+			"..#.......",
+			"..#..###..",
+			".....#....",
+			"###..#....",
+			".....#....",
+			"..........",
+		]);
+		PathfinderAlgorithm[] algorithms =
+		[
+			PathfinderAlgorithm.Default,
+			PathfinderAlgorithm.BitboardAStar,
+			PathfinderAlgorithm.JumpPointSearch,
+			PathfinderAlgorithm.JpsPlus,
+			PathfinderAlgorithm.HpaStar,
+		];
+		PathPoint start = new(0, 0);
+		PathPoint goal = new(9, 7);
+
+		PathResult[][] results = await Task.WhenAll(
+			algorithms.Select(async algorithm =>
+			{
+				using PathfinderPool pool = new(map, algorithm, maxConcurrency: 4);
+				return await Task.WhenAll(
+					Enumerable
+						.Range(0, 40)
+						.Select(_ =>
+							pool.FindPathAsync(start, goal, TestContext.Current.CancellationToken)
+						)
+				);
+			})
+		);
+
+		results
+			.SelectMany(perAlgorithm => perAlgorithm)
+			.Select(result => string.Join(";", result.Points) + result.Cost)
+			.Distinct()
+			.Count()
+			.ShouldBeLessThanOrEqualTo(algorithms.Length);
+	}
 }

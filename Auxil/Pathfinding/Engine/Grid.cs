@@ -5,7 +5,8 @@ namespace Auxil.Pathfinding.Engine;
 /// <summary>
 /// Flat layered grid used by every path finder in this project.
 ///
-/// Cell values: <see cref="BLOCKED"/>, <see cref="OPEN"/> or <see cref="RAMP"/>.
+/// Cell values: <see cref="BLOCKED"/>, or <see cref="OPEN"/> with <see cref="STAIR_UP"/> and
+/// <see cref="STAIR_DOWN"/> flags or-ed on.
 ///
 /// Movement model (the single definition of what a legal step is):
 ///   * 8-way movement in-plane; straight cost 10, diagonal cost 14.
@@ -13,7 +14,8 @@ namespace Auxil.Pathfinding.Engine;
 ///     orthogonal neighbours is walkable. This forbids squeezing between two blocked
 ///     corners and is the model the jump-point searches assume.
 ///   * A vertical step (direction 8 = layer + 1, direction 9 = layer - 1) costs 10 and is
-///     legal only when both the source and the target cell are ramps.
+///     legal only when the source has the matching stair flag and the target has the opposite one
+///     (a stair joins exactly two neighbouring layers).
 ///   * Out-of-bounds counts as blocked.
 ///
 /// Use <see cref="TryStep"/> in search loops; it implements exactly the model above.
@@ -23,11 +25,14 @@ internal sealed class Grid
 	/// <summary>Cell value for an impassable tile.</summary>
 	public const byte BLOCKED = 0;
 
-	/// <summary>Cell value for a normal walkable tile.</summary>
+	/// <summary>Cell value for a normal walkable tile. Stair flags are or-ed onto it.</summary>
 	public const byte OPEN = 1;
 
-	/// <summary>Cell value for a ramp, which allows vertical movement between layers.</summary>
-	public const byte RAMP = 2;
+	/// <summary>Flag on a walkable cell that has a stair to the cell directly above (layer + 1).</summary>
+	public const byte STAIR_UP = 2;
+
+	/// <summary>Flag on a walkable cell that has a stair to the cell directly below (layer - 1).</summary>
+	public const byte STAIR_DOWN = 4;
 
 	/// <summary>Number of in-plane directions (E..SE).</summary>
 	public const int IN_PLANE_DIRECTION_COUNT = 8;
@@ -50,7 +55,7 @@ internal sealed class Grid
 		{
 			throw new ArgumentOutOfRangeException(nameof(width));
 		}
-		if (cells.Length != width * height * layers)
+		if (cells.Length != (long)width * height * layers)
 		{
 			throw new ArgumentException("Cell count mismatch.", nameof(cells));
 		}
@@ -125,7 +130,7 @@ internal sealed class Grid
 
 		if (direction >= IN_PLANE_DIRECTION_COUNT)
 		{
-			if (Layers == 1 || Cells[currentId] != RAMP)
+			if (Layers == 1)
 			{
 				return false;
 			}
@@ -134,8 +139,10 @@ internal sealed class Grid
 			{
 				return false;
 			}
+			byte leaving = direction == 8 ? STAIR_UP : STAIR_DOWN;
+			byte arriving = direction == 8 ? STAIR_DOWN : STAIR_UP;
 			int verticalId = currentId + OffZ[direction] * LayerSize;
-			if (Cells[verticalId] != RAMP)
+			if ((Cells[currentId] & leaving) == 0 || (Cells[verticalId] & arriving) == 0)
 			{
 				return false;
 			}

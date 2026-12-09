@@ -24,6 +24,7 @@ All notable changes to Auxil are documented here.
 - `CountParagraphs()` treats lines that hold only white space as blank, returns 0 for white space, and handles mixed `\n`, `\r\n` and `\r`.
 - The string word and sentence counters are removed, because they got common text wrong (`"Mr. Smith went home."` was 2 sentences, `"a - b"` 3 words, `"well—maybe"` 1 word and `"rock-n-roll ' -"` 3 unique words). Use the language, which splits by Unicode UAX #29 and its CLDR abbreviations: `text.CountWords()` → `Languages.English.CountWords(text)`, `text.Words` → `Languages.English.Words(text)` (now a read-only list, with `'tis` as `tis`, "‘curly’" as `curly` and "well-known" as one word), `text.CountSentences()` → `Languages.English.CountSentences(text)`, `text.CountUniqueWords()` → `Languages.English.CountUniqueWords(text)` and `text.GetWordFrequency()` → `Languages.English.WordFrequency(text)` (a read-only dictionary with keys lower-cased by the language's culture). The options have no replacement: words and sentences are always counted by the language's rules, hyphenated words are one word, numbers are words, and counting is always case-insensitive (lower the case yourself for a case-sensitive count: `Words(text)`).
 - `TextOptions` only keeps `ExcludeEndLineCharacters` and `CharactersToExclude`, which `CountCharacters()` uses. `CountCaseSensitiveWords`, `CountHyphenatedWordAsSingle`, `CountNumbers` and `ExcludeLowerCharacterAfterSentenceEnd` are removed with the counters.
+- `PathMap.SetExtraCost` and `PathMapStack.SetExtraCost` accept 0 to `PathMap.MAX_EXTRA_COST` (10,000). Larger costs could overflow the route cost (`int.MaxValue` turned the route cost negative) or make the search allocate a bucket per cost value. Use `SetBlocked` for tiles that cannot be crossed.
 
 ### Fixed
 
@@ -35,9 +36,18 @@ All notable changes to Auxil are documented here.
 - `RemoveDiacritics()` also maps Ø/ø, Ł/ł, Đ/đ to O/o, L/l, D/d, and Æ/æ, Œ/œ to AE/ae, OE/oe. `ß` stays.
 - `RemoveConsecutiveDuplicates()` runs in one pass instead of a regex per character.
 - `FuzzySearch` is about twice as fast on short words and no longer matches different emoji that share a surrogate.
+- `JumpPointSearch` and `JpsPlus` with `Options.Smooth = false` returned only the cells where the route turns, so consecutive points could be far apart. Every algorithm now lists every tile of the route when smoothing is off (smoothing then runs over the full route, so waypoints are as good as with the other algorithms).
+- `HpaStar` could return a route that cost more than the cheapest one when start and goal share a cluster: it took the best route inside the cluster even when leaving it and coming back was cheaper, and it lost the goal-side costs when the start search reused the same buffers. It is now optimal on every map. Maps with more than 24 million entrance pairs used a table cut down to each entrance's nearest 12 partners, which could report `NoPath` for a route that exists; those maps now compute the costs per query instead (same routes, slower queries).
+- `PathMapStack`: blocking and then unblocking a stair tile turned it into plain ground and disconnected the layers. A stair now stays a stair.
+- `PathMapStack`: stairs on layers 0-1 and 2-3 at the same tile also connected layers 1 and 2 (any two stair tiles on neighbouring layers counted as linked). A stair now joins exactly the two layers it was connected between.
+- `PathMap.HasTerrainCosts` and `PathMapStack.HasTerrainCosts` stayed true after every extra cost was set back to 0, so `BitboardAStar`, `JumpPointSearch`, `JpsPlus` and `HpaStar` still refused the map. They are false again once no tile has a cost.
+- A `PathSearch` whose `Pathfinder` ran another query reported that query's status and cost, or crashed rebuilding the route from overwritten buffers. `Step` and `GetResult` now throw `InvalidOperationException` for a search that another `TryFindPath` or `BeginSearch` on the same finder abandoned.
+- `PathfinderPool.FindPathAsync` kept its concurrency slot forever when creating the worker threw (for example `JumpPointSearch` on a map with terrain costs), so the next query with `maxConcurrency: 1` waited forever. Queries still waiting for a slot when the pool is disposed also waited forever; they now throw `ObjectDisposedException`.
+- `new PathMap(65537, 65537)` wrapped the tile count to 131073 and handed out a map that read out of range. A map or stack with more tiles than an array can hold is rejected with `ArgumentOutOfRangeException`.
 
 ### Changed
 
+- Routes from `JumpPointSearch` and `JpsPlus` with `Options.Smooth = false` now list every tile (see Fixed), so `PathResult.Points` is longer for those two algorithms than before.
 - `Dummy` methods take an optional last `Dice? dice` parameter, so a seeded dice gives the same dummy text every time. Without one, each call rolls a fresh unseeded dice.
 
 ### Added

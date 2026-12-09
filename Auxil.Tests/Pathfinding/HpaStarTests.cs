@@ -112,6 +112,32 @@ public sealed class HpaStarTests
 		result.Points[^1].ShouldBe(new PathPoint(29, 29, 1));
 	}
 
+	[Fact]
+	public void BothPointsInOneCluster_TheRouteMayLeaveTheClusterAndComeBack()
+	{
+		PathMap map = new(20, 20);
+		map.SetBlocked(11, 1, 1, 15);
+		using Pathfinder finder = new(map, PathfinderAlgorithm.HpaStar);
+		finder.Options.Smooth = false;
+
+		PathResult result = finder.FindPath(new PathPoint(10, 15), new PathPoint(12, 15));
+
+		result.Cost.ShouldBe(2 * 14);
+		result.Points.ShouldContain(new PathPoint(11, 16));
+		ShouldBeContiguous(result.Points);
+	}
+
+	[Fact]
+	public void BothPointsInOneCluster_AStraightRouteIsKept()
+	{
+		using Pathfinder finder = new(new PathMap(20, 20), PathfinderAlgorithm.HpaStar);
+		finder.Options.Smooth = false;
+
+		PathResult result = finder.FindPath(new PathPoint(2, 2), new PathPoint(9, 5));
+
+		result.Cost.ShouldBe(3 * 14 + 4 * 10);
+	}
+
 	private static void ShouldBeContiguous(IReadOnlyList<PathPoint> points)
 	{
 		for (int i = 0; i + 1 < points.Count; i++)

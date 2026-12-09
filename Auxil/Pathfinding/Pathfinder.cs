@@ -24,6 +24,7 @@ public sealed class Pathfinder : IDisposable
 {
 	private readonly List<int> _idBuffer = [with(1024)];
 	private readonly List<int> _goalBuffer = [with(16)];
+	private readonly List<int> _expandBuffer = [with(1024)];
 	private MultiGoalAStar? _multiGoalEngine;
 
 	/// <summary>Creates a pathfinder for a single map.</summary>
@@ -77,6 +78,9 @@ public sealed class Pathfinder : IDisposable
 
 	internal bool Disposed { get; private set; }
 
+	/// <summary>Bumped every time a query takes over the engine; a <see cref="PathSearch"/> compares it to know whether its state was overwritten.</summary>
+	internal int EngineVersion { get; private set; }
+
 	/// <summary>
 	/// Finds a route from start to goal. Never throws for bad input: out-of-bounds points and
 	/// blocked tiles come back as a <see cref="PathResult"/> whose <see cref="PathResult.Status"/>
@@ -116,6 +120,7 @@ public sealed class Pathfinder : IDisposable
 			return true;
 		}
 
+		ClaimEngine();
 		bool found = Engine.FindPath(startId, goalId, out int cost, out int expanded);
 		result = BuildResult(
 			goal,
@@ -273,6 +278,11 @@ public sealed class Pathfinder : IDisposable
 			throw new InvalidOperationException("Unsupported search engine.");
 		}
 
+		if (Engine is JumpPointSearch or JpsPlusSearch)
+		{
+			ExpandJumpPoints(_idBuffer);
+		}
+
 		IReadOnlyList<PathPoint> points = ConvertPath(_idBuffer);
 		if (Options.Smooth)
 		{
@@ -281,6 +291,9 @@ public sealed class Pathfinder : IDisposable
 
 		return PathResult.Success(goal, points, cost, expanded);
 	}
+
+	/// <summary>Marks the engine as taken over by a new query, which abandons any stepped search left on it.</summary>
+	internal int ClaimEngine() => ++EngineVersion;
 
 	private MultiGoalAStar EnsureMultiGoalEngine()
 	{
@@ -291,6 +304,44 @@ public sealed class Pathfinder : IDisposable
 		}
 
 		return _multiGoalEngine;
+	}
+
+	/// <summary>
+	/// Jump point searches report only the cells where the route turns or jumps; fill in the
+	/// tiles between each pair so the route lists every tile like the other algorithms. A leg is
+	/// a straight or diagonal run, or (JPS+ goal shortcuts) a diagonal run followed by a straight one.
+	/// </summary>
+	private void ExpandJumpPoints(List<int> ids)
+	{
+		int width = World.Width;
+		List<int> expanded = _expandBuffer;
+		expanded.Clear();
+		expanded.Add(ids[0]);
+		for (int i = 1; i < ids.Count; i++)
+		{
+			int previous = ids[i - 1];
+			int deltaX = ids[i] % width - previous % width;
+			int deltaY = ids[i] / width - previous / width;
+			int diagonalSteps = Math.Min(Math.Abs(deltaX), Math.Abs(deltaY));
+			int straightSteps = Math.Max(Math.Abs(deltaX), Math.Abs(deltaY)) - diagonalSteps;
+			int straight =
+				Math.Abs(deltaX) > Math.Abs(deltaY) ? Math.Sign(deltaX) : Math.Sign(deltaY) * width;
+			int cell = previous;
+			for (int step = 0; step < diagonalSteps; step++)
+			{
+				cell += Math.Sign(deltaY) * width + Math.Sign(deltaX);
+				expanded.Add(cell);
+			}
+
+			for (int step = 0; step < straightSteps; step++)
+			{
+				cell += straight;
+				expanded.Add(cell);
+			}
+		}
+
+		ids.Clear();
+		ids.AddRange(expanded);
 	}
 
 	private PathPoint[] ConvertPath(List<int> ids)

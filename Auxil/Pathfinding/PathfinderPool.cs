@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Auxil.Pathfinding;
 
 /// <summary>
@@ -16,7 +18,14 @@ public sealed class PathfinderPool : IDisposable
 	private readonly Lock _gate = new();
 	private readonly Stack<Pathfinder> _idle = [];
 	private readonly List<Pathfinder> _live = [];
+
+	[SuppressMessage(
+		"Usage",
+		"CA2213:Disposable fields should be disposed",
+		Justification = "A waiter cancelled by Dispose finishes later on the thread pool and still locks the semaphore; disposing it first would strand that waiter. It holds no unmanaged resource (no wait handle is ever requested)."
+	)]
 	private readonly SemaphoreSlim _slots;
+	private readonly CancellationTokenSource _lifetime = new();
 	private bool _disposed;
 
 	/// <summary>Creates a pool over a single map.</summary>
@@ -67,6 +76,8 @@ public sealed class PathfinderPool : IDisposable
 	/// <summary>
 	/// Finds a route on a pool worker. Queries beyond the concurrency limit wait for a free slot.
 	/// Cancelling only stops a query that has not started yet; a running search finishes first.
+	/// Disposing the pool makes queries that are still waiting for a slot throw
+	/// <see cref="ObjectDisposedException"/>.
 	/// </summary>
 	/// <param name="start">Where the route begins.</param>
 	/// <param name="goal">Where the route ends.</param>
@@ -78,17 +89,38 @@ public sealed class PathfinderPool : IDisposable
 	)
 	{
 		ThrowIfDisposed();
-		await _slots.WaitAsync(cancellationToken).ConfigureAwait(false);
+		await WaitForSlotAsync(cancellationToken).ConfigureAwait(false);
 
-		Pathfinder worker = RentWorker();
+		Pathfinder? worker = null;
 		try
 		{
+			worker = RentWorker();
 			return await Task.Run(() => worker.FindPath(start, goal), cancellationToken)
 				.ConfigureAwait(false);
 		}
 		finally
 		{
 			ReturnWorker(worker);
+		}
+	}
+
+	private async Task WaitForSlotAsync(CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource waiting = CancellationTokenSource.CreateLinkedTokenSource(
+			cancellationToken,
+			_lifetime.Token
+		);
+		try
+		{
+			await _slots.WaitAsync(waiting.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException exception)
+			when (!cancellationToken.IsCancellationRequested)
+		{
+			throw new ObjectDisposedException(
+				"The pool was disposed while the query waited for a free slot.",
+				exception
+			);
 		}
 	}
 
@@ -115,23 +147,32 @@ public sealed class PathfinderPool : IDisposable
 		}
 	}
 
-	private void ReturnWorker(Pathfinder worker)
+	/// <summary>Gives the slot back, and the worker too when one was rented (renting can fail before there is one).</summary>
+	private void ReturnWorker(Pathfinder? worker)
 	{
 		lock (_gate)
 		{
 			if (_disposed)
 			{
-				_live.Remove(worker);
-				worker.Dispose();
+				if (worker is not null)
+				{
+					_live.Remove(worker);
+					worker.Dispose();
+				}
+
 				return;
 			}
 
-			_idle.Push(worker);
+			if (worker is not null)
+			{
+				_idle.Push(worker);
+			}
+
 			_slots.Release();
 		}
 	}
 
-	/// <summary>Disposes the idle workers. Queries already running finish on their own.</summary>
+	/// <summary>Disposes the idle workers. Queries already running finish on their own; queries still waiting for a slot throw.</summary>
 	public void Dispose()
 	{
 		lock (_gate)
@@ -147,9 +188,10 @@ public sealed class PathfinderPool : IDisposable
 				_live.Remove(worker);
 				worker.Dispose();
 			}
-
-			_slots.Dispose();
 		}
+
+		_lifetime.Cancel();
+		_lifetime.Dispose();
 	}
 
 	private Pathfinder CreateWorker() =>

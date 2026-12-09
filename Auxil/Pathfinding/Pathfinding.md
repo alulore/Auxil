@@ -67,8 +67,10 @@ constructor is wasted if the finder is not reused.
 ### HpaStar
 
 Splits the map into clusters, precomputes a small graph of cluster entrances, and searches that
-graph instead of the whole map. The route is fast but not guaranteed cheapest.
-Use it on very large, static, uniform-cost maps where near-optimal is fine.
+graph instead of the whole map. Every border tile is an entrance and the costs inside a cluster are
+exact, so the route is as cheap as the optimal one; maps with a huge number of entrances skip the
+precomputed cost table and compute those costs per query instead (same routes, slower queries).
+Use it on very large, static, uniform-cost maps.
 Don't use it with terrain costs (constructor rejects), maps that change, or small maps where the
 overhead does not pay off.
 
@@ -89,14 +91,20 @@ terrain costs — it silently ignores extra costs.
   keep using numbers computed at construction and can return routes through tiles that are
   blocked now.
 - **Static** (built once, searched many times): `JpsPlus` for large uniform single-layer maps,
-  `HpaStar` for very large maps where near-optimal is fine, `Default` everywhere else.
+  `HpaStar` for very large maps, `Default` everywhere else.
 
 ## Rules of thumb
 
-- Only `Default` supports `SetExtraCost` terrain. Uniform-only engines throw
+- Only `Default` supports `SetExtraCost` terrain (0 to `PathMap.MAX_EXTRA_COST`; use `SetBlocked`
+  for tiles nobody can cross). Uniform-only engines throw
   `InvalidOperationException` at construction if the map has extra costs; JPS and JPS+ also throw
   on stacked maps.
 - One `Pathfinder` runs one query at a time; use one per thread or `PathfinderPool`.
+- `Options.Smooth = false` lists every tile of the route, on every algorithm. A stepped search
+  (`BeginSearch`) belongs to its finder only until the next `TryFindPath` or `BeginSearch` on that
+  finder; stepping or reading an abandoned search throws `InvalidOperationException`.
+- A stair joins exactly two neighbouring layers: `ConnectStairs(x, y, 0)` and `ConnectStairs(x, y, 2)`
+  do not join layers 1 and 2. Blocking and unblocking a stair tile keeps the stair.
 - `Options.Smooth` is on by default: it removes waypoints but never changes `PathResult.Cost`.
 - Stepped search (`BeginSearch` + `Step`) advances in steps only on `Default`; other engines
   complete on the first step.

@@ -9,24 +9,37 @@ namespace Auxil.Pathfinding;
 /// </summary>
 public sealed class PathMap : IPathWorld
 {
+	/// <summary>
+	/// The largest extra cost one tile can have. Costs add up along a route and the search keeps
+	/// one bucket per cost value, so unbounded costs would overflow the route cost or exhaust
+	/// memory; use <see cref="SetBlocked(int, int, bool)"/> for tiles that cannot be crossed.
+	/// </summary>
+	public const int MAX_EXTRA_COST = 10_000;
+
 	/// <summary>Creates a map of the given size with every tile walkable.</summary>
 	/// <param name="width">Number of tiles horizontally; must be positive.</param>
-	/// <param name="height">Number of tiles vertically; must be positive.</param>
+	/// <param name="height">Number of tiles vertically; must be positive. Width times height must fit in an int.</param>
 	public PathMap(int width, int height)
 	{
 		ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
 		ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(
+			(long)width * height,
+			Array.MaxLength,
+			nameof(width)
+		);
 
 		Cells = new byte[width * height];
 		Array.Fill(Cells, Grid.OPEN);
 		ExtraCosts = new int[width * height];
-		HasTerrainCosts = false;
 		Grid = new Grid(width, height, 1, Cells);
 	}
 
 	private Grid Grid { get; }
 
 	internal int[] ExtraCosts { get; }
+
+	internal int CostedTileCount { get; private set; }
 
 	internal byte[] Cells { get; }
 
@@ -47,7 +60,7 @@ public sealed class PathMap : IPathWorld
 	public int Height => Grid.Height;
 
 	/// <summary>True when at least one tile has an extra cost.</summary>
-	public bool HasTerrainCosts { get; private set; }
+	public bool HasTerrainCosts => CostedTileCount > 0;
 
 	int IPathWorld.ToIndex(PathPoint point) => ToIndex(point);
 
@@ -125,17 +138,20 @@ public sealed class PathMap : IPathWorld
 	/// <summary>
 	/// Sets an extra cost added when entering this tile. Use it for slower terrain: 5 makes a tile
 	/// half again as expensive as normal ground (a straight step costs 10, a diagonal 14).
-	/// Only the default algorithm supports terrain costs.
+	/// Only the default algorithm supports terrain costs. Setting 0 makes the tile normal ground
+	/// again, and a map with no costed tile left is uniform again.
 	/// </summary>
 	/// <param name="x">Horizontal position.</param>
 	/// <param name="y">Vertical position.</param>
-	/// <param name="extraCost">Extra cost per entry; must not be negative.</param>
+	/// <param name="extraCost">Extra cost per entry, from 0 to <see cref="MAX_EXTRA_COST"/>.</param>
 	public void SetExtraCost(int x, int y, int extraCost)
 	{
 		ArgumentOutOfRangeException.ThrowIfNegative(extraCost);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(extraCost, MAX_EXTRA_COST);
 		ValidateCoordinates(x, y);
-		ExtraCosts[y * Width + x] = extraCost;
-		HasTerrainCosts = true;
+		int index = y * Width + x;
+		CostedTileCount += (extraCost > 0 ? 1 : 0) - (ExtraCosts[index] > 0 ? 1 : 0);
+		ExtraCosts[index] = extraCost;
 	}
 
 	/// <summary>

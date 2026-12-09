@@ -29,6 +29,7 @@ public sealed class PathSearch
 	private readonly int _startId;
 	private readonly int _goalId;
 	private int _cost;
+	private int _engineVersion;
 	private PathStatus _status;
 
 	internal PathSearch(Pathfinder finder, PathPoint start, PathPoint goal)
@@ -65,7 +66,11 @@ public sealed class PathSearch
 		}
 
 		_steppable = finder.SteppableEngine;
-		_steppable?.BeginSearch(_startId, _goalId);
+		if (_steppable is not null)
+		{
+			_steppable.BeginSearch(_startId, _goalId);
+			_engineVersion = finder.ClaimEngine();
+		}
 	}
 
 	/// <summary>True once the search has stopped, successfully or not.</summary>
@@ -95,6 +100,7 @@ public sealed class PathSearch
 
 		if (_steppable is not null)
 		{
+			ThrowIfAbandoned();
 			SearchStepStatus stepStatus = _steppable.Step(maxNodes);
 			NodesExpanded = _steppable.NodesExpanded;
 			if (stepStatus == SearchStepStatus.Found)
@@ -110,6 +116,7 @@ public sealed class PathSearch
 		}
 
 		bool found = _finder.Engine.FindPath(_startId, _goalId, out int cost, out int expanded);
+		_engineVersion = _finder.ClaimEngine();
 		NodesExpanded = expanded;
 		Complete(found ? PathStatus.Found : PathStatus.NoPath, found ? cost : 0);
 		return _status;
@@ -140,7 +147,19 @@ public sealed class PathSearch
 			return PathResult.Success(_goal, [_start], 0, 0);
 		}
 
+		ThrowIfAbandoned();
 		return _finder.BuildResult(_goal, _goalId, _cost, NodesExpanded, PathStatus.Found);
+	}
+
+	/// <summary>The engine keeps one search at a time, so a search another query has overwritten cannot go on.</summary>
+	private void ThrowIfAbandoned()
+	{
+		if (_finder.EngineVersion != _engineVersion)
+		{
+			throw new InvalidOperationException(
+				"Another query on the same Pathfinder abandoned this search; start a new one with BeginSearch."
+			);
+		}
 	}
 
 	private void Complete(PathStatus status, int cost)
