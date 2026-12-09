@@ -79,6 +79,12 @@ public sealed class TemplateGrammarRenderTests
 			.RenderTidy("{target.subject} gave {item.with_article} to {other.object}.")
 			.ShouldBe("She gave an old lantern to him.");
 
+	[Fact]
+	public void Render_TwoPossessivesInOneLineSurviveTidy() =>
+		GrammarKit
+			.RenderTidy("{target.owner} lantern and {other.owner} \"{other.owner}\" cat.")
+			.ShouldBe("Maren's lantern and Jory's \"Jory's\" cat.");
+
 	[Theory]
 	[InlineData(3, "3 wolves howled.")]
 	[InlineData(1, "1 wolf howled.")]

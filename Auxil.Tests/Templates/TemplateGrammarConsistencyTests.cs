@@ -13,6 +13,7 @@ public sealed class TemplateGrammarConsistencyTests
 	[
 		-1e300,
 		-9.5e18,
+		-9e18,
 		-1,
 		-0.5,
 		0,
@@ -22,6 +23,8 @@ public sealed class TemplateGrammarConsistencyTests
 		2,
 		21,
 		1_000_001,
+		1e15,
+		9e18,
 		9.5e18,
 		1e300,
 	];
@@ -90,23 +93,41 @@ public sealed class TemplateGrammarConsistencyTests
 		GrammarKit.Errors(text, Languages.French)[0].Message.ShouldContain(usage);
 
 	[Theory]
-	[InlineData("n")]
-	[InlineData("count")]
-	public void Render_NumberMembersNeverThrowOnAnyNumber(string slot)
+	[InlineData("en")]
+	[InlineData("fr")]
+	[InlineData("de")]
+	[InlineData("ru")]
+	[InlineData("el")]
+	[InlineData("ja")]
+	[InlineData("ko")]
+	[InlineData("zh")]
+	public void Render_NumberMembersNeverThrowOnAnyNumberInAnyLanguage(string code)
 	{
-		TemplateSchema schema = GrammarKit.Schema();
+		TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
 		Template[] templates =
 		[
 			.. GrammarKit
-				.Valid(schema, slot)
-				.Select(usage => Template.Parse($"{{{slot}.{usage}}}", schema)),
+				.Valid(schema, "n")
+				.Select(usage => Template.Parse($"{{n.{usage}}}", schema)),
 		];
 		TemplateValues values = GrammarKit.Values(schema);
 
 		Numbers
-			.Select(number => values.Set(slot, number))
+			.Select(number => values.Set("n", number))
 			.SelectMany(_ => templates.Select(template => template.Render(values)))
 			.ShouldAllBe(text => !text.Contains("NaN") && !text.Contains('{'));
+	}
+
+	[Fact]
+	public void Render_PluralWithACountNeverThrowsOnAnyCount()
+	{
+		TemplateSchema schema = GrammarKit.Schema();
+		Template template = Template.Parse("{item.plural(count)}", schema);
+		TemplateValues values = GrammarKit.Values(schema);
+
+		Numbers
+			.Select(number => template.Render(values.Set("count", number)))
+			.ShouldAllBe(text => text.StartsWith("old lantern", StringComparison.Ordinal));
 	}
 
 	[Fact]

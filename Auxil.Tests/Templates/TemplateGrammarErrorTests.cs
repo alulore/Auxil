@@ -91,6 +91,17 @@ public sealed class TemplateGrammarErrorTests
 	}
 
 	[Fact]
+	public void Parse_TypoOfAnEnglishOnlyMemberInFrenchBlamesTheLanguage()
+	{
+		TemplateError error = GrammarKit.Errors("{item.with_artcle}", Languages.French)[0];
+
+		error.Code.ShouldBe("T006");
+		error.Message.ShouldContain(
+			"Did you mean \"with_article\"? It is English-only, but this template's language is French (fr). Valid here: "
+		);
+	}
+
+	[Fact]
 	public void Parse_UnknownMemberWithNoCloseNameHasNoSuggestion() =>
 		GrammarKit
 			.Errors("{target.qqqqqq}")[0]

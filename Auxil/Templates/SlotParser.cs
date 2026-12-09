@@ -399,9 +399,20 @@ internal sealed class SlotParser
 
 		string? elsewhere = Suggest.Closest(name, TemplateMembers.Known(_schema, reference.Slot));
 
-		return elsewhere is null
-			? baseMessage
-			: $"{baseMessage}. Did you mean \"{elsewhere}\"? It does not work here: {{{reference.Slot.Name}}} is a {TemplateMembers.KindName(reference.Slot.Kind)} slot. {ValidHere(reference, first)}";
+		if (elsewhere is null)
+		{
+			return baseMessage;
+		}
+
+		SlotKind kind = first ? reference.Slot.Kind : SlotKind.Text;
+		string reason =
+			TemplateGrammar.TryFind(elsewhere, out GrammarMember? member)
+			&& member.Kinds.Contains(kind)
+			&& !member.Supports(_schema.Language)
+				? $"It is English-only, but this template's language is {_schema.Language.Name} ({_schema.Language.Code})."
+				: $"It does not work here: {{{reference.Slot.Name}}} is a {TemplateMembers.KindName(reference.Slot.Kind)} slot.";
+
+		return $"{baseMessage}. Did you mean \"{elsewhere}\"? {reason} {ValidHere(reference, first)}";
 	}
 
 	private TransformArg ResolveArgument(int start, int end)
