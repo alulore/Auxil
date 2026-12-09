@@ -32,6 +32,17 @@ FairChance crit = new(0.1, dice);       // 10% overall, but long dry spells cann
 string line = lines.Next(); bool hit = crit.Roll();
 ```
 
+### Noise
+
+```csharp
+using Auxil.Procedural;
+
+Noise noise = new(Seed.From("Porthkennack"), frequency: 0.02);
+double height = noise.Layered(x, y);          // -1 to 1, same on every platform
+Cells regions = new(seed, cellSize: 64);      // Voronoi regions, with a stable Id each
+IReadOnlyList<Vector2> trees = Scatter.Points(seed.Dice(), 500, 500, minDistance: 6);
+```
+
 ## Installation
 
 Auxil is published on [nuget.org](https://www.nuget.org/packages/Auxil), so it

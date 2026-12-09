@@ -14,6 +14,7 @@ All notable changes to Auxil are documented here.
 
 ### Added
 
+- `Auxil.Procedural`: seeded noise that gives the same values on every platform. `Noise` has 1D gradient and 2D/3D simplex noise, layered, ridged and turbulence variants, domain warp, looping and tiling noise, and `Fill` for whole map chunks. `Cells` gives Worley/Voronoi regions with a stable id, and `Scatter.Points` spaces points out with Poisson disc sampling.
 - `ShuffleBag<T>`, `BagSet<TKey, T>`, `DrawPile<T>` and `FairChance` in `Auxil.Randomness`: draws without repeats (alone or keyed), a pile with counts and card moves, and a chance that rises after each miss. Types that take a `Dice` do not save it, so save your dice too.
 - `Seed.Fresh()` makes an unpredictable seed to start a new world.
 - `Auxil.Randomness`: deterministic seeded randomness that gives the same numbers on every platform. A `Seed` can be keyed with `At(...)` so each thing gets its own repeatable rolls, and a `Dice` rolls ranges, chances, bell curves, picks, weighted picks and shuffles, and can be saved and loaded.
