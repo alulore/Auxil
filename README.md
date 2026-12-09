@@ -105,6 +105,24 @@ values.Person("target", "Sam", Languages.English.Pronouns.They).Set("wolves", 1)
 string again = library.Get("scene").Render(values);        // "They found an old lantern and keep it. One wolf howls at Sam's door."
 ```
 
+### Conditions
+
+```csharp
+using Auxil.Conditions;
+
+ConditionSchema schema = new ConditionSchema()
+    .Flag("busy").Number("hunger", 0, 1).OneOf("tie", "none", "friend", "lover")
+    .Function("knows", (values, args) => rumours.Contains(args[0].Text), ConditionArg.OneOf("rumour", "secret"));
+Condition rule = Condition.Parse("hunger>0.6 and not busy and knows(rumour)", schema);   // every mistake found here, with suggestions
+ConditionValues values = new ConditionValues(schema).Set("hunger", 0.7).Set("busy", false);
+bool hungry = rule.Check(values);        // true; and/or stop at the first clause that decides
+string normal = rule.ToString();         // "hunger > 0.6 and not busy and knows(rumour)"
+// rule.Names: hunger, busy, knows.  Also: tie in [friend, lover], tie not in [friend, lover], gold in [1, 5]
+// Condition.Parse("knowz(rumour)", schema) -> "condition:1: error R006: unknown function knowz. Did you mean knows?"
+```
+
+Template `{if}` conditions use the same engine, so `schema.Function(...)` and `in [...]` also work in `{if knows(rumour)}`.
+
 ### Language
 
 The game supplies a noun's facts (gender, plural, counter); `Auxil.Language` does the grammar.

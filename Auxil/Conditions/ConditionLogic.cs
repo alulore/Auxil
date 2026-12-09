@@ -1,6 +1,6 @@
-namespace Auxil.Templates;
+namespace Auxil.Conditions;
 
-internal static class TemplateLogic
+internal static class ConditionLogic
 {
 	internal static string Symbol(CompareOp op) =>
 		op switch
@@ -24,27 +24,27 @@ internal static class TemplateLogic
 		};
 
 	internal static void CheckNumber(
-		SlotInfo slot,
+		ConditionSlot slot,
 		CompareOp op,
 		double literal,
-		Diagnostics diagnostics,
+		IConditionSink diagnostics,
 		int index
 	)
 	{
-		string text = $"{slot.Name} {Symbol(op)} {TemplateSyntax.FormatNumber(literal)}";
+		string text = $"{slot.Name} {Symbol(op)} {ConditionSyntax.FormatNumber(literal)}";
 
 		if (literal < slot.Min || literal > slot.Max)
 		{
 			diagnostics.Warning(
-				"T029",
-				$"{TemplateSyntax.FormatNumber(literal)} is outside the range of {slot.Name} ({Range(slot)})",
+				ConditionIssue.OutOfRange,
+				$"{ConditionSyntax.FormatNumber(literal)} is outside the range of {slot.Name} ({Range(slot)})",
 				index
 			);
 		}
 		else if (NeverTrue(slot, op, literal))
 		{
 			diagnostics.Warning(
-				"T028",
+				ConditionIssue.AlwaysOrNever,
 				$"{text} can never be true: {slot.Name} {Bounds(slot)}",
 				index
 			);
@@ -52,7 +52,7 @@ internal static class TemplateLogic
 		else if (AlwaysTrue(slot, op, literal))
 		{
 			diagnostics.Warning(
-				"T028",
+				ConditionIssue.AlwaysOrNever,
 				$"{text} is always true: {slot.Name} {Bounds(slot)}",
 				index
 			);
@@ -61,12 +61,12 @@ internal static class TemplateLogic
 
 	internal static void CheckCondition(
 		Expr condition,
-		IReadOnlyList<SlotInfo> slots,
-		Diagnostics diagnostics,
+		IReadOnlyList<ConditionSlot> slots,
+		IConditionSink diagnostics,
 		int index
 	) => Visit(condition, ExprKind.Constant, slots, diagnostics, index);
 
-	internal static string Describe(Expr expr, IReadOnlyList<SlotInfo> slots) =>
+	internal static string Describe(Expr expr, IReadOnlyList<ConditionSlot> slots) =>
 		expr.Kind switch
 		{
 			ExprKind.Constant => expr.Value ? "true" : "false",
@@ -75,34 +75,89 @@ internal static class TemplateLogic
 			ExprKind.And => $"{Wrap(expr.Operands[0], slots)} and {Wrap(expr.Operands[1], slots)}",
 			ExprKind.Or => $"{Wrap(expr.Operands[0], slots)} or {Wrap(expr.Operands[1], slots)}",
 			ExprKind.NumberToLiteral =>
-				$"{slots[expr.Slot].Name} {Symbol(expr.Op)} {TemplateSyntax.FormatNumber(expr.Number)}",
+				$"{slots[expr.Slot].Name} {Symbol(expr.Op)} {ConditionSyntax.FormatNumber(expr.Number)}",
 			ExprKind.TextToLiteral => $"{slots[expr.Slot].Name} {Symbol(expr.Op)} \"{expr.Text}\"",
+			ExprKind.NumberIn =>
+				$"{slots[expr.Slot].Name} in [{string.Join(", ", expr.Numbers.Select(ConditionSyntax.FormatNumber))}]",
+			ExprKind.TextIn =>
+				$"{slots[expr.Slot].Name} in [{string.Join(", ", expr.Texts.Select(text => $"\"{text}\""))}]",
+			ExprKind.Call => DescribeCall(expr, slots),
 			_ => $"{slots[expr.Slot].Name} {Symbol(expr.Op)} {slots[expr.OtherSlot].Name}",
 		};
 
-	private static string Wrap(Expr expr, IReadOnlyList<SlotInfo> slots) =>
+	internal static string ToText(Expr expr, IReadOnlyList<ConditionSlot> slots) =>
+		expr.Kind switch
+		{
+			ExprKind.Not => $"not {Group(expr.Operands[0], slots, ExprKind.Not)}",
+			ExprKind.And => string.Join(
+				" and ",
+				Flatten(expr, ExprKind.And).Select(operand => Group(operand, slots, ExprKind.And))
+			),
+			ExprKind.Or => string.Join(
+				" or ",
+				Flatten(expr, ExprKind.Or).Select(operand => Group(operand, slots, ExprKind.Or))
+			),
+			_ => Describe(expr, slots),
+		};
+
+	private static string Group(Expr expr, IReadOnlyList<ConditionSlot> slots, ExprKind parent)
+	{
+		bool simple =
+			expr.Kind is ExprKind.Flag or ExprKind.Constant or ExprKind.Call or ExprKind.Not;
+		bool wrap =
+			parent == ExprKind.Not ? !simple : expr.Kind == ExprKind.Or && parent == ExprKind.And;
+
+		return wrap ? $"({ToText(expr, slots)})" : ToText(expr, slots);
+	}
+
+	private static List<Expr> Flatten(Expr expr, ExprKind kind)
+	{
+		List<Expr> operands = [];
+		Flatten(expr, kind, operands);
+
+		return operands;
+	}
+
+	private static string DescribeCall(Expr expr, IReadOnlyList<ConditionSlot> slots)
+	{
+		ConditionFunctionInfo function = expr.Function
+			?? throw new InvalidOperationException("A call has a function.");
+		IEnumerable<string> arguments = expr.Arguments.Select(arg =>
+			arg switch
+			{
+				{ Slot: >= 0 } => slots[arg.Slot].Name,
+				{ Kind: ConditionArgKind.Number } => ConditionSyntax.FormatNumber(arg.Number),
+				{ Kind: ConditionArgKind.OneOf } => arg.Text,
+				_ => $"\"{arg.Text}\"",
+			}
+		);
+
+		return $"{function.Name}({string.Join(", ", arguments)})";
+	}
+
+	private static string Wrap(Expr expr, IReadOnlyList<ConditionSlot> slots) =>
 		expr.Kind is ExprKind.And or ExprKind.Or
 			? $"({Describe(expr, slots)})"
 			: Describe(expr, slots);
 
-	private static string Bounds(SlotInfo slot) =>
+	private static string Bounds(ConditionSlot slot) =>
 		(slot.Min, slot.Max) switch
 		{
 			(double, double) => $"only goes from {Range(slot)}",
 			_ => $"is {Range(slot)}",
 		};
 
-	private static string Range(SlotInfo slot) =>
+	private static string Range(ConditionSlot slot) =>
 		(slot.Min, slot.Max) switch
 		{
 			(double min, double max) =>
-				$"{TemplateSyntax.FormatNumber(min)} to {TemplateSyntax.FormatNumber(max)}",
-			(double min, null) => $"at least {TemplateSyntax.FormatNumber(min)}",
-			(null, double max) => $"at most {TemplateSyntax.FormatNumber(max)}",
+				$"{ConditionSyntax.FormatNumber(min)} to {ConditionSyntax.FormatNumber(max)}",
+			(double min, null) => $"at least {ConditionSyntax.FormatNumber(min)}",
+			(null, double max) => $"at most {ConditionSyntax.FormatNumber(max)}",
 			_ => "any number",
 		};
 
-	private static bool NeverTrue(SlotInfo slot, CompareOp op, double literal) =>
+	private static bool NeverTrue(ConditionSlot slot, CompareOp op, double literal) =>
 		op switch
 		{
 			CompareOp.Greater => literal >= slot.Max,
@@ -110,7 +165,7 @@ internal static class TemplateLogic
 			_ => false,
 		};
 
-	private static bool AlwaysTrue(SlotInfo slot, CompareOp op, double literal) =>
+	private static bool AlwaysTrue(ConditionSlot slot, CompareOp op, double literal) =>
 		op switch
 		{
 			CompareOp.GreaterOrEqual => literal <= slot.Min,
@@ -121,8 +176,8 @@ internal static class TemplateLogic
 	private static void Visit(
 		Expr expr,
 		ExprKind parent,
-		IReadOnlyList<SlotInfo> slots,
-		Diagnostics diagnostics,
+		IReadOnlyList<ConditionSlot> slots,
+		IConditionSink diagnostics,
 		int index
 	)
 	{
@@ -139,8 +194,8 @@ internal static class TemplateLogic
 
 	private static void CheckChain(
 		Expr chain,
-		IReadOnlyList<SlotInfo> slots,
-		Diagnostics diagnostics,
+		IReadOnlyList<ConditionSlot> slots,
+		IConditionSink diagnostics,
 		int index
 	)
 	{
@@ -163,7 +218,7 @@ internal static class TemplateLogic
 				? $"this condition can never be true: it needs {name} and not {name} at once"
 				: $"this condition is always true: it contains {name} or not {name}";
 
-		diagnostics.Warning("T027", message, index);
+		diagnostics.Warning(ConditionIssue.Contradiction, message, index);
 	}
 
 	private static void Flatten(Expr expr, ExprKind kind, List<Expr> into)

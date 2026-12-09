@@ -1,3 +1,4 @@
+using Auxil.Conditions;
 using Auxil.Language;
 
 namespace Auxil.Templates;
@@ -8,7 +9,7 @@ namespace Auxil.Templates;
 /// one instance by setting new values; it is not thread-safe.
 /// </summary>
 [PublicAPI]
-public sealed class TemplateValues
+public sealed class TemplateValues : IValueSource
 {
 	private readonly string?[] _texts;
 	private readonly double[] _numbers;
@@ -292,6 +293,28 @@ public sealed class TemplateValues
 
 	internal void SetPropertyById(int property, string value) => _properties[property] = value;
 
+	/// <inheritdoc />
+	public bool GetFlag(string name) => _flags[Typed(name, SlotKind.Flag, "a flag").Id];
+
+	/// <inheritdoc />
+	public double GetNumber(string name) => _numbers[Typed(name, SlotKind.Number, "a number").Id];
+
+	/// <inheritdoc />
+	public string GetText(string name)
+	{
+		SlotInfo slot = Find(name);
+
+		return slot.Kind is SlotKind.Text or SlotKind.OneOf
+			? Text(slot.Id)
+			: throw WrongType(slot, "text", nameof(name));
+	}
+
+	bool IValueSource.FlagAt(int slot) => _flags[slot];
+
+	double IValueSource.NumberAt(int slot) => _numbers[slot];
+
+	string IValueSource.TextAt(int slot) => Text(slot);
+
 	internal bool Flag(int slot) => _flags[slot];
 
 	internal double Number(int slot) => _numbers[slot];
@@ -340,6 +363,13 @@ public sealed class TemplateValues
 				$"{name} is {slot.Describe()}, not a person; Person sets person slots only.",
 				nameof(name)
 			);
+	}
+
+	private SlotInfo Typed(string name, SlotKind kind, string expected)
+	{
+		SlotInfo slot = Find(name);
+
+		return slot.Kind == kind ? slot : throw WrongType(slot, expected, nameof(name));
 	}
 
 	private SlotInfo Find(string name)

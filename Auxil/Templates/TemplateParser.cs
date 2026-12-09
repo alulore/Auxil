@@ -1,3 +1,5 @@
+using Auxil.Conditions;
+
 namespace Auxil.Templates;
 
 internal sealed class TemplateParser
@@ -496,7 +498,7 @@ internal sealed class TemplateParser
 			return null;
 		}
 
-		return ExpressionParser.Parse(_text, start, end, _schema, _diagnostics);
+		return ExpressionParser.Parse(_text, start, end, _schema.Conditions, _diagnostics);
 	}
 
 	private void CheckBranch(Node node, IfBranch branch)

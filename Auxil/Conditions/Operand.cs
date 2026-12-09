@@ -1,4 +1,4 @@
-namespace Auxil.Templates;
+namespace Auxil.Conditions;
 
 internal sealed class Operand
 {
@@ -14,7 +14,7 @@ internal sealed class Operand
 
 	internal Expr? Condition { get; private init; }
 
-	internal SlotInfo? Slot { get; private init; }
+	internal ConditionSlot? Slot { get; private init; }
 
 	internal double Number { get; private init; }
 
@@ -23,7 +23,7 @@ internal sealed class Operand
 	internal static Operand OfCondition(Expr condition, int start) =>
 		new(OperandKind.Condition, start) { Condition = condition };
 
-	internal static Operand OfSlot(SlotInfo slot, int start) =>
+	internal static Operand OfSlot(ConditionSlot slot, int start) =>
 		new(OperandKind.Slot, start) { Slot = slot };
 
 	internal static Operand OfNumber(double number, int start) =>

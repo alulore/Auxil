@@ -1,6 +1,6 @@
 using Auxil.Common.Text;
 
-namespace Auxil.Templates;
+namespace Auxil.Conditions;
 
 internal static class Suggest
 {

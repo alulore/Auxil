@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using Auxil.Conditions;
 using Auxil.Language;
 
 namespace Auxil.Templates;
@@ -38,6 +39,8 @@ public sealed class TemplateSchema
 
 	/// <summary>The clean-ups applied to every template parsed with this schema.</summary>
 	public TemplateTidy Tidy { get; private set; } = TemplateTidy.Default;
+
+	internal ConditionSchema Conditions { get; } = new();
 
 	internal IReadOnlyList<SlotInfo> SlotList => _slotList;
 
@@ -250,6 +253,34 @@ public sealed class TemplateSchema
 		[MaybeNullWhen(false)] out TransformInfo transform
 	) => _transforms.TryGetValue(name, out transform);
 
+	/// <summary>
+	/// Declares a function that <c>{if}</c> conditions can call, such as <c>{if knows(rumour)}</c>. The same
+	/// function type and checks as <see cref="ConditionSchema.Function" />.
+	/// </summary>
+	/// <param name="name">The function name. It cannot be a slot name or a reserved word.</param>
+	/// <param name="function">What the function does. It receives the values and can read any slot by name.</param>
+	/// <param name="arguments">The kind of each argument, in order.</param>
+	public TemplateSchema Function(
+		string name,
+		ConditionFunction function,
+		params ConditionArg[] arguments
+	)
+	{
+		Conditions.Function(name, function, arguments);
+
+		return this;
+	}
+
+	private static ConditionKind ConditionKindOf(SlotKind kind) =>
+		kind switch
+		{
+			SlotKind.Flag => ConditionKind.Flag,
+			SlotKind.Number => ConditionKind.Number,
+			SlotKind.Text => ConditionKind.Text,
+			SlotKind.OneOf => ConditionKind.OneOf,
+			_ => ConditionKind.Other,
+		};
+
 	private static void CheckLimit(string name, double? limit)
 	{
 		if (limit is double value && !double.IsFinite(value))
@@ -317,6 +348,14 @@ public sealed class TemplateSchema
 
 	private TemplateSchema AddSlot(SlotInfo slot)
 	{
+		Conditions.Add(
+			slot.Name,
+			ConditionKindOf(slot.Kind),
+			slot.Min,
+			slot.Max,
+			slot.Values,
+			slot.Describe()
+		);
 		_slots[slot.Name] = slot;
 		_slotList.Add(slot);
 
