@@ -97,6 +97,23 @@ TemplateValues values = new TemplateValues(schema).Set("target", "Maren").Set("t
 string line = library.Get("greet").Render(values, dice);                      // e.g. "Hi Maren. You look great!"
 ```
 
+### Language
+
+The game supplies a noun's facts (gender, plural, counter); `Auxil.Language` does the grammar.
+
+```csharp
+using Auxil.Language;
+
+Noun wolf = new("Wolf", Gender.Masculine, Plural: "Wölfe");
+Noun cat = new("猫", Counter: "只");
+
+Languages.German.WithArticle(wolf);                                  // der Wolf
+Languages.German.Possessive(Languages.German.Pronouns.She, wolf, plural: true);  // ihre Wölfe
+Languages.Korean.Direction("서울");                                   // 서울로
+Languages.Russian.ByCount(5, new PluralForms { One = "волк", Few = "волка", Many = "волков", Other = "волка" });  // волков
+Languages.Chinese.CountInWords(2, cat);                              // 两只猫
+```
+
 ## Installation
 
 Auxil is published on [nuget.org](https://www.nuget.org/packages/Auxil), so it

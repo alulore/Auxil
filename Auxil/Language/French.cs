@@ -2,7 +2,7 @@ namespace Auxil.Language;
 
 /// <summary>French: plural rules, lists, number spelling and capitalization from CLDR. Get it from <see cref="Languages" />.</summary>
 [PublicAPI]
-public sealed class French : LanguageBase
+public sealed partial class French : LanguageBase
 {
 	internal French()
 		: base(

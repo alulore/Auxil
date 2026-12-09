@@ -2,7 +2,7 @@ namespace Auxil.Language;
 
 /// <summary>Greek: plural rules, lists, number spelling and capitalization from CLDR. Get it from <see cref="Languages" />.</summary>
 [PublicAPI]
-public sealed class Greek : LanguageBase
+public sealed partial class Greek : LanguageBase
 {
 	internal Greek()
 		: base(

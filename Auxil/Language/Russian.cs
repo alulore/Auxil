@@ -2,7 +2,7 @@ namespace Auxil.Language;
 
 /// <summary>Russian: plural rules, lists, number spelling and capitalization from CLDR. Get it from <see cref="Languages" />.</summary>
 [PublicAPI]
-public sealed class Russian : LanguageBase
+public sealed partial class Russian : LanguageBase
 {
 	internal Russian()
 		: base(

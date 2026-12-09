@@ -2,7 +2,7 @@ namespace Auxil.Language;
 
 /// <summary>Chinese: plural rules, lists, number spelling and capitalization from CLDR. Get it from <see cref="Languages" />.</summary>
 [PublicAPI]
-public sealed class Chinese : LanguageBase
+public sealed partial class Chinese : LanguageBase
 {
 	internal Chinese()
 		: base(
