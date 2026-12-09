@@ -44,6 +44,7 @@ All notable changes to Auxil are documented here.
 - A `PathSearch` whose `Pathfinder` ran another query reported that query's status and cost, or crashed rebuilding the route from overwritten buffers. `Step` and `GetResult` now throw `InvalidOperationException` for a search that another `TryFindPath` or `BeginSearch` on the same finder abandoned.
 - `PathfinderPool.FindPathAsync` kept its concurrency slot forever when creating the worker threw (for example `JumpPointSearch` on a map with terrain costs), so the next query with `maxConcurrency: 1` waited forever. Queries still waiting for a slot when the pool is disposed also waited forever; they now throw `ObjectDisposedException`.
 - `new PathMap(65537, 65537)` wrapped the tile count to 131073 and handed out a map that read out of range. A map or stack with more tiles than an array can hold is rejected with `ArgumentOutOfRangeException`.
+- Smoothing a long winding route took time quadratic in the route length (62 ms for a 3,000-tile maze route, 80 times the search itself). A cheapest route can only be shortcut along its straight-run prefix, so the finder now tries just those candidates: the same waypoints in about 1 ms.
 
 ### Changed
 
