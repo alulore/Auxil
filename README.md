@@ -49,14 +49,14 @@ IReadOnlyList<Vector2> trees = Scatter.Points(seed.Dice(), 500, 500, minDistance
 using Auxil.Templates;
 
 TemplateSchema schema = new TemplateSchema()
-    .Text("target", "obj").Flag("tired").Number("mood", 0, 1);
+    .Text("target").Flag("tired").Number("mood", 0, 1);
 TemplateLibrary library = new(schema);
-library.Add("greet", "{Hello|Hi}[ {target}], {if tired}you look worn out{else if mood > 0.7}you look great{else}how are you{end}?");
+library.Add("greet", "{Hello|Hi}[ {target}]. {if tired}You look worn out.{else if mood > 0.7}You look great!{else}How are you?{end}");
 library.Validate();                                    // every template error, at load time
 IReadOnlyList<TemplateCheckIssue> issues = TemplateCheck.Run(library);   // renders every input combination
 
 TemplateValues values = new TemplateValues(schema).Set("target", "Maren").Set("tired", false).Set("mood", 0.8);
-string line = library.Get("greet").Render(values, dice);                      // e.g. "Hi Maren, you look great?"
+string line = library.Get("greet").Render(values, dice);                      // e.g. "Hi Maren. You look great!"
 ```
 
 ## Installation
