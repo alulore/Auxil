@@ -28,7 +28,7 @@ public sealed class FairChanceTests
 
 		int longestStreak = LongestLosingStreak(Rolls(fair, 200_000));
 
-		longestStreak.ShouldBeLessThanOrEqualTo(fair.MaxMisses);
+		((long)longestStreak).ShouldBeLessThanOrEqualTo(fair.MaxMisses);
 	}
 
 	[Fact]
@@ -56,14 +56,14 @@ public sealed class FairChanceTests
 	}
 
 	[Theory]
-	[InlineData(0.25, 0.0847)]
-	[InlineData(0.1, 0.01475)]
-	[InlineData(0.5, 0.3021)]
+	[InlineData(0.25, 0.084745)]
+	[InlineData(0.1, 0.014746)]
+	[InlineData(0.5, 0.302103)]
 	public void FirstChance_MatchesTheKnownConstants(double chance, double constant)
 	{
 		FairChance fair = new(chance, new Seed(5).Dice());
 
-		fair.CurrentChance.ShouldBe(constant, 0.001);
+		fair.CurrentChance.ShouldBe(constant, constant * 1e-4);
 		fair.Chance.ShouldBe(chance);
 	}
 
@@ -78,19 +78,21 @@ public sealed class FairChanceTests
 
 	[Theory]
 	[InlineData(0.0)]
-	[InlineData(0.0009)]
+	[InlineData(1e-7)]
 	[InlineData(-0.5)]
 	[InlineData(1.5)]
 	[InlineData(double.NaN)]
 	public void Constructor_WithInvalidChance_Throws(double chance) =>
 		Should.Throw<ArgumentOutOfRangeException>(() => new FairChance(chance, new Seed(1).Dice()));
 
-	[Fact]
-	public void Constructor_WithMinChance_Works()
+	[Theory]
+	[InlineData(FairChance.MIN_CHANCE)]
+	[InlineData(0.001)]
+	public void Constructor_WithRareChances_Works(double chance)
 	{
-		FairChance fair = new(FairChance.MIN_CHANCE, new Seed(1).Dice());
+		FairChance fair = new(chance, new Seed(1).Dice());
 
-		fair.MaxMisses.ShouldBeGreaterThan(0);
+		fair.MaxMisses.ShouldBeGreaterThan((long)(1 / chance));
 	}
 
 	[Fact]
@@ -109,7 +111,7 @@ public sealed class FairChanceTests
 		fair.Misses.ShouldBe(state.Misses);
 		fair.CurrentChance.ShouldBe(chanceThen);
 		Should.Throw<ArgumentOutOfRangeException>(() =>
-			fair.Restore(new FairChanceState(fair.MaxMisses + 1))
+			fair.Restore(new FairChanceState((int)fair.MaxMisses + 1))
 		);
 	}
 
@@ -117,7 +119,7 @@ public sealed class FairChanceTests
 	{
 		while (fair.Roll() != wanted)
 		{
-			fair.Misses.ShouldBeLessThanOrEqualTo(fair.MaxMisses);
+			((long)fair.Misses).ShouldBeLessThanOrEqualTo(fair.MaxMisses);
 		}
 	}
 

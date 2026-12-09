@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace Auxil.Randomness;
 
 /// <summary>
@@ -11,9 +13,14 @@ namespace Auxil.Randomness;
 public sealed class FairChance
 {
 	/// <summary>The smallest chance allowed. For rarer events use <see cref="Dice.Chance" />.</summary>
-	public const double MIN_CHANCE = 0.001;
+	public const double MIN_CHANCE = 1e-6;
 
-	private const int BISECTION_STEPS = 64;
+	private const int BRACKET_STEPS = 64;
+	private const int ROOT_STEPS = 40;
+	private const double ROOT_PRECISION = 1e-13;
+	private const double NEGLIGIBLE_SURVIVAL = 1e-18;
+
+	private static readonly ConcurrentDictionary<double, double> Increments = new();
 
 	private readonly Dice _dice;
 	private readonly double _increment;
@@ -36,7 +43,7 @@ public sealed class FairChance
 
 		Chance = chance;
 		_dice = dice;
-		_increment = chance >= 1 ? 1 : FindIncrement(chance);
+		_increment = chance >= 1 ? 1 : Increments.GetOrAdd(chance, FindIncrement);
 		MaxMisses = AttemptsForCertainHit(_increment) - 1;
 	}
 
@@ -47,7 +54,7 @@ public sealed class FairChance
 	public int Misses { get; private set; }
 
 	/// <summary>The longest possible losing streak.</summary>
-	public int MaxMisses { get; }
+	public long MaxMisses { get; }
 
 	/// <summary>The chance the next roll hits.</summary>
 	public double CurrentChance => Math.Min(1, _increment * (Misses + 1));
@@ -56,7 +63,7 @@ public sealed class FairChance
 	public bool Roll()
 	{
 		bool hit = _dice.Double() < CurrentChance;
-		Misses = hit ? 0 : Misses + 1;
+		Misses = hit ? 0 : (Misses == int.MaxValue ? Misses : Misses + 1);
 
 		return hit;
 	}
@@ -83,15 +90,16 @@ public sealed class FairChance
 		Misses = state.Misses;
 	}
 
-	private static int AttemptsForCertainHit(double increment) => (int)Math.Ceiling(1 / increment);
+	private static long AttemptsForCertainHit(double increment) =>
+		(long)Math.Ceiling(1 / increment);
 
 	private static double LongRunRate(double increment)
 	{
-		int attempts = AttemptsForCertainHit(increment);
+		long attempts = AttemptsForCertainHit(increment);
 		double survive = 1;
 		double expectedAttempts = 0;
 
-		for (int n = 1; n <= attempts; n++)
+		for (long n = 1; n <= attempts && survive >= NEGLIGIBLE_SURVIVAL; n++)
 		{
 			double hitChance = Math.Min(1, increment * n);
 			expectedAttempts += n * survive * hitChance;
@@ -103,23 +111,73 @@ public sealed class FairChance
 
 	private static double FindIncrement(double chance)
 	{
-		double low = 0;
-		double high = chance;
+		double guess = Math.Min(chance, Math.PI * chance * chance / 2);
+		double low = guess;
+		double high = guess;
+		double lowError = LongRunRate(guess) - chance;
+		double highError = lowError;
 
-		for (int i = 0; i < BISECTION_STEPS; i++)
+		if (lowError < 0)
 		{
-			double middle = (low + high) / 2;
-
-			if (LongRunRate(middle) < chance)
+			for (int i = 0; i < BRACKET_STEPS && highError < 0 && high < chance; i++)
 			{
-				low = middle;
+				low = high;
+				lowError = highError;
+				high = Math.Min(high * 2, chance);
+				highError = LongRunRate(high) - chance;
 			}
-			else
+		}
+		else
+		{
+			for (int i = 0; i < BRACKET_STEPS && lowError >= 0; i++)
 			{
-				high = middle;
+				high = low;
+				highError = lowError;
+				low /= 2;
+				lowError = LongRunRate(low) - chance;
 			}
 		}
 
-		return high;
+		return Illinois(chance, low, lowError, high, highError);
+	}
+
+	private static double Illinois(
+		double chance,
+		double low,
+		double lowError,
+		double high,
+		double highError
+	)
+	{
+		double best = high;
+		int lastSide = 0;
+
+		for (int i = 0; i < ROOT_STEPS && high - low > high * ROOT_PRECISION; i++)
+		{
+			best = ((low * highError) - (high * lowError)) / (highError - lowError);
+			double error = LongRunRate(best) - chance;
+
+			if (error == 0)
+			{
+				break;
+			}
+
+			if (error > 0)
+			{
+				high = best;
+				highError = error;
+				lowError = lastSide == 1 ? lowError / 2 : lowError;
+				lastSide = 1;
+			}
+			else
+			{
+				low = best;
+				lowError = error;
+				highError = lastSide == -1 ? highError / 2 : highError;
+				lastSide = -1;
+			}
+		}
+
+		return best;
 	}
 }
