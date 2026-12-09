@@ -105,7 +105,7 @@ public sealed class PronounCatalogTests
 				"αυτές",
 				"τους",
 				null,
-				"τις εαυτές τους",
+				"τους εαυτούς τους",
 				Gender.Feminine,
 				true
 			)

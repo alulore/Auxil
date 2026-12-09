@@ -4,9 +4,8 @@ namespace Auxil.Language;
 
 /// <summary>Chinese measure words: a number, the measure word (counter) and the noun.</summary>
 /// <remarks>
-/// Grammar reference: Li and Thompson, "Mandarin Chinese: A Functional Reference Grammar" (classifiers); 现代汉语词典
-/// entries 两 and 量词. The counter of each noun is given by the game in <see cref="Noun.Counter" /> (只 for a cat, 个 for
-/// a person).
+/// Grammar reference: Li and Thompson, "Mandarin Chinese: A Functional Reference Grammar" covers measure words.
+/// The counter of each noun is given by the game in <see cref="Noun.Counter" /> (只 for a cat, 个 for a person).
 /// </remarks>
 [SuppressMessage(
 	"Performance",

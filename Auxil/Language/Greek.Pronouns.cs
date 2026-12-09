@@ -7,7 +7,7 @@ public sealed partial class Greek
 	/// (the object is the accusative "αυτόν"); the weak object clitics (τον, την, το) are not covered. The possessive
 	/// is the weak genitive (του, της, τους), which follows its noun: "το σπίτι του". The possessive alone is
 	/// "δικός του", an adjective that changes with the noun, so it is null. The reflexive is the accusative phrase
-	/// "τον εαυτό του". They is the masculine plural, which is also the mixed one.
+	/// "τον εαυτό του" (εαυτός is a masculine noun used for every gender, so only the possessive changes). They is the masculine plural, which is also the mixed one.
 	/// </summary>
 	public PronounCatalog Pronouns { get; } =
 		new(
@@ -19,7 +19,7 @@ public sealed partial class Greek
 				"αυτές",
 				"τους",
 				null,
-				"τις εαυτές τους",
+				"τους εαυτούς τους",
 				Gender.Feminine,
 				true
 			),

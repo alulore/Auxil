@@ -4,8 +4,7 @@ namespace Auxil.Language;
 
 /// <summary>French articles and possessives for a <see cref="Noun" />. The game gives the gender; this class does the grammar.</summary>
 /// <remarks>
-/// Grammar reference: Grevisse, "Le Bon Usage" (articles §§ 579 to 601, élision § 46); Académie française,
-/// "L'élision et le h aspiré". Possessives: Grevisse §§ 603 to 606 ("son amie").
+/// Grammar reference: Grevisse, "Le Bon Usage" covers articles, elision and possessives.
 /// </remarks>
 [SuppressMessage(
 	"Performance",

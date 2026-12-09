@@ -10,8 +10,8 @@ namespace Auxil.Language;
 /// unchanged, in front of the particle. Pass a bare word or name, without trailing punctuation.
 /// </summary>
 /// <remarks>
-/// Grammar reference: National Institute of Korean Language (국립국어원), "표준국어대사전" entries for each particle,
-/// and the 한글 맞춤법 rules on particles (제41항). Combined forms such as "은(는)" and "(으)로" are the usual written
+/// Grammar reference: the Standard Korean Language Dictionary (표준국어대사전) of the National Institute of Korean Language
+/// covers each particle. Combined forms such as "은(는)" and "(으)로" are the usual written
 /// convention when the sound is unknown.
 /// </remarks>
 [SuppressMessage(

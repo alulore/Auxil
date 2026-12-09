@@ -6,7 +6,7 @@ public sealed partial class French
 	/// The third-person pronouns: il, elle, ils, elles, and the gender-neutral iel. The object is the stressed form
 	/// used after a preposition ("avec lui", "pour elle"), and the reflexive is the clitic "se". The possessive is
 	/// null, because it depends on the possessed noun: use <see cref="Possessive" />. French has no neuter, so
-	/// <see cref="PronounCatalog.It" /> is null. iel (object "ellui") is a recent coinage: Le Robert added it in 2021,
+	/// <see cref="PronounCatalog.It" /> is null. iel (object "ellui") is a recent coinage: Le Robert lists it,
 	/// and the Académie française does not accept it.
 	/// </summary>
 	public PronounCatalog Pronouns { get; } =

@@ -4,8 +4,8 @@ namespace Auxil.Language;
 
 /// <summary>Japanese counters: a number and the counter word of the thing counted.</summary>
 /// <remarks>
-/// Grammar reference: Makino and Tsutsui, "A Dictionary of Basic Japanese Grammar" (josuushi, "counters"); 国語辞典 entries
-/// 助数詞. The counter of each noun is given by the game in <see cref="Noun.Counter" /> (匹 for a cat, 本 for a bottle).
+/// Grammar reference: Makino and Tsutsui, "A Dictionary of Basic Japanese Grammar" covers counters (助数詞).
+/// The counter of each noun is given by the game in <see cref="Noun.Counter" /> (匹 for a cat, 本 for a bottle).
 /// </remarks>
 [SuppressMessage(
 	"Performance",

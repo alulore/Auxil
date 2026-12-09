@@ -4,8 +4,7 @@ namespace Auxil.Language;
 
 /// <summary>German articles and possessives for a <see cref="Noun" />, in the nominative. The game gives the gender and plural; this class does the grammar.</summary>
 /// <remarks>
-/// Grammar reference: Duden, "Die Grammatik" (Artikel; Possessivartikel); the plural of a German noun cannot be
-/// derived reliably, so it is always supplied.
+/// Grammar reference: the Duden grammar covers articles and possessive articles. The plural of a German noun cannot be
 /// </remarks>
 [SuppressMessage(
 	"Performance",
