@@ -1,0 +1,7 @@
+{
+	"greeting": "{Hello|Hi|Hey}[ {target}], {>mood_line}",
+	"mood_line": "{if mood > 0.7}you look {great|wonderful}{else if mood < 0.3}you look {tired|worn out}{else}how are you{end}?",
+	"farewell": "[{name.cap} ]waves goodbye[ to {target}][ and {target.poss} friends]. Use {{braces}} and [[brackets]] as you like.",
+	"closeness": "{if tie == \"lover\" and not tired}[{target.obj.cap} ]is {{special}} to[ {name}].{else if tie != \"none\"}[{name} ]nods[ at {target.obj}].{else}Nothing is said.{end}",
+	"nap": "{if tired}[{name} ]yawns.{else}[{name} ]stretches.{end}"
+}

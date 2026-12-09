@@ -1,0 +1,197 @@
+namespace Auxil.Templates;
+
+/// <summary>
+/// The values a template renders with, checked against a <see cref="TemplateSchema" /> as they are
+/// set: an undeclared name, a value of the wrong type or a value out of range throws at once. Reuse
+/// one instance by setting new values; it is not thread-safe.
+/// </summary>
+[PublicAPI]
+public sealed class TemplateValues
+{
+	private readonly string?[] _texts;
+	private readonly double[] _numbers;
+	private readonly bool[] _flags;
+	private readonly string?[] _properties;
+
+	/// <summary>Creates empty values for a schema. Nothing is set yet.</summary>
+	/// <param name="schema">The schema the values follow.</param>
+	public TemplateValues(TemplateSchema schema)
+	{
+		ArgumentNullException.ThrowIfNull(schema);
+
+		Schema = schema;
+		_texts = new string?[schema.SlotList.Count];
+		_numbers = new double[schema.SlotList.Count];
+		_flags = new bool[schema.SlotList.Count];
+		_properties = new string?[schema.PropertyCount];
+		Clear();
+	}
+
+	/// <summary>The schema the values follow.</summary>
+	public TemplateSchema Schema { get; }
+
+	/// <summary>Sets a text slot, or picks the value of a one-of slot.</summary>
+	/// <param name="name">The slot name.</param>
+	/// <param name="value">The text, or one of the declared values.</param>
+	public TemplateValues Set(string name, string value)
+	{
+		ArgumentNullException.ThrowIfNull(value);
+
+		SlotInfo slot = Find(name);
+
+		if (slot.Kind is not (SlotKind.Text or SlotKind.OneOf))
+		{
+			throw WrongType(slot, "text", nameof(name));
+		}
+
+		if (slot.Kind == SlotKind.OneOf && Array.IndexOf(slot.Values, value) < 0)
+		{
+			throw new ArgumentException(
+				$"\"{value}\" is not a value of {name}, which is one of: {string.Join(", ", slot.Values)}.",
+				nameof(value)
+			);
+		}
+
+		_texts[slot.Id] = value;
+
+		return this;
+	}
+
+	/// <summary>Sets a flag slot.</summary>
+	/// <param name="name">The slot name.</param>
+	/// <param name="value">True or false.</param>
+	public TemplateValues Set(string name, bool value)
+	{
+		SlotInfo slot = Find(name);
+
+		if (slot.Kind != SlotKind.Flag)
+		{
+			throw WrongType(slot, "a flag", nameof(name));
+		}
+
+		_flags[slot.Id] = value;
+
+		return this;
+	}
+
+	/// <summary>Sets a number slot.</summary>
+	/// <param name="name">The slot name.</param>
+	/// <param name="value">The number, inside the slot's declared range.</param>
+	public TemplateValues Set(string name, double value)
+	{
+		SlotInfo slot = Find(name);
+
+		if (slot.Kind != SlotKind.Number)
+		{
+			throw WrongType(slot, "a number", nameof(name));
+		}
+
+		if (!double.IsFinite(value) || value < slot.Min || value > slot.Max)
+		{
+			throw new ArgumentOutOfRangeException(
+				nameof(value),
+				value,
+				$"{name} must be a number from {Limit(slot.Min)} to {Limit(slot.Max)}."
+			);
+		}
+
+		_numbers[slot.Id] = value;
+
+		return this;
+	}
+
+	/// <summary>Sets a property of a text slot, such as the <c>obj</c> in {target.obj}.</summary>
+	/// <param name="name">The slot name.</param>
+	/// <param name="property">The property name.</param>
+	/// <param name="value">The text.</param>
+	public TemplateValues SetProperty(string name, string property, string value)
+	{
+		ArgumentNullException.ThrowIfNull(property);
+		ArgumentNullException.ThrowIfNull(value);
+
+		SlotInfo slot = Find(name);
+		int id = slot.Kind == SlotKind.Text ? slot.FindProperty(property) : -1;
+
+		if (id < 0)
+		{
+			string known =
+				slot.Properties.Length == 0 ? "none" : string.Join(", ", slot.Properties);
+
+			throw new ArgumentException(
+				$"{name} has no property {property}. Its properties: {known}.",
+				nameof(property)
+			);
+		}
+
+		_properties[id] = value;
+
+		return this;
+	}
+
+	/// <summary>Forgets every value, so the instance can be filled again.</summary>
+	public TemplateValues Clear()
+	{
+		Array.Clear(_texts);
+		Array.Clear(_flags);
+		Array.Clear(_properties);
+		Array.Fill(_numbers, double.NaN);
+
+		return this;
+	}
+
+	internal void SetTextById(int slot, string value) => _texts[slot] = value;
+
+	internal void SetNumberById(int slot, double value) => _numbers[slot] = value;
+
+	internal void SetFlagById(int slot, bool value) => _flags[slot] = value;
+
+	internal void SetPropertyById(int property, string value) => _properties[property] = value;
+
+	internal bool Flag(int slot) => _flags[slot];
+
+	internal double Number(int slot) => _numbers[slot];
+
+	internal string Text(int slot) => _texts[slot] ?? string.Empty;
+
+	internal string Display(int slot, int property)
+	{
+		if (property >= 0)
+		{
+			return _properties[property] ?? string.Empty;
+		}
+
+		return Schema.SlotList[slot].Kind switch
+		{
+			SlotKind.Number => double.IsNaN(_numbers[slot])
+				? string.Empty
+				: TemplateSyntax.FormatNumber(_numbers[slot]),
+			SlotKind.Flag => _flags[slot] ? "true" : "false",
+			_ => _texts[slot] ?? string.Empty,
+		};
+	}
+
+	internal bool IsFilled(DimKey key) => Display(key.Slot, key.Property).Length > 0;
+
+	private static string Limit(double? limit) =>
+		limit is double value ? TemplateSyntax.FormatNumber(value) : "any";
+
+	private static ArgumentException WrongType(SlotInfo slot, string given, string parameter) =>
+		new($"{slot.Name} is {slot.Describe()}; it cannot be set to {given}.", parameter);
+
+	private SlotInfo Find(string name)
+	{
+		if (Schema.TryGetSlot(name, out SlotInfo? slot))
+		{
+			return slot;
+		}
+
+		string? close = Suggest.Closest(name, Schema.SlotList.Select(item => item.Name));
+
+		throw new ArgumentException(
+			close is null
+				? $"The schema has no slot {name}."
+				: $"The schema has no slot {name}. Did you mean {close}?",
+			nameof(name)
+		);
+	}
+}
