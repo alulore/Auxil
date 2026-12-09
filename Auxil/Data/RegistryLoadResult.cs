@@ -25,6 +25,9 @@ public sealed class RegistryLoadResult<T>
 	[System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, nameof(Registry))]
 	public bool IsSuccess => Registry is not null;
 
+	internal static RegistryLoadResult<T> Failed(RegistryLocation location, string message) =>
+		new(null, [new RegistryError(location, message)]);
+
 	/// <summary>Writes one error per line, or <c>ok</c>.</summary>
 	public override string ToString() =>
 		IsSuccess

@@ -258,12 +258,23 @@ public sealed class TimelineTests
 	[InlineData(1)]
 	[InlineData(2)]
 	[InlineData(3)]
-	public void RandomOperations_MatchTheOracle_With100000Adds(int seed) =>
-		TimelineScenario.Run(seed, 145_000, false).ShouldBe(string.Empty);
+	public void RandomOperations_ManyTies_MatchTheOracle(int seed) =>
+		TimelineScenario.Run(seed, 145_000, false, 40, 40, 15).Problem.ShouldBe(string.Empty);
 
 	[Theory]
 	[InlineData(4)]
 	[InlineData(5)]
-	public void RandomOperations_SavedAndLoadedHalfway_StillMatchTheOracle(int seed) =>
-		TimelineScenario.Run(seed, 145_000, true).ShouldBe(string.Empty);
+	public void RandomOperations_ManyTies_SavedAndLoadedHalfway_StillMatchTheOracle(int seed) =>
+		TimelineScenario.Run(seed, 145_000, true, 40, 40, 15).Problem.ShouldBe(string.Empty);
+
+	[Theory]
+	[InlineData(6, false)]
+	[InlineData(7, true)]
+	public void RandomOperations_DeepHeapOfOver20000Items_MatchTheOracle(int seed, bool reload)
+	{
+		TimelineScenarioResult result = TimelineScenario.Run(seed, 145_000, reload, 1000, 50, 1);
+
+		result.Problem.ShouldBe(string.Empty);
+		result.PeakCount.ShouldBeGreaterThan(20_000);
+	}
 }

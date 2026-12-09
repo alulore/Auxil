@@ -85,11 +85,14 @@ onDuty.Matches(tags);                          // true
 tags.Add("asleep");
 onDuty.Matches(tags);                          // false
 
-RegistryLoadResult<Npc> npcs = Registry<Npc>.Load("npcs");   // every .json file in the folder, one object or an array each
-Console.WriteLine(npcs);                       // every problem at once, with file:line:column:
+RegistryLoadResult<Npc> loaded = Registry<Npc>.Load("npcs");   // every .json file in the folder, one object or an array each
+Console.WriteLine(loaded);                     // every problem at once, with file:line:column:
 // The JSON property 'hom' could not be mapped to any .NET member contained in type 'Npc' (at $.hom) in npcs/bad.json:2:20
 // The id 'Ines' has the upper-case letter 'I' at position 0; ids are lower case, such as 'ines' (at $.id) in npcs/bad.json:3:11
 
+Registry<Place> places = Registry<Place>.Load("places").Registry;   // null when there were errors
+Registry<Npc> npcs = Registry<Npc>.Load("npcs").Registry;
+places.Get(market).Name;                       // "Market"; an unknown id throws and suggests "inn" for "inm"
 new RegistrySet(places, npcs).Validate();      // does every Id<Place> inside an NPC exist?
 // unknown place 'markt' in npcs/maren.json:3:11. Did you mean 'market'?
 ```

@@ -168,4 +168,46 @@ public sealed class RegistryWatchTests
 
 		done.Registry?.Ids.Select(id => id.Key).ShouldBe(["a"]);
 	}
+
+	[Fact]
+	public void Reload_UnreadableFile_KeepsTheOldRegistry()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("a.json", "{ \"id\": \"a\" }");
+		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(
+			folder.Root,
+			null,
+			Quiet
+		);
+		Registry<RegPlace>? before = watcher.Current;
+		using FileStream locked = new(
+			Path.Combine(folder.Root, "a.json"),
+			FileMode.Open,
+			FileAccess.ReadWrite,
+			FileShare.None
+		);
+
+		RegistryLoadResult<RegPlace> result = watcher.Reload();
+
+		result.IsSuccess.ShouldBeFalse();
+		watcher.Current.ShouldBeSameAs(before);
+		before.ShouldNotBeNull();
+	}
+
+	[Fact]
+	public void Reload_FolderDeleted_ReportsItAndKeepsTheOldRegistry()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("sub/a.json", "{ \"id\": \"a\" }");
+		string watched = Path.Combine(folder.Root, "sub");
+		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(watched, null, Quiet);
+		Registry<RegPlace>? before = watcher.Current;
+
+		Directory.Delete(watched, true);
+		RegistryLoadResult<RegPlace> result = watcher.Reload();
+
+		result.Errors.Select(error => error.Message).ShouldBe(["the folder does not exist"]);
+		watcher.Current.ShouldBeSameAs(before);
+		before.ShouldNotBeNull();
+	}
 }

@@ -143,4 +143,41 @@ public sealed class RegistryErrorTests
 			.Errors.Select(error => error.ToString())
 			.ShouldBe([$"the folder does not exist in {missing.Replace('\\', '/')}"]);
 	}
+
+	[Fact]
+	public void Load_DefinitionThatThrowsWhileBeingCreated_IsReportedAtTheDefinition()
+	{
+		using RegistryFolder folder = new();
+		folder.Write(
+			"x.json",
+			"[\n  { \"id\": \"a\", \"level\": 1 },\n  { \"id\": \"b\", \"level\": 9 }\n]"
+		);
+
+		folder
+			.ErrorTexts<RegThrowing>()
+			.ShouldBe([
+				"the definition could not be created: level too high (Parameter 'value') in x.json:3:3",
+			]);
+	}
+
+	[Fact]
+	public void Load_FileThatCannotBeRead_IsAnErrorForThatFileOnly()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("a.json", "{ \"id\": \"a\" }");
+		folder.Write("b.json", "{ \"id\": \"B\" }");
+		using FileStream locked = new(
+			Path.Combine(folder.Root, "a.json"),
+			FileMode.Open,
+			FileAccess.ReadWrite,
+			FileShare.None
+		);
+
+		string[] texts = folder.ErrorTexts<RegPlace>();
+
+		texts.Length.ShouldBe(2);
+		texts[0].ShouldStartWith("the file cannot be read: ");
+		texts[0].ShouldEndWith(" in a.json");
+		texts[1].ShouldContain("in b.json:1:9");
+	}
 }

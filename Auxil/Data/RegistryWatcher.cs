@@ -18,6 +18,7 @@ public sealed class RegistryWatcher<T> : IDisposable
 	private readonly Lock _reloadLock = new();
 	private readonly FileWatcher _watcher;
 	private RegistryLoadResult<T> _last;
+	private Registry<T>? _current;
 
 	internal RegistryWatcher(
 		string folder,
@@ -28,16 +29,20 @@ public sealed class RegistryWatcher<T> : IDisposable
 		_folder = folder;
 		_options = options;
 		_onReloaded = onReloaded;
-		_last = Registry<T>.Load(folder, options);
-		Current = _last.Registry;
 		_watcher = new FileWatcher(folder, new FileWatcherOptions { Debounce = options.Debounce });
 		_watcher.Burst += (_, _) => Reload();
 		_watcher.Error += (_, _) => Reload();
-		_watcher.Start();
+
+		lock (_reloadLock)
+		{
+			_watcher.Start();
+			_last = Registry<T>.Load(folder, options);
+			Volatile.Write(ref _current, _last.Registry);
+		}
 	}
 
 	/// <summary>The latest registry that loaded without errors, or null if the first load had errors and no later one has succeeded.</summary>
-	public Registry<T>? Current { get; private set; }
+	public Registry<T>? Current => Volatile.Read(ref _current);
 
 	/// <summary>The result of the most recent load, which holds the errors of a failed one.</summary>
 	public RegistryLoadResult<T> LastResult
@@ -61,18 +66,39 @@ public sealed class RegistryWatcher<T> : IDisposable
 
 		lock (_reloadLock)
 		{
-			result = Registry<T>.Load(_folder, _options);
+			result = LoadOrFail();
 			_last = result;
 
 			if (result.IsSuccess)
 			{
-				Current = result.Registry;
+				Volatile.Write(ref _current, result.Registry);
 			}
 		}
 
 		_onReloaded?.Invoke(result);
 
 		return result;
+	}
+
+	private RegistryLoadResult<T> LoadOrFail()
+	{
+		try
+		{
+			return Registry<T>.Load(_folder, _options);
+		}
+		catch (Exception exception)
+			when (exception
+					is IOException
+						or UnauthorizedAccessException
+						or InvalidOperationException
+						or NotSupportedException
+			)
+		{
+			return RegistryLoadResult<T>.Failed(
+				new RegistryLocation(_folder.Replace('\\', '/').TrimEnd('/'), 0, 0),
+				$"the reload failed: {exception.Message}"
+			);
+		}
 	}
 
 	/// <summary>Stops watching.</summary>

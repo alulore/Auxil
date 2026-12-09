@@ -51,11 +51,29 @@ internal sealed class RegistryLoader<T>(string folder, RegistryOptions options)
 	private void LoadFiles(Func<T, Id<T>> idOf)
 	{
 		string root = Path.GetFullPath(folder);
+		List<string> relativePaths;
 
-		IEnumerable<string> relativePaths = Directory
-			.EnumerateFiles(root, "*.json", SearchOption.AllDirectories)
-			.Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
-			.Order(StringComparer.Ordinal);
+		try
+		{
+			relativePaths =
+			[
+				.. Directory
+					.EnumerateFiles(root, "*.json", SearchOption.AllDirectories)
+					.Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
+					.Order(StringComparer.Ordinal),
+			];
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			_errors.Add(
+				new RegistryError(
+					new RegistryLocation(DisplayFolder(), 0, 0),
+					$"the folder cannot be read: {exception.Message}"
+				)
+			);
+
+			return;
+		}
 
 		foreach (string relativePath in relativePaths)
 		{
@@ -115,6 +133,23 @@ internal sealed class RegistryLoader<T>(string folder, RegistryOptions options)
 		catch (JsonException exception)
 		{
 			AddJsonError(file, span, exception);
+
+			return;
+		}
+		catch (Exception exception)
+			when (exception
+					is ArgumentException
+						or InvalidOperationException
+						or FormatException
+						or OverflowException
+			)
+		{
+			_errors.Add(
+				new RegistryError(
+					file.Locate(span.Start),
+					$"the definition could not be created: {exception.Message}"
+				)
+			);
 
 			return;
 		}
