@@ -59,6 +59,41 @@ potions.TryUse(0, 3);                              // all three used at day 0
 int count = potions.Available(2.5);                // 2, and the next one is 0.5 days away
 ```
 
+### Ids, timelines, tags and data files
+
+```csharp
+using Auxil.Collections;
+using Auxil.Common;
+using Auxil.Data;
+
+Id<Npc> maren = Id<Npc>.Parse("maren");        // an Id<Npc> is not an Id<Place>: mixing them does not compile
+maren.ToDisplayString();                       // "npc:maren"
+maren.Hash;                                    // 3038709278392442549, StableHash of the key, for seeding
+Id<Npc>.Problem("Maren");                      // "The id 'Maren' has the upper-case letter 'M' at position 0; ids are lower case, such as 'maren'."
+
+Timeline<string> timeline = new();
+timeline.Add(8.0, "stall opens");
+TimelineHandle storm = timeline.Add(12.0, "storm");
+timeline.Add(8.0, "bell rings");               // same time: comes out in the order added
+timeline.Cancel(storm);
+timeline.TakeDue(9.0);                         // ["stall opens", "bell rings"]; timeline.NextTime is null
+
+Tags<string> tags = Tags<string>.Unique();
+tags.Add("guard"); tags.Add("armed");
+TagQuery<string> onDuty = TagQuery.Create(all: ["guard"], none: ["asleep"]);   // build once, check often
+onDuty.Matches(tags);                          // true
+tags.Add("asleep");
+onDuty.Matches(tags);                          // false
+
+RegistryLoadResult<Npc> npcs = Registry<Npc>.Load("npcs");   // every .json file in the folder, one object or an array each
+Console.WriteLine(npcs);                       // every problem at once, with file:line:column:
+// The JSON property 'hom' could not be mapped to any .NET member contained in type 'Npc' (at $.hom) in npcs/bad.json:2:20
+// The id 'Ines' has the upper-case letter 'I' at position 0; ids are lower case, such as 'ines' (at $.id) in npcs/bad.json:3:11
+
+new RegistrySet(places, npcs).Validate();      // does every Id<Place> inside an NPC exist?
+// unknown place 'markt' in npcs/maren.json:3:11. Did you mean 'market'?
+```
+
 ### Curves
 
 ```csharp
