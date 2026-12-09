@@ -11,8 +11,10 @@ public sealed class EnglishPossessiveTests
 	[InlineData("wolf", "wolf's")]
 	[InlineData("the king of Spain", "the king of Spain's")]
 	[InlineData("  Maren  ", "Maren's")]
-	[InlineData("NASA", "NASA'S")]
-	[InlineData("JAMES", "JAMES'S")]
+	[InlineData("NASA", "NASA's")]
+	[InlineData("the NPC", "the NPC's")]
+	[InlineData("MONSTER", "MONSTER'S")]
+	[InlineData("JAMES", "JAMES's")]
 	[InlineData("Zoë", "Zoë's")]
 	public void Possessive_DefaultStyle(string noun, string expected) =>
 		Languages.English.Possessive(noun).ShouldBe(expected);
