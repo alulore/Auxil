@@ -26,7 +26,14 @@ internal sealed record RbnfSetup(
 					and >= 0
 				? plain
 				: engine.FindFirstWithPrefix("spellout-ordinal-"),
-			engine.Find("digits-ordinal")
+			engine.FindFirst("digits-ordinal-masculine", "digits-ordinal-neuter")
+				is var gendered
+					and >= 0
+				? gendered
+				: Math.Max(
+					engine.FindFirstWithPrefix("digits-ordinal-"),
+					engine.Find("digits-ordinal")
+				)
 		);
 	}
 }

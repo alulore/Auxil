@@ -62,8 +62,10 @@ public interface ILanguage
 	string OrdinalInWords(long number);
 
 	/// <summary>
-	/// Writes an ordinal in digits: 21 is "21st". It uses the CLDR <c>digits-ordinal</c> rule set; German has none in
-	/// CLDR, so it writes the number with a full stop ("21.", "1.000.").
+	/// Writes an ordinal in digits: 21 is "21st". It uses the CLDR <c>digits-ordinal-masculine</c>, then
+	/// <c>digits-ordinal-neuter</c>, then the first <c>digits-ordinal-*</c> set alphabetically when the language has
+	/// gendered sets (Russian: "21-й"), otherwise <c>digits-ordinal</c>. CLDR has no usable data for two languages,
+	/// so they are written by hand: German "21." and Greek "21ος".
 	/// </summary>
 	/// <param name="number">The number.</param>
 	string OrdinalNumber(long number);

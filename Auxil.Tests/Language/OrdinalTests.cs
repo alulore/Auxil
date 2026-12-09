@@ -73,9 +73,31 @@ public sealed class OrdinalTests
 	[Fact]
 	public void Korean_InDigits() => Languages.Korean.OrdinalNumber(3).ShouldBe("3번째");
 
-	[Fact]
-	public void Russian_InDigitsHasNoSuffixInTheBaseRuleSet() =>
-		Languages.Russian.OrdinalNumber(21).ShouldBe("21");
+	[Theory]
+	[InlineData(1, "1-й")]
+	[InlineData(21, "21-й")]
+	[InlineData(1000, "1 000-й")]
+	public void Russian_InDigitsUsesTheMasculineSet(long number, string expected) =>
+		Languages.Russian.OrdinalNumber(number).ShouldBe(expected);
+
+	[Theory]
+	[InlineData(1, "1ος")]
+	[InlineData(21, "21ος")]
+	[InlineData(1000, "1.000ος")]
+	public void Greek_InDigitsIsHandWritten(long number, string expected) =>
+		Languages.Greek.OrdinalNumber(number).ShouldBe(expected);
+
+	[Theory]
+	[InlineData("en")]
+	[InlineData("fr")]
+	[InlineData("de")]
+	[InlineData("ru")]
+	[InlineData("el")]
+	[InlineData("ja")]
+	[InlineData("ko")]
+	[InlineData("zh")]
+	public void OrdinalNumber_AlwaysCarriesAMarker(string code) =>
+		Languages.Get(code).OrdinalNumber(21).ShouldNotBe("21");
 
 	[Fact]
 	public void Russian_InDigitsWithAGender() =>
