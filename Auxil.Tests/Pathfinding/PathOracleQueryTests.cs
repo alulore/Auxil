@@ -41,4 +41,16 @@ public sealed class PathOracleQueryTests
 	public void SteppedSearch_OnOtherEngines_MatchesTheOneShotSearch(
 		PathfinderAlgorithm algorithm
 	) => SteppedChecks.MatchesOneShot(algorithm, WorldKind.Plain, 300, 2);
+
+	[Theory]
+	[InlineData(PathfinderAlgorithm.Default, WorldKind.Plain, 800)]
+	[InlineData(PathfinderAlgorithm.Default, WorldKind.Terrain, 800)]
+	[InlineData(PathfinderAlgorithm.Default, WorldKind.Maze, 20)]
+	[InlineData(PathfinderAlgorithm.JumpPointSearch, WorldKind.Large, 20)]
+	[InlineData(PathfinderAlgorithm.HpaStar, WorldKind.Large, 20)]
+	public void TheFindersSmoothingShortcut_GivesTheSameWaypointsAsTheExhaustiveSmoother(
+		PathfinderAlgorithm algorithm,
+		WorldKind kind,
+		int worlds
+	) => SmootherChecks.FinderMatchesTheExhaustiveSmoother(algorithm, kind, worlds);
 }

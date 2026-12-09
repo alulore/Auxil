@@ -20,21 +20,41 @@ public static class PathSmoother
 		return Smooth((IPathWorld)map, path);
 	}
 
-	internal static IReadOnlyList<PathPoint> Smooth(IPathWorld world, IReadOnlyList<PathPoint> path)
+	/// <summary>
+	/// Smooths a route. When <paramref name="pathIsCheapest"/> is set, the route is known to be the
+	/// cheapest one, so a straight line can only replace a stretch that already costs exactly the
+	/// straight-line cost. Only a prefix of the route can qualify, and comparing two numbers rules
+	/// out the rest without walking the line, which keeps long winding routes from going quadratic.
+	/// </summary>
+	internal static IReadOnlyList<PathPoint> Smooth(
+		IPathWorld world,
+		IReadOnlyList<PathPoint> path,
+		bool pathIsCheapest = false
+	)
 	{
 		if (path.Count <= 2)
 		{
 			return path;
 		}
 
+		int[]? walked = pathIsCheapest ? CostAlong(world, path) : null;
 		List<PathPoint> smoothed = [with(path.Count), path[0]];
 		int anchor = 0;
 		while (anchor < path.Count - 1)
 		{
 			int next = anchor + 1;
-			for (int candidate = path.Count - 1; candidate > anchor + 1; candidate--)
+			int farthest = walked is null
+				? path.Count - 1
+				: FarthestStraightCandidate(path, anchor);
+			for (int candidate = farthest; candidate > anchor + 1; candidate--)
 			{
-				if (HasLineOfSight(world, path[anchor], path[candidate]))
+				if (
+					(
+						walked is null
+						|| walked[candidate] - walked[anchor]
+							== StraightCost(path[anchor], path[candidate])
+					) && HasLineOfSight(world, path[anchor], path[candidate])
+				)
 				{
 					next = candidate;
 					break;
@@ -47,6 +67,53 @@ public static class PathSmoother
 
 		return smoothed;
 	}
+
+	/// <summary>
+	/// The last route point a cheapest route can reach from the anchor along a straight run: a
+	/// cheapest stretch that is also a straight walk takes exactly as many steps as the larger
+	/// of its two offsets. That gap only ever widens along the route (one step moves the offset
+	/// by at most one), so scanning stops at the first point where it opens.
+	/// </summary>
+	private static int FarthestStraightCandidate(IReadOnlyList<PathPoint> path, int anchor)
+	{
+		PathPoint from = path[anchor];
+		int last = anchor + 1;
+		while (
+			last + 1 < path.Count
+			&& path[last + 1].Layer == from.Layer
+			&& last + 1 - anchor
+				== Math.Max(
+					Math.Abs(path[last + 1].X - from.X),
+					Math.Abs(path[last + 1].Y - from.Y)
+				)
+		)
+		{
+			last++;
+		}
+
+		return last;
+	}
+
+	/// <summary>Cost of walking the route from its start to each point, extra terrain costs included.</summary>
+	private static int[] CostAlong(IPathWorld world, IReadOnlyList<PathPoint> path)
+	{
+		int[] walked = new int[path.Count];
+		for (int i = 1; i < path.Count; i++)
+		{
+			bool diagonal =
+				path[i].Layer == path[i - 1].Layer
+				&& path[i].X != path[i - 1].X
+				&& path[i].Y != path[i - 1].Y;
+			walked[i] =
+				walked[i - 1] + (diagonal ? 14 : 10) + world.ExtraCosts[world.ToIndex(path[i])];
+		}
+
+		return walked;
+	}
+
+	/// <summary>Cost of a straight walk over plain ground between two points on one layer; never matches across layers.</summary>
+	private static int StraightCost(PathPoint from, PathPoint to) =>
+		from.Layer == to.Layer ? Grid.Octile(to.X - from.X, to.Y - from.Y) : -1;
 
 	/// <summary>
 	/// True when a straight walk between the two points is possible: every step is legal under the

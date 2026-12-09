@@ -206,7 +206,7 @@ public sealed class Pathfinder : IDisposable
 		IReadOnlyList<PathPoint> points = ConvertPath(_idBuffer);
 		if (Options.Smooth)
 		{
-			points = PathSmoother.Smooth(World, points);
+			points = PathSmoother.Smooth(World, points, pathIsCheapest: true);
 		}
 
 		result = PathResult.Success(reachedGoal, points, cost, expanded);
@@ -286,7 +286,7 @@ public sealed class Pathfinder : IDisposable
 		IReadOnlyList<PathPoint> points = ConvertPath(_idBuffer);
 		if (Options.Smooth)
 		{
-			points = PathSmoother.Smooth(World, points);
+			points = PathSmoother.Smooth(World, points, pathIsCheapest: true);
 		}
 
 		return PathResult.Success(goal, points, cost, expanded);

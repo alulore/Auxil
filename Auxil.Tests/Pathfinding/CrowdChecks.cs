@@ -13,15 +13,18 @@ public static class CrowdChecks
 			ulong seed = (ulong)(world * 4099 + (int)kind * 13);
 			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);
 			Dice dice = new Seed(seed).At("crowd").Dice();
-			PathPoint? goal = PathWorldGenerator.RandomWalkable(spec, dice);
-			if (goal is null)
-			{
-				continue;
-			}
-
 			using CrowdField field = spec.BuildCrowdField();
-			field.SetGoal(goal.Value);
-			CheckField(spec, field, goal.Value, $"{kind} seed={seed} goal={goal}");
+			for (int goalNumber = 0; goalNumber < 3; goalNumber++)
+			{
+				PathPoint? goal = PathWorldGenerator.RandomWalkable(spec, dice);
+				if (goal is null)
+				{
+					break;
+				}
+
+				field.SetGoal(goal.Value);
+				CheckField(spec, field, goal.Value, $"{kind} seed={seed} goal={goal}");
+			}
 		}
 	}
 
