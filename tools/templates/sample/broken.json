@@ -1,0 +1,13 @@
+{
+	"greeting": "Hello {tagret}, {name.upr} is {tired}",
+	"mood_line": "{if mood > 0.7}great{else if mood > 0.7}good{else}fine",
+	"closeness": "{if tie == \"lvoer\"}near{else}far{end}{a|}",
+	"farewell": "{else}Bye {name.cap}{end} {if mood > 1}never{end}",
+	"unguarded": "Hello [ there ]",
+	"welcome": "Welcome[ {target}]",
+	"snippet_typo": "Hi {>wlecome}",
+	"cycle_a": "a {>cycle_b}",
+	"cycle_b": "b {>cycle_a}",
+	"nap": "{if tired}[{name} ]yawns.{end}",
+	"grammar": "{hero.plural} {name.subjet} {item.in_words} {item.plural(item)} {hero.verb}"
+}

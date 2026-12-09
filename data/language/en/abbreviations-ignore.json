@@ -1,0 +1,5 @@
+{
+  "language": "en",
+  "note": "CLDR English sentence break suppressions that are ordinary words, so a break after them is real: 'Go. Now.' and 'So did I. Then.' must split. Single capital initials other than I stay ('A. Smith').",
+  "words": ["Act.", "All.", "Alt.", "As.", "By.", "Cap.", "Card.", "Do.", "Ex.", "Go.", "Hat.", "I.", "Id.", "In.", "Is.", "Jam.", "Job.", "Joe.", "Link.", "Long.", "Mart.", "OK.", "Ok.", "On.", "Or.", "Pro.", "To.", "Up."]
+}

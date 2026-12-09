@@ -17,4 +17,10 @@ public enum PathStatus
 
 	/// <summary>The start or goal lies outside the map.</summary>
 	Invalid,
+
+	/// <summary>
+	/// The search stopped after <see cref="PathfinderOptions.MaxExpansions"/> expansions without
+	/// reaching the goal, so it is unknown whether a route exists. No partial route is returned.
+	/// </summary>
+	LimitReached,
 }

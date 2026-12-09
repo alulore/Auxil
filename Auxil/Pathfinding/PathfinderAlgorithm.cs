@@ -31,8 +31,9 @@ public enum PathfinderAlgorithm
 
 	/// <summary>
 	/// Hierarchical A*: precomputes a small graph of cluster entrances, then searches that graph
-	/// instead of the whole map. Uniform terrain only. Very fast on large maps, but the route is
-	/// not guaranteed to be the cheapest one. The graph is built at construction, so later map
+	/// instead of the whole map. Uniform terrain only. Meant for very large maps (on small ones the
+	/// plain search is faster); the route is as cheap as any other algorithm finds. The graph is
+	/// built at construction, so later map
 	/// edits are not seen; use <see cref="Default"/> on maps that change.
 	/// </summary>
 	HpaStar,

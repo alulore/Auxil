@@ -24,6 +24,7 @@ public sealed class Pathfinder : IDisposable
 {
 	private readonly List<int> _idBuffer = [with(1024)];
 	private readonly List<int> _goalBuffer = [with(16)];
+	private readonly List<int> _expandBuffer = [with(1024)];
 	private MultiGoalAStar? _multiGoalEngine;
 
 	/// <summary>Creates a pathfinder for a single map.</summary>
@@ -77,6 +78,9 @@ public sealed class Pathfinder : IDisposable
 
 	internal bool Disposed { get; private set; }
 
+	/// <summary>Bumped every time a query takes over the engine; a <see cref="PathSearch"/> compares it to know whether its state was overwritten.</summary>
+	internal int EngineVersion { get; private set; }
+
 	/// <summary>
 	/// Finds a route from start to goal. Never throws for bad input: out-of-bounds points and
 	/// blocked tiles come back as a <see cref="PathResult"/> whose <see cref="PathResult.Status"/>
@@ -116,14 +120,10 @@ public sealed class Pathfinder : IDisposable
 			return true;
 		}
 
+		ClaimEngine();
+		Engine.MaxExpansions = Options.MaxExpansions ?? int.MaxValue;
 		bool found = Engine.FindPath(startId, goalId, out int cost, out int expanded);
-		result = BuildResult(
-			goal,
-			goalId,
-			cost,
-			expanded,
-			found ? PathStatus.Found : PathStatus.NoPath
-		);
+		result = BuildResult(goal, goalId, cost, expanded, StatusOf(found, Engine));
 		return found;
 	}
 
@@ -183,6 +183,7 @@ public sealed class Pathfinder : IDisposable
 		}
 
 		MultiGoalAStar engine = EnsureMultiGoalEngine();
+		engine.MaxExpansions = Options.MaxExpansions ?? int.MaxValue;
 		bool found = engine.FindPath(
 			World.ToIndex(start),
 			_goalBuffer,
@@ -192,7 +193,7 @@ public sealed class Pathfinder : IDisposable
 		);
 		if (!found)
 		{
-			result = PathResult.Failure(PathStatus.NoPath, start, expanded);
+			result = PathResult.Failure(StatusOf(found, engine), start, expanded);
 			return false;
 		}
 
@@ -201,7 +202,7 @@ public sealed class Pathfinder : IDisposable
 		IReadOnlyList<PathPoint> points = ConvertPath(_idBuffer);
 		if (Options.Smooth)
 		{
-			points = PathSmoother.Smooth(World, points);
+			points = PathSmoother.Smooth(World, points, pathIsCheapest: true);
 		}
 
 		result = PathResult.Success(reachedGoal, points, cost, expanded);
@@ -222,7 +223,8 @@ public sealed class Pathfinder : IDisposable
 	/// </code>
 	///
 	/// Starting a new search, or calling <see cref="TryFindPath"/> while a search is running,
-	/// abandons the previous one. Only the default algorithm advances in steps; the other
+	/// abandons the previous one: stepping it or reading its result afterwards throws
+	/// <see cref="InvalidOperationException"/>. Only the default algorithm advances in steps; the other
 	/// algorithms complete on the first call.
 	/// </summary>
 	/// <param name="start">Where the route begins.</param>
@@ -273,14 +275,27 @@ public sealed class Pathfinder : IDisposable
 			throw new InvalidOperationException("Unsupported search engine.");
 		}
 
+		if (Engine is JumpPointSearch or JpsPlusSearch)
+		{
+			ExpandJumpPoints(_idBuffer);
+		}
+
 		IReadOnlyList<PathPoint> points = ConvertPath(_idBuffer);
 		if (Options.Smooth)
 		{
-			points = PathSmoother.Smooth(World, points);
+			points = PathSmoother.Smooth(World, points, pathIsCheapest: true);
 		}
 
 		return PathResult.Success(goal, points, cost, expanded);
 	}
+
+	internal static PathStatus StatusOf(bool found, IPathFinder engine) =>
+		found ? PathStatus.Found
+		: engine.LimitReached ? PathStatus.LimitReached
+		: PathStatus.NoPath;
+
+	/// <summary>Marks the engine as taken over by a new query, which abandons any stepped search left on it.</summary>
+	internal int ClaimEngine() => ++EngineVersion;
 
 	private MultiGoalAStar EnsureMultiGoalEngine()
 	{
@@ -291,6 +306,44 @@ public sealed class Pathfinder : IDisposable
 		}
 
 		return _multiGoalEngine;
+	}
+
+	/// <summary>
+	/// Jump point searches report only the cells where the route turns or jumps; fill in the
+	/// tiles between each pair so the route lists every tile like the other algorithms. A leg is
+	/// a straight or diagonal run, or (JPS+ goal shortcuts) a diagonal run followed by a straight one.
+	/// </summary>
+	private void ExpandJumpPoints(List<int> ids)
+	{
+		int width = World.Width;
+		List<int> expanded = _expandBuffer;
+		expanded.Clear();
+		expanded.Add(ids[0]);
+		for (int i = 1; i < ids.Count; i++)
+		{
+			int previous = ids[i - 1];
+			int deltaX = ids[i] % width - previous % width;
+			int deltaY = ids[i] / width - previous / width;
+			int diagonalSteps = Math.Min(Math.Abs(deltaX), Math.Abs(deltaY));
+			int straightSteps = Math.Max(Math.Abs(deltaX), Math.Abs(deltaY)) - diagonalSteps;
+			int straight =
+				Math.Abs(deltaX) > Math.Abs(deltaY) ? Math.Sign(deltaX) : Math.Sign(deltaY) * width;
+			int cell = previous;
+			for (int step = 0; step < diagonalSteps; step++)
+			{
+				cell += Math.Sign(deltaY) * width + Math.Sign(deltaX);
+				expanded.Add(cell);
+			}
+
+			for (int step = 0; step < straightSteps; step++)
+			{
+				cell += straight;
+				expanded.Add(cell);
+			}
+		}
+
+		ids.Clear();
+		ids.AddRange(expanded);
 	}
 
 	private PathPoint[] ConvertPath(List<int> ids)

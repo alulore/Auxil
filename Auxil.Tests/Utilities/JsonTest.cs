@@ -66,6 +66,41 @@ public sealed class JsonTest
 		Json.DeserializeSingleOrList<int>(json).ShouldBeEmpty();
 
 	[Fact]
+	public void DeserializeSingleOrList_ScalarGivesOneItem() =>
+		Json.DeserializeSingleOrList<int>("5").ShouldBe([5]);
+
+	[Fact]
+	public void DeserializeSingleOrList_ScalarOfTheWrongTypeThrows() =>
+		Should.Throw<JsonException>(() => Json.DeserializeSingleOrList<int>("\"five\""));
+
+	[Fact]
+	public void DeserializeSingleOrList_NullEntriesAreLeftOut() =>
+		Json.DeserializeSingleOrList<string>("[\"a\", null, \"b\"]").ShouldBe(["a", "b"]);
+
+	[Fact]
+	public void DeserializeSingleOrList_UsesTheOptions()
+	{
+		JsonSerializerOptions options = new() { PropertyNameCaseInsensitive = true };
+
+		List<TestPayload> result = Json.DeserializeSingleOrList<TestPayload>(
+			"""[{"name":"a","count":1},{"NAME":"b","COUNT":2}]""",
+			options
+		);
+
+		result.Select(item => item.Name).ShouldBe(["a", "b"]);
+		result.Select(item => item.Count).ShouldBe([1, 2]);
+	}
+
+	[Fact]
+	public void Deserialize_UsesTheOptions()
+	{
+		JsonSerializerOptions options = new() { PropertyNameCaseInsensitive = true };
+
+		Json.Deserialize<TestPayload>("""{"name":"x","count":3}""", options)
+			.ShouldBe(new TestPayload { Name = "x", Count = 3 });
+	}
+
+	[Fact]
 	public void DeserializeSingleOrList_ThrowsForInvalidJson() =>
 		Should.Throw<JsonException>(() => Json.DeserializeSingleOrList<int>("not json"));
 

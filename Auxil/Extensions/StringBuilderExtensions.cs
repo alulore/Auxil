@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using Auxil.Common.Text;
 
 namespace Auxil.Extensions;
@@ -25,13 +24,7 @@ public static class StringBuilderExtensions
 			NewLineCharacter newLineCharacter = NewLineCharacter.LineFeed
 		) => sb.Append(value).Append(Utilities.NewLine.GetCharacterByType(newLineCharacter));
 
-		/// <summary>Appends only a newline.</summary>
-		/// <param name="newLineCharacter">The newline style to append.</param>
-		public StringBuilder AppendWithNewLine(
-			NewLineCharacter newLineCharacter = NewLineCharacter.LineFeed
-		) => sb.Append(Utilities.NewLine.GetCharacterByType(newLineCharacter));
-
-		/// <summary>Removes the last characters, treating a CRLF pair as a single character when requested.</summary>
+		/// <summary>Removes the last user-visible characters (grapheme clusters), treating a CRLF pair as a single character when requested.</summary>
 		/// <param name="count">The number of characters to remove.</param>
 		/// <param name="treatEndCharacterAsOne">Whether a trailing CRLF pair counts as a single character.</param>
 		public StringBuilder RemoveLast(int count = 1, bool treatEndCharacterAsOne = true)
@@ -41,26 +34,25 @@ public static class StringBuilderExtensions
 				return sb;
 			}
 
-			if (count > sb.Length)
+			long window = 4L * count + 8;
+
+			while (true)
 			{
-				return sb.Clear();
+				int cut = TailCutLength(sb, count, window, treatEndCharacterAsOne);
+				bool isWholeBuilder = window >= sb.Length;
+
+				if (
+					isWholeBuilder
+					|| cut == TailCutLength(sb, count, window * 2, treatEndCharacterAsOne)
+				)
+				{
+					sb.Length -= cut;
+
+					return sb;
+				}
+
+				window *= 2;
 			}
-
-			if (treatEndCharacterAsOne)
-			{
-				string sbValue = sb.ToString();
-				int startIndex = count * 2 > sbValue.Length ? 0 : sbValue.Length - count * 2;
-				sbValue = sbValue[startIndex..];
-				int numOfWindowsEndLines = Regex.Count(
-					sbValue,
-					Utilities.NewLine.CarriageReturnLineFeed
-				);
-				count += numOfWindowsEndLines;
-			}
-
-			sb.Length -= count;
-
-			return sb;
 		}
 
 		/// <summary>Appends the given number of tab characters.</summary>
@@ -93,5 +85,26 @@ public static class StringBuilderExtensions
 	{
 		/// <summary>Whether the builder contains no characters.</summary>
 		public bool IsEmpty => sb.Length == 0;
+	}
+
+	/// <summary>Returns how many UTF-16 units the last graphemes take, measured on a tail window of the builder.</summary>
+	/// <param name="sb">The builder.</param>
+	/// <param name="count">The number of graphemes to cut.</param>
+	/// <param name="window">The number of trailing units to look at.</param>
+	/// <param name="treatNewLineAsSingle">Whether a CRLF pair counts as one character.</param>
+	private static int TailCutLength(
+		StringBuilder sb,
+		int count,
+		long window,
+		bool treatNewLineAsSingle
+	)
+	{
+		int tailLength = (int)Math.Min(sb.Length, window);
+
+		return TextCuts.RightCutLength(
+			sb.ToString(sb.Length - tailLength, tailLength),
+			count,
+			treatNewLineAsSingle
+		);
 	}
 }

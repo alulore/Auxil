@@ -129,4 +129,40 @@ public sealed class JsonExtensionsTest
 
 		node.Get("", 42).ShouldBe(42);
 	}
+
+	[Fact]
+	public void Get_ParsesStringNumbersWithTheInvariantCulture() => CultureScope.Run("tr-TR", () =>
+		{
+			JsonNode? node = Parse("""{"d":"1.5","i":"1234","b":"true"}""");
+
+			node.Get<double>("d").ShouldBe(1.5);
+			node.Get<int>("i").ShouldBe(1234);
+			node.Get<bool>("b").ShouldBeTrue();
+		});
+
+	[Fact]
+	public void Get_NodeBuiltInCode_ReadsAsAnyNumberTypeThatHoldsTheValue()
+	{
+		JsonObject node = new()
+		{
+			["count"] = 5,
+			["big"] = 3_000_000_000L,
+			["half"] = 2.5,
+		};
+
+		node.Get<double>("count").ShouldBe(5.0);
+		node.Get<long>("count").ShouldBe(5L);
+		node.Get<long>("big").ShouldBe(3_000_000_000L);
+		node.Get<int>("big", -1).ShouldBe(-1);
+		node.Get<int>("half", -1).ShouldBe(-1);
+		node.Get<double>("half").ShouldBe(2.5);
+	}
+
+	[Fact]
+	public void Get_NumberAsText_StaysTheDefault()
+	{
+		JsonObject node = new() { ["count"] = 5 };
+
+		node.Get<string>("count", "none").ShouldBe("none");
+	}
 }

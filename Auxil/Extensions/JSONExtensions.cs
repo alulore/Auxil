@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Auxil.Extensions;
@@ -55,6 +57,11 @@ public static class JsonExtensions
 			return true;
 		}
 
+		if (IsNumberType(typeof(T)) && jsonValue.GetValueKind() == JsonValueKind.Number)
+		{
+			return TryReadNumber(jsonValue, out value);
+		}
+
 		if (!jsonValue.TryGetValue(out string? text) || text is null)
 		{
 			return false;
@@ -66,18 +73,53 @@ public static class JsonExtensions
 			return true;
 		}
 
-		if (typeof(T) == typeof(int) && int.TryParse(text, out int parsedInt))
+		if (
+			typeof(T) == typeof(int)
+			&& int.TryParse(text, CultureInfo.InvariantCulture, out int parsedInt)
+		)
 		{
 			value = (T)(object)parsedInt;
 			return true;
 		}
 
-		if (typeof(T) == typeof(double) && double.TryParse(text, out double parsedDouble))
+		if (
+			typeof(T) == typeof(double)
+			&& double.TryParse(text, CultureInfo.InvariantCulture, out double parsedDouble)
+		)
 		{
 			value = (T)(object)parsedDouble;
 			return true;
 		}
 
 		return false;
+	}
+
+	/// <summary>Reads a number node as another number type, such as an <c>int</c> node as a <c>double</c> or a <c>long</c>. <see cref="JsonValue.TryGetValue{T}"/> only succeeds for the type the node was made from, so a node built in code with <c>JsonValue.Create(5)</c> would otherwise read as nothing but an <c>int</c>, while the same number parsed from text reads as any number type that holds it.</summary>
+	private static bool TryReadNumber<T>(JsonValue jsonValue, out T? value)
+	{
+		try
+		{
+			value = JsonSerializer.Deserialize<T>(jsonValue.ToJsonString());
+			return true;
+		}
+		catch (JsonException)
+		{
+			value = default;
+			return false;
+		}
+	}
+
+	private static bool IsNumberType(Type type)
+	{
+		Type actual = Nullable.GetUnderlyingType(type) ?? type;
+
+		return actual == typeof(decimal)
+			|| (
+				actual.IsPrimitive
+				&& actual != typeof(bool)
+				&& actual != typeof(char)
+				&& actual != typeof(IntPtr)
+				&& actual != typeof(UIntPtr)
+			);
 	}
 }

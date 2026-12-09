@@ -1,0 +1,5 @@
+{
+  "language": "en",
+  "note": "Abbreviations added to the CLDR English sentence break suppressions, which lack them. A break right after one of these is not a sentence end. The lower-case ones keep CapitalizeSentences from capitalizing the word after them, at the price that a real sentence end after 'etc.' does not split.",
+  "words": ["Dr.", "Drs.", "approx.", "cf.", "e.g.", "esp.", "etc.", "i.e.", "incl.", "misc.", "p.m."]
+}

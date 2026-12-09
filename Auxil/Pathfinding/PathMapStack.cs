@@ -25,6 +25,8 @@ namespace Auxil.Pathfinding;
 public sealed class PathMapStack : IPathWorld
 {
 	private byte[] _cells = [];
+	private byte[] _stairFlags = [];
+	private int _costedTileCount;
 	private int[] _extraCosts = [];
 	private Grid? _grid;
 
@@ -38,7 +40,7 @@ public sealed class PathMapStack : IPathWorld
 	public int Height { get; private set; }
 
 	/// <summary>True when at least one tile on any layer has an extra cost.</summary>
-	public bool HasTerrainCosts { get; private set; }
+	public bool HasTerrainCosts => _costedTileCount > 0;
 
 	Grid IPathWorld.Grid =>
 		_grid
@@ -61,6 +63,11 @@ public sealed class PathMapStack : IPathWorld
 	public int AddLayer(PathMap map)
 	{
 		ArgumentNullException.ThrowIfNull(map);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(
+			(long)map.Width * map.Height * (LayerCount + 1),
+			Array.MaxLength,
+			nameof(map)
+		);
 
 		if (LayerCount == 0)
 		{
@@ -78,14 +85,17 @@ public sealed class PathMapStack : IPathWorld
 		int layerSize = Width * Height;
 		byte[] cells = new byte[_cells.Length + layerSize];
 		int[] extraCosts = new int[_extraCosts.Length + layerSize];
+		byte[] stairFlags = new byte[_stairFlags.Length + layerSize];
 		_cells.CopyTo(cells, 0);
 		_extraCosts.CopyTo(extraCosts, 0);
+		_stairFlags.CopyTo(stairFlags, 0);
 		Array.Copy(map.Cells, 0, cells, _cells.Length, layerSize);
 		Array.Copy(map.ExtraCosts, 0, extraCosts, _extraCosts.Length, layerSize);
 
 		_cells = cells;
 		_extraCosts = extraCosts;
-		HasTerrainCosts |= map.HasTerrainCosts;
+		_stairFlags = stairFlags;
+		_costedTileCount += map.CostedTileCount;
 
 		int layerIndex = LayerCount;
 		LayerCount = layerIndex + 1;
@@ -119,8 +129,10 @@ public sealed class PathMapStack : IPathWorld
 			);
 		}
 
-		_cells[lower] = Grid.RAMP;
-		_cells[upper] = Grid.RAMP;
+		_stairFlags[lower] |= Grid.STAIR_UP;
+		_stairFlags[upper] |= Grid.STAIR_DOWN;
+		_cells[lower] = (byte)(Grid.OPEN | _stairFlags[lower]);
+		_cells[upper] = (byte)(Grid.OPEN | _stairFlags[upper]);
 	}
 
 	/// <summary>True when the point lies inside the stack.</summary>
@@ -144,7 +156,7 @@ public sealed class PathMapStack : IPathWorld
 	/// <param name="layer">Layer index.</param>
 	public bool IsBlocked(int x, int y, int layer) => _cells[IndexOf(x, y, layer)] == Grid.BLOCKED;
 
-	/// <summary>Blocks or unblocks one tile on one layer.</summary>
+	/// <summary>Blocks or unblocks one tile on one layer. A stair stays a stair when its tile is blocked and unblocked again.</summary>
 	/// <param name="point">The tile to change.</param>
 	/// <param name="blocked">True to block the tile, false to make it walkable again.</param>
 	public void SetBlocked(PathPoint point, bool blocked = true) =>
@@ -155,8 +167,11 @@ public sealed class PathMapStack : IPathWorld
 	/// <param name="y">Vertical position.</param>
 	/// <param name="layer">Layer index.</param>
 	/// <param name="blocked">True to block the tile, false to make it walkable again.</param>
-	public void SetBlocked(int x, int y, int layer, bool blocked = true) =>
-		_cells[IndexOf(x, y, layer)] = blocked ? Grid.BLOCKED : Grid.OPEN;
+	public void SetBlocked(int x, int y, int layer, bool blocked = true)
+	{
+		int index = IndexOf(x, y, layer);
+		_cells[index] = blocked ? Grid.BLOCKED : (byte)(Grid.OPEN | _stairFlags[index]);
+	}
 
 	/// <summary>Extra cost added when entering this tile; 0 means normal ground.</summary>
 	/// <param name="point">The tile to read.</param>
@@ -173,7 +188,7 @@ public sealed class PathMapStack : IPathWorld
 	/// algorithm supports terrain costs.
 	/// </summary>
 	/// <param name="point">The tile to change.</param>
-	/// <param name="extraCost">Extra cost per entry; must not be negative.</param>
+	/// <param name="extraCost">Extra cost per entry, from 0 to <see cref="PathMap.MAX_EXTRA_COST"/>.</param>
 	public void SetExtraCost(PathPoint point, int extraCost) =>
 		SetExtraCost(point.X, point.Y, point.Layer, extraCost);
 
@@ -184,12 +199,14 @@ public sealed class PathMapStack : IPathWorld
 	/// <param name="x">Horizontal position.</param>
 	/// <param name="y">Vertical position.</param>
 	/// <param name="layer">Layer index.</param>
-	/// <param name="extraCost">Extra cost per entry; must not be negative.</param>
+	/// <param name="extraCost">Extra cost per entry, from 0 to <see cref="PathMap.MAX_EXTRA_COST"/>.</param>
 	public void SetExtraCost(int x, int y, int layer, int extraCost)
 	{
 		ArgumentOutOfRangeException.ThrowIfNegative(extraCost);
-		_extraCosts[IndexOf(x, y, layer)] = extraCost;
-		HasTerrainCosts = true;
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(extraCost, PathMap.MAX_EXTRA_COST);
+		int index = IndexOf(x, y, layer);
+		_costedTileCount += (extraCost > 0 ? 1 : 0) - (_extraCosts[index] > 0 ? 1 : 0);
+		_extraCosts[index] = extraCost;
 	}
 
 	int IPathWorld.ToIndex(PathPoint point) => IndexOf(point.X, point.Y, point.Layer);

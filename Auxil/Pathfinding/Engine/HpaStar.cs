@@ -9,18 +9,18 @@ namespace Auxil.Pathfinding.Engine;
 /// walkable neighbor in a different cluster, including vertical ramp moves between layers.
 /// Adjacent entrance pairs across a cluster border become abstract edges. Costs between two
 /// entrances of the same cluster come from a cluster-bounded Dijkstra, precomputed for all pairs
-/// when the table fits a memory budget and otherwise truncated to each entrance's nearest K.
+/// when the table fits a memory budget and otherwise computed on demand.
 ///
 /// A query runs A* on the abstract graph (seeded from the start and terminated at the goal
-/// cluster) and reports the abstract route cost. HPA* is not guaranteed optimal; the benchmark
-/// reports its cost ratio instead of asserting it.
+/// cluster, and also allowed to leave and re-enter it). Every border tile is an entrance and
+/// every in-cluster cost is exact, so the route is as cheap as the cheapest one on the map.
 /// </summary>
 internal sealed class HpaStar : IPathFinder
 {
-	private const int TRUNCATED_NEIGHBORS_PER_ENTRANCE = 12;
-	private const long INTRA_EDGE_BUDGET = 24_000_000;
+	private const long DEFAULT_INTRA_EDGE_BUDGET = 24_000_000;
 
 	private readonly int _clusterSize;
+	private readonly long _intraEdgeBudget;
 	private Grid _grid = Grid.Empty;
 	private byte[] _cells = [];
 	private int _width,
@@ -49,8 +49,12 @@ internal sealed class HpaStar : IPathFinder
 	private int[] _intraEdgeStart = [];
 	private int[] _intraEdgeTarget = [];
 	private int[] _intraEdgeCost = [];
-	private int[] _selectionCosts = [];
-	private int[] _selectionEntrances = [];
+
+	/// <summary>
+	/// Cost from each entrance of the goal cluster to the goal, copied out of the shared local
+	/// arrays because later local searches (from the start, or per expansion) overwrite them.
+	/// </summary>
+	private int[] _goalEntranceCost = [];
 
 	private int[] _localCost = [];
 	private int[] _localGeneration = [];
@@ -80,10 +84,17 @@ internal sealed class HpaStar : IPathFinder
 	private List<int> _localPathScratch = [];
 	private List<int> _abstractChainScratch = [];
 
-	public HpaStar(int clusterSize)
+	/// <param name="clusterSize">Side of a square cluster in tiles.</param>
+	/// <param name="intraEdgeBudget">Most entrance pairs the exact cost table may hold before it is cut down to each entrance's nearest few; tests lower it to reach that mode on small maps.</param>
+	public HpaStar(int clusterSize, long intraEdgeBudget = DEFAULT_INTRA_EDGE_BUDGET)
 	{
 		_clusterSize = clusterSize;
+		_intraEdgeBudget = intraEdgeBudget;
 	}
+
+	public int MaxExpansions { get; set; } = int.MaxValue;
+
+	public bool LimitReached { get; private set; }
 
 	public void Init(Grid grid)
 	{
@@ -118,8 +129,7 @@ internal sealed class HpaStar : IPathFinder
 		_intraEdgeStart = [];
 		_intraEdgeTarget = [];
 		_intraEdgeCost = [];
-		_selectionCosts = [];
-		_selectionEntrances = [];
+		_goalEntranceCost = [];
 		_localCost = [];
 		_localGeneration = [];
 		_localClosedGeneration = [];
@@ -257,6 +267,7 @@ internal sealed class HpaStar : IPathFinder
 		_abstractOpenGeneration = new int[_entranceCount];
 		_abstractClosedGeneration = new int[_entranceCount];
 		_abstractParent = new int[_entranceCount];
+		_goalEntranceCost = new int[_entranceCount];
 		_abstractSearchGeneration = 0;
 
 		_localPathScratch = [with(1024)];
@@ -269,9 +280,9 @@ internal sealed class HpaStar : IPathFinder
 	}
 
 	/// <summary>
-	/// Precomputes entrance-to-entrance costs inside every cluster. When the complete table fits
-	/// the memory budget, all pairs are stored; otherwise each entrance keeps its nearest K
-	/// entrances, which keeps HPA* usable on very large sparse maps.
+	/// Precomputes entrance-to-entrance costs inside every cluster when the complete table fits the
+	/// memory budget; otherwise nothing is stored and each expansion runs its own cluster-bounded
+	/// Dijkstra, which gives the same costs with less memory and more time per query.
 	/// </summary>
 	private void PrecomputeIntraEdges()
 	{
@@ -283,13 +294,11 @@ internal sealed class HpaStar : IPathFinder
 			pairCount += entrances * (entrances - 1);
 		}
 
-		if (pairCount <= INTRA_EDGE_BUDGET)
+		_usePrecomputedIntraEdges = pairCount <= _intraEdgeBudget;
+		if (_usePrecomputedIntraEdges)
 		{
 			PrecomputeAllIntraEdges(clusterCount);
-			return;
 		}
-
-		PrecomputeTruncatedIntraEdges(clusterCount);
 	}
 
 	/// <summary>
@@ -298,7 +307,6 @@ internal sealed class HpaStar : IPathFinder
 	/// </summary>
 	private void PrecomputeAllIntraEdges(int clusterCount)
 	{
-		_usePrecomputedIntraEdges = true;
 		_intraEdgeStart = new int[_entranceCount + 1];
 		int cursor = 0;
 		for (int entrance = 0; entrance < _entranceCount; entrance++)
@@ -355,95 +363,6 @@ internal sealed class HpaStar : IPathFinder
 		}
 	}
 
-	private void PrecomputeTruncatedIntraEdges(int clusterCount)
-	{
-		long edgeCount = (long)_entranceCount * TRUNCATED_NEIGHBORS_PER_ENTRANCE;
-		if (edgeCount > int.MaxValue - 16)
-		{
-			_usePrecomputedIntraEdges = false;
-			return;
-		}
-
-		_usePrecomputedIntraEdges = true;
-		_intraEdgeStart = new int[_entranceCount + 1];
-		for (int entrance = 0; entrance <= _entranceCount; entrance++)
-		{
-			_intraEdgeStart[entrance] = entrance * TRUNCATED_NEIGHBORS_PER_ENTRANCE;
-		}
-		_intraEdgeTarget = new int[(int)edgeCount];
-		_intraEdgeCost = new int[(int)edgeCount];
-		Array.Fill(_intraEdgeTarget, -1);
-		Array.Fill(_intraEdgeCost, int.MaxValue / 4);
-		_selectionCosts = new int[TRUNCATED_NEIGHBORS_PER_ENTRANCE + 1];
-		_selectionEntrances = new int[TRUNCATED_NEIGHBORS_PER_ENTRANCE + 1];
-
-		for (int cluster = 0; cluster < clusterCount; cluster++)
-		{
-			int first = _clusterEntranceStart[cluster];
-			int last = _clusterEntranceStart[cluster + 1];
-			if (last - first <= 1)
-			{
-				continue;
-			}
-
-			for (int i = first; i < last; i++)
-			{
-				PrecomputeTruncatedEdgesFrom(i, cluster, first, last);
-			}
-		}
-	}
-
-	private void PrecomputeTruncatedEdgesFrom(int i, int cluster, int first, int last)
-	{
-		int entrance = _clusterEntrances[i];
-		RunLocalDijkstra(_entranceCells[entrance], cluster, out int generation);
-
-		int count = 0;
-		for (int j = first; j < last; j++)
-		{
-			if (i == j)
-			{
-				continue;
-			}
-			int other = _clusterEntrances[j];
-			int cost = LocalCostAt(_entranceCells[other], generation);
-			if (cost == int.MaxValue)
-			{
-				continue;
-			}
-
-			if (count < TRUNCATED_NEIGHBORS_PER_ENTRANCE)
-			{
-				InsertSelection(count++, cost, other);
-			}
-			else if (cost < _selectionCosts[TRUNCATED_NEIGHBORS_PER_ENTRANCE - 1])
-			{
-				InsertSelection(TRUNCATED_NEIGHBORS_PER_ENTRANCE - 1, cost, other);
-			}
-		}
-
-		int write = _intraEdgeStart[entrance];
-		for (int n = 0; n < count; n++)
-		{
-			_intraEdgeTarget[write] = _selectionEntrances[n];
-			_intraEdgeCost[write] = _selectionCosts[n];
-			write++;
-		}
-	}
-
-	/// <summary>Keeps the nearest K entrances by insertion selection; K is tiny.</summary>
-	private void InsertSelection(int position, int cost, int entrance)
-	{
-		while (position > 0 && _selectionCosts[position - 1] > cost)
-		{
-			_selectionCosts[position] = _selectionCosts[position - 1];
-			_selectionEntrances[position] = _selectionEntrances[position - 1];
-			position--;
-		}
-		_selectionCosts[position] = cost;
-		_selectionEntrances[position] = entrance;
-	}
-
 	private bool HasCrossClusterNeighbor(int cell)
 	{
 		int x = cell % _width;
@@ -489,6 +408,7 @@ internal sealed class HpaStar : IPathFinder
 	{
 		cost = 0;
 		expanded = 0;
+		LimitReached = false;
 		_abstractExpansions = 0;
 		_startCell = start;
 		_directSameCluster = false;
@@ -509,6 +429,7 @@ internal sealed class HpaStar : IPathFinder
 		_abstractQueue.Clear();
 
 		RunLocalDijkstra(goal, _goalCluster, out int goalLocalGeneration);
+		CacheGoalEntranceCosts(goalLocalGeneration);
 
 		if (TrySolveInsideGoalCluster(start, goalLocalGeneration, out cost))
 		{
@@ -516,10 +437,10 @@ internal sealed class HpaStar : IPathFinder
 		}
 
 		SeedAbstractSearch(start, generation);
-		RunAbstractSearch(generation, goalLocalGeneration);
+		RunAbstractSearch(generation);
 
 		expanded = (int)Math.Min(_abstractExpansions, int.MaxValue);
-		if (_bestRouteCost == int.MaxValue)
+		if (LimitReached || _bestRouteCost == int.MaxValue)
 		{
 			return false;
 		}
@@ -542,6 +463,12 @@ internal sealed class HpaStar : IPathFinder
 		return generation;
 	}
 
+	/// <summary>
+	/// Records the route that stays inside the goal cluster as the best so far. That route is only
+	/// the cheapest when it matches the straight-line lower bound; a cheaper one may leave the
+	/// cluster and come back, so otherwise the abstract search still runs and may replace it.
+	/// Returns true when the in-cluster route is provably the cheapest.
+	/// </summary>
 	private bool TrySolveInsideGoalCluster(int start, int goalLocalGeneration, out int cost)
 	{
 		cost = 0;
@@ -558,9 +485,33 @@ internal sealed class HpaStar : IPathFinder
 
 		_directSameCluster = true;
 		_bestRouteCost = directCost;
-		_hasResult = true;
 		cost = directCost;
-		return true;
+		int lowerBound = Grid.Heuristic(
+			start % _width,
+			start % _layerSize / _width,
+			start / _layerSize,
+			_goalCell % _width,
+			_goalCell % _layerSize / _width,
+			_goalCell / _layerSize
+		);
+		_hasResult = directCost == lowerBound;
+		return _hasResult;
+	}
+
+	private void CacheGoalEntranceCosts(int goalLocalGeneration)
+	{
+		for (
+			int i = _clusterEntranceStart[_goalCluster];
+			i < _clusterEntranceStart[_goalCluster + 1];
+			i++
+		)
+		{
+			int entrance = _clusterEntrances[i];
+			_goalEntranceCost[entrance] = LocalCostAt(
+				_entranceCells[entrance],
+				goalLocalGeneration
+			);
+		}
 	}
 
 	private void SeedAbstractSearch(int start, int generation)
@@ -582,7 +533,7 @@ internal sealed class HpaStar : IPathFinder
 	}
 
 	/// <summary>The abstract queue pops in non-decreasing order, so the search stops at the first entrance that cannot beat the best route.</summary>
-	private void RunAbstractSearch(int generation, int goalLocalGeneration)
+	private void RunAbstractSearch(int generation)
 	{
 		while (_abstractQueue.Count > 0)
 		{
@@ -597,6 +548,11 @@ internal sealed class HpaStar : IPathFinder
 			}
 			_abstractClosedGeneration[entrance] = generation;
 			_abstractExpansions++;
+			if (_abstractExpansions > MaxExpansions)
+			{
+				LimitReached = true;
+				return;
+			}
 
 			int entranceCost = _abstractCost[entrance];
 			int cell = _entranceCells[entrance];
@@ -604,7 +560,7 @@ internal sealed class HpaStar : IPathFinder
 
 			if (cluster == _goalCluster)
 			{
-				UpdateBestRoute(entrance, entranceCost, LocalCostAt(cell, goalLocalGeneration));
+				UpdateBestRoute(entrance, entranceCost, _goalEntranceCost[entrance]);
 			}
 
 			for (int slot = _crossEdgeStart[entrance]; slot < _crossEdgeStart[entrance + 1]; slot++)
@@ -639,6 +595,7 @@ internal sealed class HpaStar : IPathFinder
 		if (candidate < _bestRouteCost)
 		{
 			_bestRouteCost = candidate;
+			_directSameCluster = false;
 			_bestEndEntrance = entrance;
 		}
 	}

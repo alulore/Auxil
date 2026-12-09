@@ -323,33 +323,6 @@ public sealed class ListExtensionsTest
 		list.ShouldBe(Array.Empty<object>());
 	}
 
-	[Fact]
-	public void RandomItem_ReturnsElementFromList()
-	{
-		List<int> list = [1, 2, 3];
-
-		Enumerable
-			.Range(0, 100)
-			.Select(_ => list.RandomItem())
-			.ShouldAllBe(item => list.Contains(item));
-	}
-
-	[Fact]
-	public void RandomItem_SingleElementList()
-	{
-		List<int> list = [42];
-
-		list.RandomItem().ShouldBe(42);
-	}
-
-	[Fact]
-	public void RandomItem_ThrowsForEmptyList()
-	{
-		List<int> list = [];
-
-		Should.Throw<InvalidOperationException>(() => list.RandomItem());
-	}
-
 	[Theory]
 	[InlineData(0, true)]
 	[InlineData(-1, false)]

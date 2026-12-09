@@ -1,4 +1,5 @@
-using Auxil.Extensions;
+using Auxil.Language;
+using Auxil.Randomness;
 using Auxil.Utilities.DummyUtility;
 using JetBrains.Annotations;
 
@@ -30,7 +31,7 @@ public sealed class DummyTest
 	{
 		string sentence = Dummy.Sentence(DummyDataType.LoremIpsum, 5, 5);
 
-		sentence.Words.Count.ShouldBe(5);
+		Languages.English.CountWords(sentence).ShouldBe(5);
 	}
 
 	[Fact]
@@ -55,7 +56,7 @@ public sealed class DummyTest
 	{
 		string paragraph = Dummy.Paragraph(DummyDataType.LoremIpsum, 2, 2);
 
-		paragraph.CountSentences().ShouldBe(2);
+		Languages.English.CountSentences(paragraph).ShouldBe(2);
 	}
 
 	[Fact]
@@ -79,4 +80,18 @@ public sealed class DummyTest
 		Should.Throw<ArgumentOutOfRangeException>(() =>
 			Dummy.Sentence(DummyDataType.LoremIpsum, 9, 5)
 		);
+
+	[Fact]
+	public void Paragraphs_WithTheSameSeed_AreIdentical() =>
+		Dummy
+			.Paragraphs(DummyDataType.LoremIpsum, dice: new Seed(5).Dice())
+			.ShouldBe(Dummy.Paragraphs(DummyDataType.LoremIpsum, dice: new Seed(5).Dice()));
+
+	[Fact]
+	public void Paragraphs_WithDifferentSeeds_Differ() =>
+		Dummy
+			.Paragraphs(DummyDataType.EnglishGibberish, dice: new Seed(5).Dice())
+			.ShouldNotBe(
+				Dummy.Paragraphs(DummyDataType.EnglishGibberish, dice: new Seed(6).Dice())
+			);
 }

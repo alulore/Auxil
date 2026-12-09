@@ -38,6 +38,22 @@ public sealed class PathSmootherTests
 	}
 
 	[Fact]
+	public void LineOfSight_ThroughAOneBlockedCorner_IsClear()
+	{
+		PathMap map = PathMap.FromRows([".#", ".."]);
+
+		PathSmoother.HasLineOfSight(map, new PathPoint(0, 0), new PathPoint(1, 1)).ShouldBeTrue();
+	}
+
+	[Fact]
+	public void LineOfSight_WhereTheExactLineClipsABlockedTile_IsBlocked()
+	{
+		PathMap map = PathMap.FromRows(["...", ".#."]);
+
+		PathSmoother.HasLineOfSight(map, new PathPoint(0, 0), new PathPoint(2, 1)).ShouldBeFalse();
+	}
+
+	[Fact]
 	public void Smooth_LeavesShortRoutesAlone()
 	{
 		PathMap map = new(5, 5);

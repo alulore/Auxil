@@ -45,6 +45,10 @@ internal abstract class GridSearchBase : IPathFinder
 	protected int GoalY;
 	protected int GoalZ;
 
+	public int MaxExpansions { get; set; } = int.MaxValue;
+
+	public bool LimitReached { get; protected set; }
+
 	public abstract void Init(Grid grid);
 	public abstract bool FindPath(int start, int goal, out int cost, out int expanded);
 	public abstract void Release();
@@ -71,6 +75,7 @@ internal abstract class GridSearchBase : IPathFinder
 	/// </summary>
 	protected int StartSearch(int start, int goal)
 	{
+		LimitReached = false;
 		GoalId = goal;
 		GoalX = Grid.XOf(goal);
 		GoalY = Grid.YOf(goal);

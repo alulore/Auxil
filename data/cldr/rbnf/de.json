@@ -1,0 +1,12 @@
+{
+  "rbnf": {
+    "identity": {
+      "language": "de"
+    },
+    "rbnf": {
+      "SpelloutRules": {
+        "_rbnfRulesFile": "de-SpelloutRules.txt"
+      }
+    }
+  }
+}

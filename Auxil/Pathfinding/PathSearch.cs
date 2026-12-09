@@ -17,7 +17,9 @@ namespace Auxil.Pathfinding;
 ///
 /// Only the default algorithm advances in steps; the other algorithms run to completion on the
 /// first <see cref="Step"/> call. One <see cref="Pathfinder"/> handles one search at a time, so do
-/// not interleave a stepped search with other queries on the same instance.
+/// not interleave a stepped search with other queries on the same instance: a search that another
+/// <see cref="Pathfinder.TryFindPath"/> or <see cref="Pathfinder.BeginSearch"/> on that instance
+/// abandoned throws <see cref="InvalidOperationException"/> from <see cref="Step"/> and <see cref="GetResult"/>.
 /// </summary>
 public sealed class PathSearch
 {
@@ -29,6 +31,7 @@ public sealed class PathSearch
 	private readonly int _startId;
 	private readonly int _goalId;
 	private int _cost;
+	private int _engineVersion;
 	private PathStatus _status;
 
 	internal PathSearch(Pathfinder finder, PathPoint start, PathPoint goal)
@@ -65,7 +68,12 @@ public sealed class PathSearch
 		}
 
 		_steppable = finder.SteppableEngine;
-		_steppable?.BeginSearch(_startId, _goalId);
+		if (_steppable is not null)
+		{
+			_finder.Engine.MaxExpansions = finder.Options.MaxExpansions ?? int.MaxValue;
+			_steppable.BeginSearch(_startId, _goalId);
+			_engineVersion = finder.ClaimEngine();
+		}
 	}
 
 	/// <summary>True once the search has stopped, successfully or not.</summary>
@@ -95,6 +103,7 @@ public sealed class PathSearch
 
 		if (_steppable is not null)
 		{
+			ThrowIfAbandoned();
 			SearchStepStatus stepStatus = _steppable.Step(maxNodes);
 			NodesExpanded = _steppable.NodesExpanded;
 			if (stepStatus == SearchStepStatus.Found)
@@ -105,13 +114,19 @@ public sealed class PathSearch
 			{
 				Complete(PathStatus.NoPath, 0);
 			}
+			else if (stepStatus == SearchStepStatus.LimitReached)
+			{
+				Complete(PathStatus.LimitReached, 0);
+			}
 
 			return IsComplete ? _status : null;
 		}
 
+		_finder.Engine.MaxExpansions = _finder.Options.MaxExpansions ?? int.MaxValue;
 		bool found = _finder.Engine.FindPath(_startId, _goalId, out int cost, out int expanded);
+		_engineVersion = _finder.ClaimEngine();
 		NodesExpanded = expanded;
-		Complete(found ? PathStatus.Found : PathStatus.NoPath, found ? cost : 0);
+		Complete(Pathfinder.StatusOf(found, _finder.Engine), found ? cost : 0);
 		return _status;
 	}
 
@@ -140,7 +155,19 @@ public sealed class PathSearch
 			return PathResult.Success(_goal, [_start], 0, 0);
 		}
 
+		ThrowIfAbandoned();
 		return _finder.BuildResult(_goal, _goalId, _cost, NodesExpanded, PathStatus.Found);
+	}
+
+	/// <summary>The engine keeps one search at a time, so a search another query has overwritten cannot go on.</summary>
+	private void ThrowIfAbandoned()
+	{
+		if (_finder.EngineVersion != _engineVersion)
+		{
+			throw new InvalidOperationException(
+				"Another query on the same Pathfinder abandoned this search; start a new one with BeginSearch."
+			);
+		}
 	}
 
 	private void Complete(PathStatus status, int cost)
