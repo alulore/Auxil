@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-// Generates Auxil/Language/Generated/*.g.cs (and the plural sample vectors for the tests) from data/cldr.
+// Generates Auxil/Language/Generated/*.g.cs (and the plural sample vectors for the tests) from data/cldr and the English word lists in data/language/en.
 // Usage: dotnet run tools/language/generate.cs            writes the files
 //        dotnet run tools/language/generate.cs -- --check  exits 1 and lists files that are stale
 string root = Paths.Root();
@@ -81,6 +81,9 @@ static class Generator
 		outputs["Auxil/Language/Generated/PluralRules.g.cs"] = plurals.Rules();
 		outputs["Auxil.Tests/Language/Generated/PluralSampleData.g.cs"] = plurals.Samples();
 		outputs["Auxil/Language/Generated/ListPatternData.g.cs"] = ListGenerator.Build(cldr);
+		outputs["Auxil/Language/Generated/EnglishWords.g.cs"] = EnglishWordsGenerator.Build(
+			Path.Combine(root, "data", "language", "en")
+		);
 
 		foreach (LanguageInfo language in Languages)
 		{
@@ -968,5 +971,173 @@ sealed class RbnfGenerator
 			_ =>
 				$"RbnfPart.Plural({(part.Flag ? "true" : "false")}, [{string.Join(", ", part.Forms!.Select(f => f is null ? "null" : Generator.Literal(f)))}])",
 		};
+	}
+}
+
+static class EnglishWordsGenerator
+{
+	private static readonly (string File, string Name, string Summary)[] Lists =
+	[
+		("unchanged-plurals", "UnchangedPlurals", "Nouns whose plural is the same word."),
+		("ves-plurals", "VesPlurals", "Nouns ending in f or fe that take ves."),
+		("plain-s-plurals", "PlainSPlurals", "Nouns ending in ch that take s, not es."),
+		("oes-plurals", "OesPlurals", "Nouns ending in o that take es."),
+		("not-compounds", "NotCompounds", "Words that end like a compound but are not one."),
+		(
+			"article-a-words",
+			"ArticleAWords",
+			"Whole words with a consonant sound that start with a vowel letter."
+		),
+		("article-acronym-words", "ArticleAcronymWords", "Acronyms said as a word, lower case."),
+		("title-minor-words", "TitleMinorWords", "Words that stay lower case inside a title."),
+		("verb-modals", "VerbModals", "Verbs that do not change with the subject."),
+	];
+
+	private static readonly (
+		string File,
+		string Name,
+		string Summary,
+		bool LongestFirst
+	)[] Arrays =
+	[
+		(
+			"compound-suffixes",
+			"CompoundSuffixes",
+			"Plural words that also end a solid compound, longest first.",
+			true
+		),
+		(
+			"head-first-compounds",
+			"HeadFirstCompounds",
+			"Compounds whose first word takes the plural.",
+			false
+		),
+		(
+			"article-an-prefixes",
+			"ArticleAnPrefixes",
+			"Word starts that take an although they begin with a consonant letter.",
+			false
+		),
+		(
+			"article-a-prefixes",
+			"ArticleAPrefixes",
+			"Word starts that take a although they begin with a vowel letter.",
+			false
+		),
+	];
+
+	private static readonly (string File, string Name, string Summary)[] Maps =
+	[
+		(
+			"irregular-plurals",
+			"IrregularPlurals",
+			"Singular to plural for nouns with an irregular plural."
+		),
+		(
+			"verb-third-person",
+			"VerbThirdPerson",
+			"Base form to the form after he, she or it for irregular verbs."
+		),
+	];
+
+	public static string Build(string directory)
+	{
+		StringBuilder sb = new(Generator.HEADER);
+		sb.Append("\nusing System.Collections.Frozen;\n\nnamespace Auxil.Language.Generated;\n\n");
+		sb.Append("/// <summary>English word lists from data/language/en.</summary>\n");
+		sb.Append("internal static class EnglishWords\n{");
+
+		foreach ((string file, string name, string summary) in Maps)
+		{
+			sb.Append($"\n\t/// <summary>{summary}</summary>\n");
+			sb.Append(
+				$"\tinternal static readonly FrozenDictionary<string, string> {name} = new Dictionary<string, string>\n\t{{\n"
+			);
+
+			foreach ((string key, string value) in ReadMap(directory, file))
+			{
+				sb.Append($"\t\t[{Generator.Literal(key)}] = {Generator.Literal(value)},\n");
+			}
+
+			sb.Append("\t}.ToFrozenDictionary(StringComparer.Ordinal);\n");
+		}
+
+		foreach ((string file, string name, string summary) in Lists)
+		{
+			sb.Append($"\n\t/// <summary>{summary}</summary>\n");
+			sb.Append(
+				$"\tinternal static readonly FrozenSet<string> {name} = new string[]\n\t{{\n"
+			);
+
+			foreach (string item in ReadList(directory, file))
+			{
+				sb.Append($"\t\t{Generator.Literal(item)},\n");
+			}
+
+			sb.Append("\t}.ToFrozenSet(StringComparer.Ordinal);\n");
+		}
+
+		foreach ((string file, string name, string summary, bool longestFirst) in Arrays)
+		{
+			IEnumerable<string> items = ReadList(directory, file);
+
+			if (longestFirst)
+			{
+				items = items
+					.OrderByDescending(i => i.Length)
+					.ThenBy(i => i, StringComparer.Ordinal);
+			}
+
+			sb.Append($"\n\t/// <summary>{summary}</summary>\n");
+			sb.Append($"\tinternal static readonly string[] {name} =\n\t[\n");
+
+			foreach (string item in items)
+			{
+				sb.Append($"\t\t{Generator.Literal(item)},\n");
+			}
+
+			sb.Append("\t];\n");
+		}
+
+		return sb.Append("}\n").ToString();
+	}
+
+	private static List<string> ReadList(string directory, string file)
+	{
+		string path = Path.Combine(directory, file + ".json");
+		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+		List<string> items = document
+			.RootElement.EnumerateArray()
+			.Select(e => e.GetString()!)
+			.ToList();
+		Require(items, path);
+		return items;
+	}
+
+	private static Dictionary<string, string> ReadMap(string directory, string file)
+	{
+		string path = Path.Combine(directory, file + ".json");
+		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+		Dictionary<string, string> map = document
+			.RootElement.EnumerateObject()
+			.ToDictionary(p => p.Name, p => p.Value.GetString()!);
+		Require(map.Keys.ToList(), path);
+		return map;
+	}
+
+	private static void Require(List<string> keys, string path)
+	{
+		for (int i = 0; i < keys.Count; i++)
+		{
+			bool lower = keys[i] == keys[i].ToLowerInvariant();
+			bool sorted = i == 0 || string.CompareOrdinal(keys[i - 1], keys[i]) < 0;
+
+			if (!lower || !sorted)
+			{
+				throw new InvalidOperationException(
+					$"{path}: '{keys[i]}' must be lower case, and the entries sorted ordinally without duplicates."
+				);
+			}
+		}
 	}
 }
