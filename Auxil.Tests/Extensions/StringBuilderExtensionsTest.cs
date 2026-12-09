@@ -152,4 +152,31 @@ public sealed class StringBuilderExtensionsTest
 			.ToString()
 			.ShouldBe(text.RemoveRight(count, treatEndCharacterAsOne));
 	}
+
+	private static StringBuilder RemoveLastRepeatedly(StringBuilder sb, int times)
+	{
+		for (int i = 0; i < times; i++)
+		{
+			sb.RemoveLast();
+		}
+
+		return sb;
+	}
+
+	[Fact]
+	public void RemoveLast_OnAMillionCharacters_RemovesOneAtATime()
+	{
+		StringBuilder sb = new(new string('a', 1_000_000));
+
+		RemoveLastRepeatedly(sb, 1_000).Length.ShouldBe(999_000);
+	}
+
+	[Fact]
+	public void RemoveLast_RemovesAWholeClusterThatStartsBeforeTheWindow()
+	{
+		string cluster = "\U0001F468" + string.Concat(Enumerable.Repeat("‍\U0001F469", 10));
+		StringBuilder sb = new("xxxxx" + cluster);
+
+		sb.RemoveLast().ToString().ShouldBe("xxxxx");
+	}
 }

@@ -34,9 +34,25 @@ public static class StringBuilderExtensions
 				return sb;
 			}
 
-			sb.Length -= TextCuts.RightCutLength(sb.ToString(), count, treatEndCharacterAsOne);
+			long window = 4L * count + 8;
 
-			return sb;
+			while (true)
+			{
+				int cut = TailCutLength(sb, count, window, treatEndCharacterAsOne);
+				bool isWholeBuilder = window >= sb.Length;
+
+				if (
+					isWholeBuilder
+					|| cut == TailCutLength(sb, count, window * 2, treatEndCharacterAsOne)
+				)
+				{
+					sb.Length -= cut;
+
+					return sb;
+				}
+
+				window *= 2;
+			}
 		}
 
 		/// <summary>Appends the given number of tab characters.</summary>
@@ -69,5 +85,26 @@ public static class StringBuilderExtensions
 	{
 		/// <summary>Whether the builder contains no characters.</summary>
 		public bool IsEmpty => sb.Length == 0;
+	}
+
+	/// <summary>Returns how many UTF-16 units the last graphemes take, measured on a tail window of the builder.</summary>
+	/// <param name="sb">The builder.</param>
+	/// <param name="count">The number of graphemes to cut.</param>
+	/// <param name="window">The number of trailing units to look at.</param>
+	/// <param name="treatNewLineAsSingle">Whether a CRLF pair counts as one character.</param>
+	private static int TailCutLength(
+		StringBuilder sb,
+		int count,
+		long window,
+		bool treatNewLineAsSingle
+	)
+	{
+		int tailLength = (int)Math.Min(sb.Length, window);
+
+		return TextCuts.RightCutLength(
+			sb.ToString(sb.Length - tailLength, tailLength),
+			count,
+			treatNewLineAsSingle
+		);
 	}
 }
