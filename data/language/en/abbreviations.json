@@ -1,0 +1,5 @@
+{
+  "language": "en",
+  "note": "Abbreviations added to the CLDR English sentence break suppressions, which lack them. A break right after one of these is not a sentence end.",
+  "words": ["Dr.", "Drs.", "cf.", "e.g.", "i.e."]
+}

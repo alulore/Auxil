@@ -1,4 +1,4 @@
-using Auxil.Extensions;
+using Auxil.Language;
 using Auxil.Randomness;
 using Auxil.Utilities.DummyUtility;
 using JetBrains.Annotations;
@@ -31,7 +31,7 @@ public sealed class DummyTest
 	{
 		string sentence = Dummy.Sentence(DummyDataType.LoremIpsum, 5, 5);
 
-		sentence.Words.Count.ShouldBe(5);
+		Languages.English.CountWords(sentence).ShouldBe(5);
 	}
 
 	[Fact]
@@ -56,7 +56,7 @@ public sealed class DummyTest
 	{
 		string paragraph = Dummy.Paragraph(DummyDataType.LoremIpsum, 2, 2);
 
-		paragraph.CountSentences().ShouldBe(2);
+		Languages.English.CountSentences(paragraph).ShouldBe(2);
 	}
 
 	[Fact]

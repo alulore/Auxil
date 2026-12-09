@@ -7,7 +7,7 @@ Files kept for the languages Auxil supports (en, fr, de, ru, el, ja, ko, zh):
 - `supplemental/plurals.json`, `supplemental/ordinals.json`: plural and ordinal categories
 - `main/<lang>/listPatterns.json`: "A, B and C" style list formats
 - `main/<lang>/numbers.json`: number symbols and formats
-- `segments/<lang>/suppressions.json`: abbreviations that do not end a sentence ("Mr.", "z.B."); none published for ko
+- `segments/<lang>/suppressions.json`: abbreviations that do not end a sentence ("Mr.", "z.B."); none published for ko, and CLDR English lacks "Dr." and "e.g.", which `data/language/en/abbreviations.json` adds
 - `rbnf/<lang>*.json|txt`: rule-based number spelling ("twenty-one", "twenty-first")
 
 Generator note: `tools/language/generate.cs` removes soft hyphens (U+00AD) from the rule-based number text (German and Greek use them as hyphenation hints), so spellouts are plain text such as "einundzwanzig".

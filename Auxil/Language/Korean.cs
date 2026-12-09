@@ -13,4 +13,6 @@ public sealed class Korean : LanguageBase
 			Generated.ListPatternData.Ko,
 			static () => Generated.RbnfKo.Data
 		) { }
+
+	internal override bool HasCase => false;
 }

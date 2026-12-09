@@ -13,9 +13,10 @@ adopting a framework or a particular application structure.
 
 ```csharp
 using Auxil.Extensions;
+using Auxil.Language;
 
 string title = "hello world".ToPascalCase();
-int wordCount = "hello world".CountWords();
+int wordCount = Languages.English.CountWords("hello world");
 ```
 
 ### Randomness

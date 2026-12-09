@@ -13,4 +13,8 @@ public sealed class Chinese : LanguageBase
 			Generated.ListPatternData.Zh,
 			static () => Generated.RbnfZh.Data
 		) { }
+
+	internal override bool HasCase => false;
+
+	internal override bool WordsAreCharacters => true;
 }

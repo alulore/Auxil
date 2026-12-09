@@ -13,4 +13,8 @@ public sealed class Japanese : LanguageBase
 			Generated.ListPatternData.Ja,
 			static () => Generated.RbnfJa.Data
 		) { }
+
+	internal override bool HasCase => false;
+
+	internal override bool WordsAreCharacters => true;
 }

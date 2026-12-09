@@ -1,5 +1,6 @@
 using System.Globalization;
 using Auxil.Language.Rbnf;
+using Auxil.Language.Segments;
 
 namespace Auxil.Language;
 
@@ -29,6 +30,7 @@ public abstract class LanguageBase : ILanguage
 		_cardinal = cardinal;
 		_ordinal = ordinal;
 		_lists = lists;
+		Abbreviations = new Abbreviations(Generated.SentenceSuppressions.For(code));
 		_numbers = new Lazy<RbnfSetup>(() => RbnfSetup.Create(data(), cardinal, ordinal));
 	}
 
@@ -43,6 +45,15 @@ public abstract class LanguageBase : ILanguage
 
 	/// <inheritdoc />
 	public IReadOnlyList<string> NumberRuleSets => _numbers.Value.Engine.PublicNames;
+
+	/// <summary>The CLDR abbreviations after which a sentence does not end.</summary>
+	internal Abbreviations Abbreviations { get; }
+
+	/// <summary>Whether the language has upper and lower case.</summary>
+	internal virtual bool HasCase => true;
+
+	/// <summary>Whether a word is one character, so text may be cut after any grapheme.</summary>
+	internal virtual bool WordsAreCharacters => false;
 
 	/// <inheritdoc />
 	public PluralCategory PluralOf(decimal count)
@@ -113,6 +124,93 @@ public abstract class LanguageBase : ILanguage
 		string title = Culture.TextInfo.ToTitleCase(head);
 		return title == head ? text : string.Concat(title, text.AsSpan(length));
 	}
+
+	/// <inheritdoc />
+	public IReadOnlyList<string> Words(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		return WordLists.Of(text);
+	}
+
+	/// <inheritdoc />
+	public WordRangeEnumerator WordRanges(ReadOnlySpan<char> text) => new(text);
+
+	/// <inheritdoc />
+	public IReadOnlyList<string> Sentences(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		return SentenceLists.Of(text, Abbreviations);
+	}
+
+	/// <inheritdoc />
+	public SentenceRangeEnumerator SentenceRanges(ReadOnlySpan<char> text) =>
+		new(text, Abbreviations, true);
+
+	/// <inheritdoc />
+	public int CountWords(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		return WordLists.Count(text);
+	}
+
+	/// <inheritdoc />
+	public int CountSentences(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		return SentenceLists.Count(text, Abbreviations);
+	}
+
+	/// <inheritdoc />
+	public int CountUniqueWords(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		return WordStatistics.Unique(this, text);
+	}
+
+	/// <inheritdoc />
+	public IReadOnlyDictionary<string, int> WordFrequency(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		return WordStatistics.Frequency(this, text);
+	}
+
+	/// <inheritdoc />
+	public string CapitalizeSentences(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		return SentenceCase.Apply(this, text);
+	}
+
+	/// <inheritdoc />
+	public string Shorten(string text, int maxLength, string ellipsis = "…")
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		ArgumentNullException.ThrowIfNull(ellipsis);
+		return Shortener.Shorten(this, text, maxLength, ellipsis);
+	}
+
+	/// <inheritdoc />
+	public IReadOnlyList<string> ContentWords(string text)
+	{
+		ArgumentNullException.ThrowIfNull(text);
+		return ContentWordList.Of(this, text);
+	}
+
+	/// <inheritdoc />
+	public double Similarity(string first, string second)
+	{
+		ArgumentNullException.ThrowIfNull(first);
+		ArgumentNullException.ThrowIfNull(second);
+		return LineSimilarity.Of(this, first, second);
+	}
+
+	/// <summary>Whether a lower-case word is a stop word that carries no meaning on its own.</summary>
+	/// <param name="word">The lower-case word.</param>
+	internal virtual bool IsStopWord(string word) => false;
+
+	/// <summary>The stem of a lower-case word. Languages without a stemmer return the word.</summary>
+	/// <param name="word">The lower-case word.</param>
+	internal virtual string Stem(string word) => word;
 
 	/// <summary>The number in digits with the group separator of the language.</summary>
 	private protected string GroupedDigits(long number) => _numbers.Value.Engine.Digits(number);

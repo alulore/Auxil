@@ -81,6 +81,7 @@ static class Generator
 		outputs["Auxil/Language/Generated/PluralRules.g.cs"] = plurals.Rules();
 		outputs["Auxil.Tests/Language/Generated/PluralSampleData.g.cs"] = plurals.Samples();
 		outputs["Auxil/Language/Generated/ListPatternData.g.cs"] = ListGenerator.Build(cldr);
+		SegmentGenerator.Add(root, outputs, log);
 
 		foreach (LanguageInfo language in Languages)
 		{
@@ -968,5 +969,383 @@ sealed class RbnfGenerator
 			_ =>
 				$"RbnfPart.Plural({(part.Flag ? "true" : "false")}, [{string.Join(", ", part.Forms!.Select(f => f is null ? "null" : Generator.Literal(f)))}])",
 		};
+	}
+}
+
+// ---- Text segmentation data (UAX #29 property tables, break test vectors, sentence suppressions, stop words) ----
+
+static class SegmentGenerator
+{
+	public static void Add(string root, Dictionary<string, string> outputs, TextWriter log)
+	{
+		string unicode = Path.Combine(root, "data", "unicode");
+		string cldr = Path.Combine(root, "data", "cldr");
+		List<PropertyRange> pictographic = PropertyFile.Read(
+			Path.Combine(unicode, "emoji-data.txt"),
+			"Extended_Pictographic"
+		);
+		BreakProperty word = new(
+			"WordBreak",
+			PropertyFile.Read(Path.Combine(unicode, "WordBreakProperty.txt"), null),
+			pictographic
+		);
+		BreakProperty sentence = new(
+			"SentenceBreak",
+			PropertyFile.Read(Path.Combine(unicode, "SentenceBreakProperty.txt"), null),
+			[]
+		);
+
+		foreach (BreakProperty property in new[] { word, sentence })
+		{
+			outputs[$"Auxil/Language/Generated/{property.Name}Class.g.cs"] = property.EnumSource();
+			outputs[$"Auxil/Language/Generated/{property.Name}Table.g.cs"] = property.TableSource(
+				log
+			);
+		}
+
+		outputs["Auxil.Tests/Language/Generated/WordBreakVectors.g.cs"] = BreakVectors.Source(
+			"WordBreakVectors",
+			Path.Combine(unicode, "WordBreakTest.txt")
+		);
+		outputs["Auxil.Tests/Language/Generated/SentenceBreakVectors.g.cs"] = BreakVectors.Source(
+			"SentenceBreakVectors",
+			Path.Combine(unicode, "SentenceBreakTest.txt")
+		);
+		outputs["Auxil/Language/Generated/SentenceSuppressions.g.cs"] = Suppressions(root);
+		outputs["Auxil/Language/Generated/EnglishStopWords.g.cs"] = StopWords(
+			Path.Combine(root, "data", "language", "en", "stopwords.json")
+		);
+	}
+
+	private static string Suppressions(string root)
+	{
+		string cldr = Path.Combine(root, "data", "cldr");
+		StringBuilder sb = new(Generator.HEADER);
+		sb.Append("\nnamespace Auxil.Language.Generated;\n\n");
+		sb.Append(
+			"/// <summary>CLDR sentence break suppressions: abbreviations after which a sentence does not end, per language.</summary>\n"
+		);
+		sb.Append("internal static class SentenceSuppressions\n{\n");
+
+		foreach (LanguageInfo language in Generator.Languages)
+		{
+			string[] words = SuppressionsOf(
+				Path.Combine(cldr, "segments", language.Code),
+				Path.Combine(root, "data", "language", language.Code, "abbreviations.json")
+			);
+			sb.Append(
+				$"\tinternal static readonly string[] {language.ClassName} = [{string.Join(", ", words.Select(Generator.Literal))}];\n\n"
+			);
+		}
+
+		sb.Append(
+			"\t/// <summary>The suppressions of a language code, or none for an unknown code.</summary>\n"
+		);
+		sb.Append("\tinternal static string[] For(string code) =>\n\t\tcode switch\n\t\t{\n");
+
+		foreach (LanguageInfo language in Generator.Languages)
+		{
+			sb.Append($"\t\t\t\"{language.Code}\" => {language.ClassName},\n");
+		}
+
+		return sb.Append("\t\t\t_ => [],\n\t\t};\n}\n").ToString();
+	}
+
+	private static string[] SuppressionsOf(string directory, string supplement)
+	{
+		string[] added = File.Exists(supplement)
+			? JsonDocument
+				.Parse(File.ReadAllText(supplement))
+				.RootElement.GetProperty("words")
+				.EnumerateArray()
+				.Select(e => e.GetString()!)
+				.ToArray()
+			: [];
+		string path = Path.Combine(directory, "suppressions.json");
+
+		if (!File.Exists(path))
+		{
+			return added.Distinct().Order(StringComparer.Ordinal).ToArray();
+		}
+
+		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+		JsonElement segmentations = document
+			.RootElement.GetProperty("segments")
+			.GetProperty("segmentations");
+
+		if (
+			!segmentations.TryGetProperty("SentenceBreak", out JsonElement sentenceBreak)
+			|| !sentenceBreak.TryGetProperty("standard", out JsonElement standard)
+		)
+		{
+			return added.Distinct().Order(StringComparer.Ordinal).ToArray();
+		}
+
+		return standard
+			.EnumerateArray()
+			.Select(e => e.GetProperty("suppression").GetString()!)
+			.Concat(added)
+			.Distinct()
+			.Order(StringComparer.Ordinal)
+			.ToArray();
+	}
+
+	private static string StopWords(string path)
+	{
+		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+		string[] words = document
+			.RootElement.GetProperty("words")
+			.EnumerateArray()
+			.Select(e => e.GetString()!)
+			.ToArray();
+
+		if (!words.SequenceEqual(words.Distinct().Order(StringComparer.Ordinal)))
+		{
+			throw new InvalidOperationException(
+				$"{path}: words must be sorted (ordinal) and unique."
+			);
+		}
+
+		StringBuilder sb = new(Generator.HEADER);
+		sb.Append("\nnamespace Auxil.Language.Generated;\n\n");
+		sb.Append(
+			"/// <summary>The English stop words from data/language/en/stopwords.json, lower case and sorted.</summary>\n"
+		);
+		sb.Append("internal static class EnglishStopWords\n{\n");
+		sb.Append(
+			$"\tinternal static readonly string[] Words = [{string.Join(", ", words.Select(Generator.Literal))}];\n}}\n"
+		);
+		return sb.ToString();
+	}
+}
+
+sealed record PropertyRange(int Start, int End, string Name);
+
+static class PropertyFile
+{
+	public static List<PropertyRange> Read(string path, string? only)
+	{
+		List<PropertyRange> ranges = [];
+
+		foreach (string raw in File.ReadLines(path))
+		{
+			int hash = raw.IndexOf('#', StringComparison.Ordinal);
+			string line = (hash >= 0 ? raw[..hash] : raw).Trim();
+
+			if (line.Length == 0)
+			{
+				continue;
+			}
+
+			string[] parts = line.Split(';');
+			string name = parts[1].Trim();
+
+			if (only is not null && name != only)
+			{
+				continue;
+			}
+
+			string[] bounds = parts[0].Trim().Split("..");
+			int start = int.Parse(bounds[0], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+			int end =
+				bounds.Length > 1
+					? int.Parse(bounds[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture)
+					: start;
+			ranges.Add(new PropertyRange(start, end, name));
+		}
+
+		return ranges;
+	}
+}
+
+/// <summary>One UAX #29 break property as a two-stage lookup table.</summary>
+sealed class BreakProperty
+{
+	private const int CODE_POINTS = 0x110000;
+	private const byte FLAG = 0x80;
+
+	private readonly string[] _classes;
+	private readonly byte[] _values = new byte[CODE_POINTS];
+
+	public BreakProperty(string name, List<PropertyRange> ranges, List<PropertyRange> flagged)
+	{
+		Name = name;
+		_classes = ranges.Select(r => r.Name).Distinct().Order(StringComparer.Ordinal).ToArray();
+
+		foreach (PropertyRange range in ranges)
+		{
+			byte value = (byte)(Array.IndexOf(_classes, range.Name) + 1);
+
+			for (int cp = range.Start; cp <= range.End; cp++)
+			{
+				_values[cp] = value;
+			}
+		}
+
+		foreach (PropertyRange range in flagged)
+		{
+			for (int cp = range.Start; cp <= range.End; cp++)
+			{
+				_values[cp] |= FLAG;
+			}
+		}
+	}
+
+	public string Name { get; }
+
+	public string EnumSource()
+	{
+		StringBuilder sb = new(Generator.HEADER);
+		sb.Append("\nnamespace Auxil.Language.Generated;\n\n");
+		sb.Append($"/// <summary>The {Name} property values of UAX #29.</summary>\n");
+		sb.Append($"internal enum {Name}Class : byte\n{{\n\tOther = 0,\n");
+
+		for (int i = 0; i < _classes.Length; i++)
+		{
+			sb.Append($"\t{_classes[i].Replace("_", "", StringComparison.Ordinal)} = {i + 1},\n");
+		}
+
+		return sb.Append("}\n").ToString();
+	}
+
+	public string TableSource(TextWriter log)
+	{
+		(int shift, List<ushort> index, List<byte> blocks) best = (0, [], []);
+		int bestSize = int.MaxValue;
+
+		for (int shift = 5; shift <= 9; shift++)
+		{
+			(List<ushort> index, List<byte> blocks) = Split(shift);
+			int size = index.Count + blocks.Count;
+
+			if (index.Max() <= byte.MaxValue && size < bestSize)
+			{
+				bestSize = size;
+				best = (shift, index, blocks);
+			}
+		}
+
+		log.WriteLine(
+			$"{Name}: block size {1 << best.shift}, {best.index.Count} index entries, {best.blocks.Count >> best.shift} blocks, {bestSize} bytes"
+		);
+		StringBuilder sb = new(Generator.HEADER);
+		sb.Append("\nnamespace Auxil.Language.Generated;\n\n");
+		sb.Append(
+			$"/// <summary>The {Name} property of every code point as a two-stage table: a block index, then the blocks.</summary>\n"
+		);
+		sb.Append($"internal static class {Name}Table\n{{\n");
+		sb.Append($"\tprivate const int SHIFT = {best.shift};\n\n");
+		sb.Append(
+			"\t/// <summary>Set on the value of Extended_Pictographic code points (word breaks only).</summary>\n"
+		);
+		sb.Append($"\tinternal const byte FLAG = 0x{FLAG:x2};\n\n");
+		sb.Append(
+			"\t/// <summary>The class of a code point in the low seven bits, and the flag in the top bit.</summary>\n"
+		);
+		sb.Append("\t/// <param name=\"codePoint\">A code point from 0 to 0x10FFFF.</param>\n");
+		sb.Append("\tinternal static byte Of(int codePoint) =>\n");
+		sb.Append(
+			"\t\tBlocks[(Index[codePoint >> SHIFT] << SHIFT) | (codePoint & ((1 << SHIFT) - 1))];\n\n"
+		);
+		EmitArray(sb, "byte", "Index", best.index.Select(v => (int)v));
+		sb.Append('\n');
+		EmitArray(sb, "byte", "Blocks", best.blocks.Select(v => (int)v));
+		return sb.Append("}\n").ToString();
+	}
+
+	private static void EmitArray(
+		StringBuilder sb,
+		string type,
+		string name,
+		IEnumerable<int> values
+	)
+	{
+		sb.Append($"\tprivate static ReadOnlySpan<{type}> {name} =>\n\t[");
+		int column = 0;
+
+		foreach (int value in values)
+		{
+			sb.Append(column++ % 32 == 0 ? "\n\t\t" : " ")
+				.Append(value.ToString(CultureInfo.InvariantCulture))
+				.Append(',');
+		}
+
+		sb.Append("\n\t];\n");
+	}
+
+	private (List<ushort> Index, List<byte> Blocks) Split(int shift)
+	{
+		int size = 1 << shift;
+		List<ushort> index = [];
+		List<byte> blocks = [];
+		Dictionary<string, int> seen = [];
+
+		for (int start = 0; start < CODE_POINTS; start += size)
+		{
+			string key = Convert.ToBase64String(_values, start, size);
+
+			if (!seen.TryGetValue(key, out int id))
+			{
+				id = blocks.Count / size;
+				seen[key] = id;
+				blocks.AddRange(_values.AsSpan(start, size).ToArray());
+			}
+
+			index.Add((ushort)id);
+		}
+
+		return (index, blocks);
+	}
+}
+
+static class BreakVectors
+{
+	public static string Source(string className, string path)
+	{
+		StringBuilder sb = new(Generator.HEADER);
+		sb.Append("\nnamespace Auxil.Tests.Language.Generated;\n\n");
+		sb.Append(
+			"/// <summary>The official Unicode break test lines: the text and the UTF-16 offsets of its boundaries.</summary>\n"
+		);
+		sb.Append(
+			$"internal static class {className}\n{{\n\tinternal static readonly SegmentVector[] All =\n\t[\n"
+		);
+		string[] lines = File.ReadAllLines(path);
+
+		for (int i = 0; i < lines.Length; i++)
+		{
+			int hash = lines[i].IndexOf('#', StringComparison.Ordinal);
+			string data = (hash >= 0 ? lines[i][..hash] : lines[i]).Trim();
+
+			if (data.Length == 0)
+			{
+				continue;
+			}
+
+			StringBuilder text = new();
+			List<int> boundaries = [];
+
+			foreach (string token in data.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+			{
+				if (token == "÷")
+				{
+					boundaries.Add(text.Length);
+				}
+				else if (token != "×")
+				{
+					text.Append(
+						char.ConvertFromUtf32(
+							int.Parse(token, NumberStyles.HexNumber, CultureInfo.InvariantCulture)
+						)
+					);
+				}
+			}
+
+			sb.Append(
+				$"\t\tnew({i + 1}, {Generator.Literal(text.ToString())}, [{string.Join(", ", boundaries)}]),\n"
+			);
+		}
+
+		return sb.Append("\t];\n}\n").ToString();
 	}
 }

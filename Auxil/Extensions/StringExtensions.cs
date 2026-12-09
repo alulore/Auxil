@@ -12,38 +12,6 @@ namespace Auxil.Extensions;
 public static class StringExtensions
 {
 	private const string BRACES_REGEX_PATTERN = @"\{([^}]+)\}";
-	private static readonly List<char> Punctuations =
-	[
-		'.',
-		',',
-		':',
-		';',
-		'?',
-		'!',
-		'"',
-		'\'',
-		'(',
-		')',
-		'[',
-		']',
-		'{',
-		'}',
-		'-',
-		'_',
-		'/',
-		'\\',
-		'|',
-		'+',
-		'=',
-		'*',
-		'&',
-		'%',
-		'$',
-		'#',
-		'@',
-		'^',
-		'~',
-	];
 
 	/// <param name="text">The text to search.</param>
 	extension(string text)
@@ -598,27 +566,6 @@ public static class StringExtensions
 			text.EnumerateRunes().Any(rune => Rune.IsUpper(rune) || Rune.IsLower(rune))
 			&& !text.EnumerateRunes().Any(Rune.IsUpper);
 
-		/// <summary>The words of the text, with punctuation stripped but hyphens, underscores, and quotes kept.</summary>
-		public List<string> Words
-		{
-			get
-			{
-				ArgumentNullException.ThrowIfNull(text);
-
-				List<char> modifiedPunctuations = [.. Punctuations];
-				modifiedPunctuations.Remove('-');
-				modifiedPunctuations.Remove('\'');
-				modifiedPunctuations.Remove('_');
-
-				return text.Remove(modifiedPunctuations.ToArray())
-					.Split(
-						Array.Empty<char>(),
-						StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries
-					)
-					.ToList();
-			}
-		}
-
 		/// <summary>The index of the last character, or <c>-1</c> for an empty text.</summary>
 		public int LastIndex
 		{
@@ -680,121 +627,6 @@ public static class StringExtensions
 			}
 
 			return count;
-		}
-
-		/// <summary>Counts the sentences in the text, designed for English input.</summary>
-		/// <param name="options">Counting options; defaults are used when <c>null</c>.</param>
-		public int CountSentences(TextOptions? options = null)
-		{
-			ArgumentNullException.ThrowIfNull(text);
-
-			options ??= new TextOptions();
-
-			const StringSplitOptions splitOptions =
-				StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries;
-
-			char[] sentenceEndings = ['.', '!', '?'];
-
-			string[] words = text.RegexReplace(RegexLibrary.DOTTED_ABBREVIATION, string.Empty)
-				.RemoveConsecutiveDuplicates(['.', '!', '?'])
-				.Split(Array.Empty<char>(), splitOptions);
-
-			if (words.Length == 0)
-			{
-				return 0;
-			}
-
-			int sentenceCount = 0;
-
-			for (int i = 0; i < words.Length; i++)
-			{
-				if (!sentenceEndings.Any(end => words[i].Contains(end, StringComparison.Ordinal)))
-				{
-					continue;
-				}
-
-				bool isNextWordLower =
-					options.ExcludeLowerCharacterAfterSentenceEnd
-					&& i + 1 < words.Length
-					&& char.IsLower(words[i + 1][0]);
-
-				if (isNextWordLower)
-				{
-					continue;
-				}
-
-				sentenceCount++;
-			}
-
-			if (!sentenceEndings.Any(end => words.Last().Contains(end, StringComparison.Ordinal)))
-			{
-				sentenceCount++;
-			}
-
-			return sentenceCount;
-		}
-
-		/// <summary>Counts the distinct words in the text.</summary>
-		/// <param name="options">Counting options; defaults are used when <c>null</c>.</param>
-		public int CountUniqueWords(TextOptions? options = null)
-		{
-			ArgumentNullException.ThrowIfNull(text);
-
-			options ??= new TextOptions();
-
-			return options.CountCaseSensitiveWords
-				? text.Words.Distinct().Count()
-				: text.ToLowerInvariant().Words.Distinct().Count();
-		}
-
-		/// <summary>Counts the words in the text.</summary>
-		/// <param name="options">Counting options; defaults are used when <c>null</c>.</param>
-		public int CountWords(TextOptions? options = null)
-		{
-			ArgumentNullException.ThrowIfNull(text);
-
-			options ??= new TextOptions();
-
-			text = Regex.Replace(text, @"[^\w\s-]", string.Empty);
-			text = Regex.Replace(text, @"\s+", " ");
-
-			if (!options.CountHyphenatedWordAsSingle)
-			{
-				text = Regex.Replace(text, "-", " ");
-			}
-
-			if (!options.CountNumbers)
-			{
-				text = Regex.Replace(text, "[0-9]+", string.Empty);
-			}
-
-			string[] words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-
-			return words.Length;
-		}
-
-		/// <summary>Returns a frequency map of the words in the text.</summary>
-		/// <param name="options">Counting options; defaults are used when <c>null</c>.</param>
-		public Dictionary<string, int> GetWordFrequency(TextOptions? options = null)
-		{
-			ArgumentNullException.ThrowIfNull(text);
-
-			options ??= new TextOptions();
-
-			string workingText = options.CountCaseSensitiveWords ? text : text.ToLowerInvariant();
-			Dictionary<string, int> wordFrequency = [];
-
-			foreach (string rawWord in workingText.Words)
-			{
-				string word = rawWord.Trim('\'');
-
-				if (!wordFrequency.TryAdd(word, 1))
-				{
-					wordFrequency[word]++;
-				}
-			}
-
-			return wordFrequency;
 		}
 
 		/// <summary>Whether the text is enclosed between the delimiters described by the options.</summary>
