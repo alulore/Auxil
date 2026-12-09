@@ -1,0 +1,3 @@
+<Project>
+	<!-- Developer tools, not shipped library code: the library's strict analyzer set is not applied here. -->
+</Project>

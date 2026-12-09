@@ -34,6 +34,9 @@ public sealed class SeedTests
 	}
 
 	[Fact]
+	public void Fresh_GivesDifferentSeedsEachTime() => Seed.Fresh().ShouldNotBe(Seed.Fresh());
+
+	[Fact]
 	public void At_SplitsTextBoundaries()
 	{
 		Seed seed = new(7);

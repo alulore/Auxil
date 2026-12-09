@@ -4,8 +4,17 @@ All notable changes to Auxil are documented here.
 
 ## Unreleased
 
+### Breaking changes
+
+- `ListExtensions.RandomItem()` is removed. Use `dice.Pick(list)` from `Auxil.Randomness` instead.
+
+### Changed
+
+- `Dummy` methods take an optional last `Dice? dice` parameter, so a seeded dice gives the same dummy text every time. Without one, each call rolls a fresh unseeded dice.
+
 ### Added
 
+- `Seed.Fresh()` makes an unpredictable seed to start a new world.
 - `Auxil.Randomness`: deterministic seeded randomness that gives the same numbers on every platform. A `Seed` can be keyed with `At(...)` so each thing gets its own repeatable rolls, and a `Dice` rolls ranges, chances, bell curves, picks, weighted picks and shuffles, and can be saved and loaded.
 
 ## 0.4.0 - 2026-12-07

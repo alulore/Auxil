@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace Auxil.Extensions;
@@ -118,20 +117,6 @@ public static class ListExtensions
 			list.RemoveAt(index);
 
 			return item;
-		}
-
-		/// <summary>Returns a random element from the list.</summary>
-		/// <exception cref="InvalidOperationException">Thrown when the list is empty.</exception>
-		public T RandomItem()
-		{
-			ArgumentNullException.ThrowIfNull(list);
-
-			if (list.Count == 0)
-			{
-				throw new InvalidOperationException("Sequence contains no elements");
-			}
-
-			return list[RandomNumberGenerator.GetInt32(list.Count)];
 		}
 	}
 

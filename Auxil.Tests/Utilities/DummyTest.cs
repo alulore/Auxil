@@ -1,4 +1,5 @@
 using Auxil.Extensions;
+using Auxil.Randomness;
 using Auxil.Utilities.DummyUtility;
 using JetBrains.Annotations;
 
@@ -79,4 +80,18 @@ public sealed class DummyTest
 		Should.Throw<ArgumentOutOfRangeException>(() =>
 			Dummy.Sentence(DummyDataType.LoremIpsum, 9, 5)
 		);
+
+	[Fact]
+	public void Paragraphs_WithTheSameSeed_AreIdentical() =>
+		Dummy
+			.Paragraphs(DummyDataType.LoremIpsum, dice: new Seed(5).Dice())
+			.ShouldBe(Dummy.Paragraphs(DummyDataType.LoremIpsum, dice: new Seed(5).Dice()));
+
+	[Fact]
+	public void Paragraphs_WithDifferentSeeds_Differ() =>
+		Dummy
+			.Paragraphs(DummyDataType.EnglishGibberish, dice: new Seed(5).Dice())
+			.ShouldNotBe(
+				Dummy.Paragraphs(DummyDataType.EnglishGibberish, dice: new Seed(6).Dice())
+			);
 }

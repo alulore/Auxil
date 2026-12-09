@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+
 namespace Auxil.Randomness;
 
 /// <summary>
@@ -9,6 +12,13 @@ namespace Auxil.Randomness;
 [PublicAPI]
 public readonly record struct Seed(ulong Value)
 {
+	/// <summary>
+	/// Makes an unpredictable seed from the system random number generator. Use it to start a new
+	/// world, and save the seed to replay that world later.
+	/// </summary>
+	public static Seed Fresh() =>
+		new(BinaryPrimitives.ReadUInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(ulong))));
+
 	/// <summary>Makes a seed from text. The same text always gives the same seed on every platform.</summary>
 	/// <param name="text">The text to hash, which must not be null.</param>
 	public static Seed From(string text)
