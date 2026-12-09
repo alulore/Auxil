@@ -37,6 +37,24 @@ build one finder and reuse it. A finder handles one query at a time (not thread-
 
 `CrowdField` is a separate type (flow field), not a `PathfinderAlgorithm`.
 
+### Which one should I use?
+
+Measured on a 256x256 map, 1000 queries each (`tools/pathfinding/bench.cs`, microseconds per
+query; every algorithm returns the same optimal cost):
+
+| Situation | Use | Why |
+|---|---|---|
+| Map changes while the game runs (doors, building, terrain) | `Default` (or `BitboardAStar` if tiles only block or unblock) | Reads the live map: 145 us with 25% walls, 8 us on open ground |
+| Map is fixed after loading, uniform costs | `JpsPlus` | Fastest: 98 us with 25% walls, 2 us on open ground; builds in 5 to 10 ms |
+| Terrain costs, stairs between layers | `Default` | The only one with costs; `BitboardAStar` and `HpaStar` do stairs |
+| Many agents heading for one goal | `CrowdField` | One 2 to 3 ms field, then 0.02 to 0.6 us per agent step |
+| "Which of these targets is closest?" | `TryFindPathToNearest` | One search for all targets: 71 us for five targets |
+| Huge static maps (well above 1000x1000) | `HpaStar` | Does not win at 256x256 (277 us, 100+ ms build); try it only when `Default` is too slow |
+| Open maps | Avoid plain `JumpPointSearch` | 176 us on open ground where `Default` needs 8 us (it re-scans straight lines at every step); it only pays off in mazes |
+
+Smoothing (on by default) adds 5 to 40 percent to a query and one more route array. A query that
+must never run long can set `Options.MaxExpansions`; it then ends with `PathStatus.LimitReached`.
+
 ### Default (`PathfinderAlgorithm.Default`)
 
 A* with a bucket-list open list and an octile heuristic.
@@ -106,6 +124,12 @@ terrain costs — it silently ignores extra costs.
 - A stair joins exactly two neighbouring layers: `ConnectStairs(x, y, 0)` and `ConnectStairs(x, y, 2)`
   do not join layers 1 and 2. Blocking and unblocking a stair tile keeps the stair.
 - `Options.Smooth` is on by default: it removes waypoints but never changes `PathResult.Cost`.
+  A shortcut is only taken when an agent walking the exact straight line between the two waypoint
+  tile centres touches no blocked tile (no corner clipping: the line may pass exactly through a
+  corner only when the diagonal rule allows it, i.e. at least one of the two side tiles is open).
+- `Options.MaxExpansions` (default null, no limit) bounds one query: the search gives up after that
+  many expanded tiles with `PathStatus.LimitReached` and no route (there are no partial routes).
+  A stepped search stops at the same total. `HpaStar` counts cluster-graph entrances instead.
 - Stepped search (`BeginSearch` + `Step`) advances in steps only on `Default`; other engines
   complete on the first step.
 - `TryFindPathToNearest` always uses the general-purpose engine.

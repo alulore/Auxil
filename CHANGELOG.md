@@ -45,6 +45,7 @@ All notable changes to Auxil are documented here.
 - `PathfinderPool.FindPathAsync` kept its concurrency slot forever when creating the worker threw (for example `JumpPointSearch` on a map with terrain costs), so the next query with `maxConcurrency: 1` waited forever. Queries still waiting for a slot when the pool is disposed also waited forever; they now throw `ObjectDisposedException`.
 - `new PathMap(65537, 65537)` computed `width * height` in an `int`, which wraps to 131073, so the map's arrays did not match its size. A map or stack with more tiles than an array can hold is rejected with `ArgumentOutOfRangeException`.
 - Smoothing a long winding route took time quadratic in the route length (62 ms for a 3,000-tile maze route, 80 times the search itself). A cheapest route can only be shortcut along its straight-run prefix, so the finder now tries just those candidates: the same waypoints in about 1 ms.
+- Smoothed routes could clip a blocked tile: a shortcut was checked along a tile-stepping line, but an agent walking the straight line between the two waypoints crosses other tiles. A shortcut is now taken only when the exact segment between the tile centres touches no blocked tile; it may pass exactly through a corner when at least one of the two side tiles is open (the diagonal rule).
 
 ### Changed
 
@@ -72,6 +73,7 @@ All notable changes to Auxil are documented here.
 - `ShuffleBag<T>`, `BagSet<TKey, T>`, `DrawPile<T>` and `FairChance` in `Auxil.Randomness`: draws without repeats (alone or keyed), a pile with counts and card moves, and a chance that rises after each miss. Types that take a `Dice` do not save it, so save your dice too.
 - `Seed.Fresh()` makes an unpredictable seed to start a new world.
 - `Auxil.Randomness`: deterministic seeded randomness that gives the same numbers on every platform. A `Seed` can be keyed with `At(...)` so each thing gets its own repeatable rolls, and a `Dice` rolls ranges, chances, bell curves, picks, weighted picks and shuffles, and can be saved and loaded.
+- `PathfinderOptions.MaxExpansions` (null = no limit) and `PathStatus.LimitReached`: a query that expands that many tiles without reaching the goal stops and reports `LimitReached` with no route. Works on every algorithm, `BeginSearch`/`Step` and `TryFindPathToNearest`. (`HpaStar` counts cluster-graph entrances.)
 
 ## 0.4.0 - 2026-12-07
 
