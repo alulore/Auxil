@@ -17,7 +17,15 @@ internal sealed record RbnfSetup(
 		return new RbnfSetup(
 			engine,
 			engine.FindFirst("spellout-numbering", "spellout-cardinal"),
-			engine.Find("spellout-ordinal"),
+			engine.FindFirst(
+				"spellout-ordinal",
+				"spellout-ordinal-masculine",
+				"spellout-ordinal-neuter"
+			)
+				is var plain
+					and >= 0
+				? plain
+				: engine.FindFirstWithPrefix("spellout-ordinal-"),
 			engine.Find("digits-ordinal")
 		);
 	}

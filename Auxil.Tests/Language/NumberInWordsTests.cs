@@ -40,12 +40,12 @@ public sealed class NumberInWordsTests
 
 	[Theory]
 	[InlineData(0, "null")]
-	[InlineData(21, "ein\u00adund\u00adzwanzig")]
-	[InlineData(100, "ein\u00adhundert")]
-	[InlineData(1234, "ein\u00adtausend\u00adzwei\u00adhundert\u00advier\u00adund\u00addreißig")]
+	[InlineData(21, "einundzwanzig")]
+	[InlineData(100, "einhundert")]
+	[InlineData(1234, "eintausendzweihundertvierunddreißig")]
 	[InlineData(1000000, "eine Million")]
 	[InlineData(2000000, "zwei Millionen")]
-	public void German_KeepsTheSoftHyphensOfTheData(long number, string expected) =>
+	public void German_HasNoSoftHyphens(long number, string expected) =>
 		Languages.German.NumberInWords(number).ShouldBe(expected);
 
 	[Theory]

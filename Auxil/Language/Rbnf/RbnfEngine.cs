@@ -63,6 +63,29 @@ internal sealed class RbnfEngine
 		return -1;
 	}
 
+	/// <summary>The index of the first public rule set (alphabetically) whose name starts with a prefix, or -1.</summary>
+	public int FindFirstWithPrefix(string prefix)
+	{
+		string? name = PublicNames.FirstOrDefault(n =>
+			n.StartsWith(prefix, StringComparison.Ordinal)
+		);
+		return name is null ? -1 : Find(name);
+	}
+
+	/// <summary>A number in digits with the group separator of the language. Negative numbers start with a hyphen.</summary>
+	public string Digits(long number)
+	{
+		StringBuilder builder = new();
+		bool negative = number < 0;
+		AppendDigits(
+			builder,
+			negative,
+			negative ? (ulong)(-(number + 1)) + 1 : (ulong)number,
+			true
+		);
+		return builder.ToString();
+	}
+
 	/// <summary>Spells a number with a rule set.</summary>
 	/// <param name="ruleSet">The rule set index from <see cref="Find" />.</param>
 	/// <param name="number">The number.</param>

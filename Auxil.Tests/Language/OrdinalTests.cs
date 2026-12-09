@@ -52,7 +52,7 @@ public sealed class OrdinalTests
 
 	[Theory]
 	[InlineData(1, "erste")]
-	[InlineData(21, "ein\u00adund\u00adzwanzigste")]
+	[InlineData(21, "einundzwanzigste")]
 	public void German_InWords(long number, string expected) =>
 		Languages.German.OrdinalInWords(number).ShouldBe(expected);
 
@@ -81,36 +81,43 @@ public sealed class OrdinalTests
 	public void Russian_InDigitsWithAGender() =>
 		Languages.Russian.NumberInWords(21, "digits-ordinal-masculine").ShouldBe("21-й");
 
-	[Fact]
-	public void MissingOrdinalWords_ThrowNotSupported()
-	{
-		Languages.French.SupportsOrdinalWords.ShouldBeFalse();
-		Should
-			.Throw<NotSupportedException>(() => Languages.French.OrdinalInWords(1))
-			.Message.ShouldContain("spellout-ordinal");
-	}
+	[Theory]
+	[InlineData("fr", 1, "premier")]
+	[InlineData("fr", 21, "vingt-et-unième")]
+	[InlineData("ru", 1, "первый")]
+	[InlineData("el", 1, "πρώτος")]
+	[InlineData("ko", 1, "첫째")]
+	public void OrdinalInWords_FallsBackToTheMasculineOrFirstSet(
+		string code,
+		long number,
+		string expected
+	) => Languages.Get(code).OrdinalInWords(number).ShouldBe(expected);
 
 	[Fact]
-	public void MissingOrdinalDigits_ThrowNotSupported()
-	{
-		Languages.German.SupportsOrdinalNumber.ShouldBeFalse();
-		Should
-			.Throw<NotSupportedException>(() => Languages.German.OrdinalNumber(1))
-			.Message.ShouldContain("digits-ordinal");
-	}
+	public void OrdinalInWords_GenderedSetsStayReachable() =>
+		Languages.French.NumberInWords(1, "spellout-ordinal-feminine").ShouldBe("première");
 
 	[Theory]
-	[InlineData("en", true, true)]
-	[InlineData("fr", false, true)]
-	[InlineData("de", true, false)]
-	[InlineData("ru", false, true)]
-	[InlineData("el", false, true)]
-	[InlineData("ja", true, true)]
-	[InlineData("ko", false, true)]
-	[InlineData("zh", true, true)]
-	public void Supports_ReportsWhatTheDataHas(string code, bool words, bool digits)
+	[InlineData(1, "1.")]
+	[InlineData(21, "21.")]
+	[InlineData(1000, "1.000.")]
+	[InlineData(1234567, "1.234.567.")]
+	[InlineData(-3, "-3.")]
+	public void German_OrdinalNumberIsTheNumberWithAFullStop(long number, string expected) =>
+		Languages.German.OrdinalNumber(number).ShouldBe(expected);
+
+	[Theory]
+	[InlineData("en")]
+	[InlineData("fr")]
+	[InlineData("de")]
+	[InlineData("ru")]
+	[InlineData("el")]
+	[InlineData("ja")]
+	[InlineData("ko")]
+	[InlineData("zh")]
+	public void EveryLanguage_HasBothOrdinals(string code)
 	{
-		Languages.Get(code).SupportsOrdinalWords.ShouldBe(words);
-		Languages.Get(code).SupportsOrdinalNumber.ShouldBe(digits);
+		Languages.Get(code).OrdinalInWords(3).ShouldNotBeNullOrEmpty();
+		Languages.Get(code).OrdinalNumber(3).ShouldContain("3");
 	}
 }

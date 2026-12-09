@@ -9,5 +9,7 @@ Files kept for the languages Auxil supports (en, fr, de, ru, el, ja, ko, zh):
 - `main/<lang>/numbers.json`: number symbols and formats
 - `rbnf/<lang>*.json|txt`: rule-based number spelling ("twenty-one", "twenty-first")
 
+Generator note: `tools/language/generate.cs` removes soft hyphens (U+00AD) from the rule-based number text (German and Greek use them as hyphenation hints), so spellouts are plain text such as "einundzwanzig".
+
 The language code is generated from these files at build time; the build never downloads anything.
 To update: download the same paths from a newer cldr-json release, bump the version here and in THIRD-PARTY-NOTICES.md, and re-run the tests.

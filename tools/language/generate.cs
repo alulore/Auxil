@@ -573,6 +573,8 @@ sealed class RbnfGenerator
 			string body = line[(colon + 1)..].TrimStart();
 			body = body.EndsWith(';') ? body[..^1] : body;
 			body = body.StartsWith('\'') ? body[1..] : body;
+			// CLDR German and Greek put soft hyphens (U+00AD) inside words as hyphenation hints; plain text drops them.
+			body = body.Replace("" + (char)0xAD, "", StringComparison.Ordinal);
 			_raw[^1].Rules.Add((line[..colon].Trim(), body));
 		}
 	}

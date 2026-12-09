@@ -21,12 +21,6 @@ public interface ILanguage
 	/// <summary>The public CLDR number rule sets of the language, such as <c>"spellout-cardinal-feminine"</c>.</summary>
 	IReadOnlyList<string> NumberRuleSets { get; }
 
-	/// <summary>True when <see cref="OrdinalInWords" /> works: the language has a <c>spellout-ordinal</c> rule set.</summary>
-	bool SupportsOrdinalWords { get; }
-
-	/// <summary>True when <see cref="OrdinalNumber" /> works: the language has a <c>digits-ordinal</c> rule set.</summary>
-	bool SupportsOrdinalNumber { get; }
-
 	/// <summary>
 	/// The CLDR cardinal plural category of a count, as it is written. A decimal keeps its trailing
 	/// zeros, and they change the category: <c>1m</c> is One in English and <c>1.0m</c> is Other.
@@ -58,14 +52,20 @@ public interface ILanguage
 	/// <exception cref="NotSupportedException">The language has no such rule set.</exception>
 	string NumberInWords(long number, string ruleSet);
 
-	/// <summary>Spells an ordinal with the <c>spellout-ordinal</c> rule set: 21 is "twenty-first".</summary>
+	/// <summary>
+	/// Spells an ordinal: 21 is "twenty-first". It uses <c>spellout-ordinal</c>; where a language only has gendered
+	/// ordinals it uses the first that exists of <c>spellout-ordinal-masculine</c>, <c>spellout-ordinal-neuter</c>,
+	/// then the first public <c>spellout-ordinal-*</c> rule set alphabetically (Korean: <c>spellout-ordinal-native</c>).
+	/// Other sets are reachable with <see cref="NumberInWords(long, string)" />.
+	/// </summary>
 	/// <param name="number">The number.</param>
-	/// <exception cref="NotSupportedException">The language has no <c>spellout-ordinal</c>; see <see cref="SupportsOrdinalWords" />.</exception>
 	string OrdinalInWords(long number);
 
-	/// <summary>Writes an ordinal in digits with the <c>digits-ordinal</c> rule set: 21 is "21st".</summary>
+	/// <summary>
+	/// Writes an ordinal in digits: 21 is "21st". It uses the CLDR <c>digits-ordinal</c> rule set; German has none in
+	/// CLDR, so it writes the number with a full stop ("21.", "1.000.").
+	/// </summary>
 	/// <param name="number">The number.</param>
-	/// <exception cref="NotSupportedException">The language has no <c>digits-ordinal</c>; see <see cref="SupportsOrdinalNumber" />.</exception>
 	string OrdinalNumber(long number);
 
 	/// <summary>Title-cases the first grapheme of the text with this language's culture and keeps the rest.</summary>

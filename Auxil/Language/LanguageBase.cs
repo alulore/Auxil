@@ -45,12 +45,6 @@ public abstract class LanguageBase : ILanguage
 	public IReadOnlyList<string> NumberRuleSets => _numbers.Value.Engine.PublicNames;
 
 	/// <inheritdoc />
-	public bool SupportsOrdinalWords => _numbers.Value.OrdinalWords >= 0;
-
-	/// <inheritdoc />
-	public bool SupportsOrdinalNumber => _numbers.Value.OrdinalNumber >= 0;
-
-	/// <inheritdoc />
 	public PluralCategory PluralOf(decimal count)
 	{
 		PluralOperands operands = PluralOperands.From(count);
@@ -98,7 +92,7 @@ public abstract class LanguageBase : ILanguage
 		);
 
 	/// <inheritdoc />
-	public string OrdinalNumber(long number) =>
+	public virtual string OrdinalNumber(long number) =>
 		_numbers.Value.Engine.Format(
 			Require(_numbers.Value.OrdinalNumber, "digits-ordinal"),
 			number
@@ -119,6 +113,9 @@ public abstract class LanguageBase : ILanguage
 		string title = Culture.TextInfo.ToTitleCase(head);
 		return title == head ? text : string.Concat(title, text.AsSpan(length));
 	}
+
+	/// <summary>The number in digits with the group separator of the language.</summary>
+	private protected string GroupedDigits(long number) => _numbers.Value.Engine.Digits(number);
 
 	/// <summary>The language code.</summary>
 	public override string ToString() => Code;
