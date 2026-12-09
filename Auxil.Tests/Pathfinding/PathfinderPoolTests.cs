@@ -172,28 +172,35 @@ public sealed class PathfinderPoolTests
 	[Fact]
 	public async Task DisposingThePool_StopsQueriesStillWaitingForASlot()
 	{
-		PathMap map = new(1000, 1000);
-		map.SetBlocked(998, 0, 1, 1000);
-		using PathfinderPool pool = new(map, maxConcurrency: 1);
+		using ManualResetEventSlim started = new(false);
+		using ManualResetEventSlim release = new(false);
+		using PathfinderPool pool = new(new PathMap(20, 20), maxConcurrency: 1)
+		{
+			BeforeSearch = () =>
+			{
+				started.Set();
+				release.Wait(TestContext.Current.CancellationToken);
+			},
+		};
 		Task<PathResult> running = pool.FindPathAsync(
 			new PathPoint(0, 0),
-			new PathPoint(999, 0),
+			new PathPoint(19, 19),
 			TestContext.Current.CancellationToken
 		);
+		started.Wait(TestContext.Current.CancellationToken);
 		Task<PathResult> waiting = pool.FindPathAsync(
 			new PathPoint(0, 0),
-			new PathPoint(999, 0),
+			new PathPoint(19, 19),
 			TestContext.Current.CancellationToken
 		);
 
 		pool.Dispose();
+		release.Set();
 
 		await Should
 			.ThrowAsync<ObjectDisposedException>(waiting)
 			.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-		(
-			await running.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken)
-		).Status.ShouldBe(PathStatus.NoPath);
+		(await running).Status.ShouldBe(PathStatus.Found);
 	}
 
 	[Theory]

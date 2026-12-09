@@ -73,6 +73,9 @@ public sealed class PathfinderPool : IDisposable
 	/// <summary>The search engine every query uses.</summary>
 	public PathfinderAlgorithm Algorithm { get; }
 
+	/// <summary>Runs on the worker thread right before each search starts; lets tests hold a slot without timing.</summary>
+	internal Action? BeforeSearch { get; set; }
+
 	/// <summary>
 	/// Finds a route on a pool worker. Queries beyond the concurrency limit wait for a free slot.
 	/// Cancelling only stops a query that has not started yet; a running search finishes first.
@@ -95,7 +98,14 @@ public sealed class PathfinderPool : IDisposable
 		try
 		{
 			worker = RentWorker();
-			return await Task.Run(() => worker.FindPath(start, goal), cancellationToken)
+			return await Task.Run(
+					() =>
+					{
+						BeforeSearch?.Invoke();
+						return worker.FindPath(start, goal);
+					},
+					cancellationToken
+				)
 				.ConfigureAwait(false);
 		}
 		finally
