@@ -56,8 +56,9 @@ Detected by `agentfile sync`. Set `"briefing": false` in `agentfile.json` to omi
 
 ## Working Principles
 
-- Do not preserve backward compatibility (Always confirm). Remove obsolete paths instead of adding
-  compatibility layers, fallbacks, or migrations.
+- Do not preserve backward compatibility. Remove obsolete paths instead of adding compatibility
+  layers, fallbacks, or migrations; if something outside this repo may still use the old path, ask
+  before removing it.
 - Choose the simplest implementation that fully meets the current requirements. Avoid speculative
   abstractions, configuration, and indirection.
 - Grow the system in layers. Start from the smallest version that works end to end, and add each new
