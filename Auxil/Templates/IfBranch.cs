@@ -21,5 +21,7 @@ internal sealed class IfBranch
 
 	internal int Column { get; }
 
+	internal bool Failed { get; init; }
+
 	internal List<Node> Body { get; } = [];
 }

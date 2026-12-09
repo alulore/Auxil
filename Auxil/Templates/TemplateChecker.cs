@@ -24,12 +24,7 @@ internal sealed class TemplateChecker
 		_dimensions =
 		[
 			.. program.Dims.Select(key =>
-				CheckDimension.Create(
-					key,
-					template.Schema.SlotList[key.Slot],
-					program,
-					options.SampleText
-				)
+				CheckDimension.Create(key, template.Schema.SlotList, program, options.SampleText)
 			),
 		];
 		_radices =

@@ -246,12 +246,10 @@ internal sealed class TemplateParser
 	private Terminator AddSlot(List<Node> nodes, int open, int close)
 	{
 		SlotRef? reference = SlotParser.Parse(_text, open + 1, close, _schema, _diagnostics);
-
-		if (reference is not null)
-		{
-			(int line, int column) = _diagnostics.Locate(open);
-			nodes.Add(Node.Slot(reference, line, column));
-		}
+		(int line, int column) = _diagnostics.Locate(open);
+		nodes.Add(
+			reference is null ? Node.BadSlot(line, column) : Node.Slot(reference, line, column)
+		);
 
 		return Terminator.None;
 	}
@@ -479,7 +477,10 @@ internal sealed class TemplateParser
 			open,
 			line,
 			column
-		);
+		)
+		{
+			Failed = condition is null,
+		};
 	}
 
 	private Expr? ParseCondition(int start, int end)
@@ -500,7 +501,7 @@ internal sealed class TemplateParser
 
 	private void CheckBranch(Node node, IfBranch branch)
 	{
-		if (!_diagnostics.HasErrors && branch.Body.All(IsBlank))
+		if (!branch.Failed && branch.Body.All(IsBlank))
 		{
 			_diagnostics.Warning(
 				"T018",
@@ -510,12 +511,12 @@ internal sealed class TemplateParser
 		}
 
 		IfBranch? repeated = node.Branches.FirstOrDefault(earlier =>
-			earlier.Condition is not null
+			earlier is { Condition: not null, Failed: false }
 			&& branch.Condition is not null
 			&& Expr.Same(earlier.Condition, branch.Condition)
 		);
 
-		if (repeated is not null && !_diagnostics.HasErrors)
+		if (repeated is not null && !branch.Failed)
 		{
 			_diagnostics.Warning(
 				"T026",
@@ -532,17 +533,16 @@ internal sealed class TemplateParser
 
 	private int FindBraceEnd(int open)
 	{
-		bool skipQuotes = HeadIsCondition(open + 1);
+		bool conditional = HeadIsCondition(open + 1);
 		int depth = 1;
 
 		for (int i = open + 1; i < _text.Length; i++)
 		{
 			char c = _text[i];
 
-			if (c == '"' && skipQuotes)
+			if (c == '"')
 			{
-				int close = _text.IndexOf('"', i + 1, StringComparison.Ordinal);
-				i = close < 0 ? _text.Length : close;
+				i = SkipQuote(i, conditional);
 			}
 			else if (c == '{')
 			{
@@ -555,6 +555,42 @@ internal sealed class TemplateParser
 		}
 
 		return -1;
+	}
+
+	private int SkipQuote(int index, bool always)
+	{
+		int close = ArgumentQuoteEnd(index);
+
+		if (close >= 0)
+		{
+			return close;
+		}
+
+		if (!always)
+		{
+			return index;
+		}
+
+		int end = _text.IndexOf('"', index + 1, StringComparison.Ordinal);
+
+		return end < 0 ? _text.Length : end;
+	}
+
+	private int ArgumentQuoteEnd(int index)
+	{
+		int before = index - 1;
+
+		while (before >= 0 && char.IsWhiteSpace(_text[before]))
+		{
+			before--;
+		}
+
+		if (before < 0 || _text[before] is not ('(' or ','))
+		{
+			return -1;
+		}
+
+		return _text.IndexOf('"', index + 1, StringComparison.Ordinal);
 	}
 
 	private bool HeadIsCondition(int start)
@@ -627,6 +663,12 @@ internal sealed class TemplateParser
 		for (int i = start; i < end; i++)
 		{
 			char c = _text[i];
+
+			if (c == '"' && ArgumentQuoteEnd(i) is int quoteEnd and >= 0 && quoteEnd < end)
+			{
+				i = quoteEnd;
+				continue;
+			}
 
 			if (c == '|' && braces == 0 && brackets == 0)
 			{

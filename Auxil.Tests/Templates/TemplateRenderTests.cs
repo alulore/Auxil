@@ -38,6 +38,30 @@ public sealed class TemplateRenderTests
 	public void Render_UnicodePassesThrough(string text, string expected) =>
 		TemplateKit.Render(text).ShouldBe(expected);
 
+	[Theory]
+	[InlineData("{name.suffix(\"a|b\")}", "Jorya|b")]
+	[InlineData("{name.suffix(\"}\")}", "Jory}")]
+	[InlineData("{name.suffix(\"{\")}", "Jory{")]
+	[InlineData("{name.suffix( \"]\" )}", "Jory]")]
+	[InlineData("{name.suffix(\"a,b\")}", "Jorya,b")]
+	public void Render_QuotedArgumentsMayHoldSyntaxCharacters(string text, string expected) =>
+		TemplateKit.Render(text).ShouldBe(expected);
+
+	[Fact]
+	public void Render_QuotedPipeInsideAChoiceOptionIsNotAnotherOption()
+	{
+		TemplateSchema schema = TemplateKit.Schema();
+		Template template = Template.Parse("{x|{name.suffix(\"|\")}}", schema);
+
+		template.ChoiceCount.ShouldBe(1);
+	}
+
+	[Theory]
+	[InlineData("Get ’em", "Get ’em")]
+	[InlineData("‘quoted’ words", "‘Quoted’ words")]
+	public void Render_TypographicApostrophesAreNotBrackets(string text, string expected) =>
+		TemplateKit.Render(text).ShouldBe(expected);
+
 	[Fact]
 	public void Render_UnicodeValuesPassThrough() =>
 		TemplateKit.Render("{name}", values => values.Set("name", "Zoë 😀")).ShouldBe("Zoë 😀");

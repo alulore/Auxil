@@ -45,6 +45,8 @@ An object of `"name": "text"`. A name starts with a letter or `_` and may contai
 
 Expressions: flags, `==` `!=` `<` `<=` `>` `>=` on numbers (against a number or another number slot), `==` and `!=` on text and one-of slots, `and`, `or`, `not`, brackets, `true`, `false`. Precedence is `not`, then comparison, then `and`, then `or`. `not` applies to the next flag, bracket or `not`, so write `not (mood > 0.5)`.
 
+Quoted transform arguments are opaque: `{name.suffix("a|b")}` and `{name.suffix("}")}` are slots, not a choice or a broken tag.
+
 Two rules about the escapes: `{{` and `}}` only mean a literal brace outside every `{ }` group, and `]]` only means a literal bracket outside every `[ ]` group. Inside a choice or an optional, a single `}` or `]` always closes. To start a choice option with a slot write a space, as in `{ {name}|you}`.
 
 Rendered text is tidied: repeated spaces collapse, there is no space before `, . ! ? ; :` or inside brackets and quotes, `,,` and `, .` collapse, the ends are trimmed and the first letter is capitalised.
@@ -78,7 +80,7 @@ Errors stop the template. Warnings (W) let it load.
 | T022 | a reserved word used as a slot name |
 | T023 | unknown snippet (with a suggestion) |
 | T024 | snippets that include each other in a cycle |
-| T025 (W) | a schema slot no template uses |
+| T025 (W) | a schema slot no template uses (only reported when the library has no errors) |
 | T026 (W) | the same condition twice in an if chain, so the later branch never runs |
 | T027 (W) | `x and not x` (never true) or `x or not x` (always true) |
 | T028 (W) | a number comparison that is always or never true given the declared min and max |
@@ -88,6 +90,7 @@ Errors stop the template. Warnings (W) let it load.
 | T036 | a template uses a snippet that has errors |
 | T037 | invalid template name |
 | T038 | template name already added |
+| T039 | snippets nested more than 64 levels deep, or expanding to more than 100000 parts |
 
 ## Render check codes
 

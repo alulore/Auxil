@@ -18,5 +18,7 @@ internal sealed class LibraryEntry
 
 	internal bool Broken { get; set; }
 
+	internal bool InCycle { get; set; }
+
 	internal bool ParseFailed => ParseErrors.Any(error => error.Severity == TemplateSeverity.Error);
 }

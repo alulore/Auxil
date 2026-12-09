@@ -37,11 +37,12 @@ internal sealed class CheckDimension
 
 	internal static CheckDimension Create(
 		DimKey key,
-		SlotInfo slot,
+		IReadOnlyList<SlotInfo> slots,
 		TemplateProgram program,
 		string sample
 	)
 	{
+		SlotInfo slot = slots[key.Slot];
 		string label =
 			key.Property >= 0 ? $"{slot.Name}.{PropertyName(slot, key.Property)}" : slot.Name;
 
@@ -52,7 +53,7 @@ internal sealed class CheckDimension
 				label,
 				slot.Kind,
 				[],
-				NumberDomain(slot, program)
+				NumberDomain(slot, slots, program)
 			),
 			SlotKind.OneOf => new CheckDimension(key, label, slot.Kind, slot.Values, []),
 			SlotKind.Flag => new CheckDimension(key, label, slot.Kind, [], []),
@@ -60,7 +61,7 @@ internal sealed class CheckDimension
 				key,
 				label,
 				SlotKind.Text,
-				TextDomain(slot, key, program, sample),
+				TextDomain(slot, key, slots, program, sample),
 				[]
 			),
 		};
@@ -98,38 +99,49 @@ internal sealed class CheckDimension
 	private static string PropertyName(SlotInfo slot, int property) =>
 		slot.Properties[Array.IndexOf(slot.PropertyIds, property)];
 
+	private static IEnumerable<int> Partners(SlotInfo slot, TemplateProgram program) =>
+		program
+			.Pairs.Where(pair => pair.First == slot.Id)
+			.Select(pair => pair.Second)
+			.Concat(program.Pairs.Where(pair => pair.Second == slot.Id).Select(pair => pair.First));
+
 	private static string[] TextDomain(
 		SlotInfo slot,
 		DimKey key,
+		IReadOnlyList<SlotInfo> slots,
 		TemplateProgram program,
 		string sample
 	)
 	{
-		IEnumerable<string> literals =
-			key.Property < 0 && program.TextLiterals.TryGetValue(slot.Id, out string[]? found)
-				? found
+		IEnumerable<string> literals = key.Property < 0 ? LiteralsOf(slot, program) : [];
+		IEnumerable<string> fromPartners =
+			key.Property < 0
+				? Partners(slot, program)
+					.Select(partner => slots[partner])
+					.SelectMany(partner => LiteralsOf(partner, program).Concat(partner.Values))
 				: [];
 
-		return [.. new[] { sample, string.Empty }.Concat(literals).Distinct()];
+		return [.. new[] { sample, string.Empty }.Concat(literals).Concat(fromPartners).Distinct()];
 	}
 
-	private static double[] NumberDomain(SlotInfo slot, TemplateProgram program)
+	private static string[] LiteralsOf(SlotInfo slot, TemplateProgram program) =>
+		program.TextLiterals.TryGetValue(slot.Id, out string[]? found) ? found : [];
+
+	private static double[] NumberDomain(
+		SlotInfo slot,
+		IReadOnlyList<SlotInfo> slots,
+		TemplateProgram program
+	)
 	{
-		List<double> candidates = [];
+		List<double> candidates = [.. Seeds(slot, program)];
+		candidates.AddRange(Neighbours(Literals(slot, program)));
+		List<int> partners = [.. Partners(slot, program)];
 
-		AddIfSet(candidates, slot.Min);
-		AddIfSet(candidates, slot.Max);
-
-		if (program.NumberLiterals.TryGetValue(slot.Id, out double[]? literals))
+		foreach (int partner in partners)
 		{
-			foreach (double literal in literals)
-			{
-				candidates.AddRange([
-					literal,
-					Math.Round(literal - 0.001, 6),
-					Math.Round(literal + 0.001, 6),
-				]);
-			}
+			double[] seeds = [.. Seeds(slots[partner], program)];
+			candidates.AddRange(seeds);
+			candidates.AddRange(Neighbours(seeds));
 		}
 
 		double[] domain =
@@ -137,14 +149,20 @@ internal sealed class CheckDimension
 			.. candidates.Where(value => !(value < slot.Min) && !(value > slot.Max)).Distinct(),
 		];
 
-		return domain.Length == 0 ? [slot.Min ?? slot.Max ?? 0] : domain;
+		return domain.Length > 0 ? domain : Fallback(slot, partners.Count > 0);
 	}
 
-	private static void AddIfSet(List<double> candidates, double? value)
-	{
-		if (value is double set)
-		{
-			candidates.Add(set);
-		}
-	}
+	private static double[] Fallback(SlotInfo slot, bool paired) =>
+		paired ? [0, 1] : [slot.Min ?? slot.Max ?? 0];
+
+	private static IEnumerable<double> Seeds(SlotInfo slot, TemplateProgram program) =>
+		new[] { slot.Min, slot.Max }.OfType<double>().Concat(Literals(slot, program));
+
+	private static double[] Literals(SlotInfo slot, TemplateProgram program) =>
+		program.NumberLiterals.TryGetValue(slot.Id, out double[]? found) ? found : [];
+
+	private static IEnumerable<double> Neighbours(IEnumerable<double> values) =>
+		values.SelectMany(value =>
+			new[] { Math.Round(value - 0.001, 6), Math.Round(value + 0.001, 6) }
+		);
 }

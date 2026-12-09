@@ -6,6 +6,14 @@ namespace Auxil.Tests.Templates;
 /// <summary>Tests for the template library, snippets and validation.</summary>
 public sealed class TemplateLibraryTests
 {
+	private static readonly string[] Golden =
+	[
+		"Fine day, Jory, you look tired.",
+		"Lovely day, Jory, you look tired.",
+		"Fine day, Jory, you look tired.",
+		"Lovely day, Jory, you look tired.",
+	];
+
 	[Fact]
 	public void Get_InsertsSnippets()
 	{
@@ -192,6 +200,74 @@ public sealed class TemplateLibraryTests
 		TemplateLibrary library = Library(("main", "{if mood > 1}a{end}"));
 
 		library.Get("main").Warnings.Select(warning => warning.Code).ShouldBe(["T028"]);
+	}
+
+	[Fact]
+	public void Validate_CycleIsReportedWhereItCloses()
+	{
+		TemplateLibrary library = Library(("a", "x {>b}"), ("b", "y {>a}"));
+
+		TemplateError error = library.Validate().Single(found => found.Code == "T024");
+
+		(error.Source, error.Line, error.Column).ShouldBe(("b", 1, 3));
+	}
+
+	[Fact]
+	public void Validate_BrokenSnippetIsReportedWhereItIsUsed()
+	{
+		TemplateLibrary library = Library(("bad", "{tagret}"), ("main", "a\n{>bad}"));
+
+		TemplateError error = library.Validate().Single(found => found.Code == "T036");
+
+		(error.Source, error.Line, error.Column).ShouldBe(("main", 2, 1));
+	}
+
+	[Fact]
+	public void Validate_ExponentialCyclesAreRejectedQuickly()
+	{
+		TemplateLibrary library = Library(("a", "{>b}{>b}"), ("b", "{>a}{>a}"));
+
+		library.Validate().Select(error => error.Code).ShouldBe(["T024"]);
+	}
+
+	[Fact]
+	public void Validate_OptionalHiddenByAnotherErrorIsStillReported()
+	{
+		TemplateLibrary library = Library(("bad", "{tagret} [ hello ]"));
+
+		library.Validate().Select(error => error.Code).ShouldBe(["T005", "T013"]);
+	}
+
+	[Fact]
+	public void Validate_OptionalWithAnUnknownSnippetIsNotCalledSlotless()
+	{
+		TemplateLibrary library = Library(("main", "[{>nothing}]"));
+
+		library.Validate().Select(error => error.Code).ShouldBe(["T023"]);
+	}
+
+	[Fact]
+	public void Validate_UnusedSlotsAreNotReportedWhileTheLibraryHasErrors()
+	{
+		TemplateLibrary library = Library(("bad", "{tagret}"), ("ok", "{name}"));
+
+		library.Validate().Select(error => error.Code).ShouldBe(["T005"]);
+	}
+
+	[Fact]
+	public void Get_GoldenThroughASnippetWithSeededDice()
+	{
+		TemplateLibrary library = Library(
+			("day", "{Grand|Lovely|Fine} day"),
+			("main", "{>day}, {name}{if tired}, you look tired{end}.")
+		);
+		Dice dice = new(new Seed(2026));
+		Template template = library.Get("main");
+		TemplateValues values = TemplateKit.Values(library.Schema).Set("tired", true);
+
+		string[] texts = [.. Enumerable.Range(0, 4).Select(_ => template.Render(values, dice))];
+
+		texts.ShouldBe(Golden);
 	}
 
 	[Fact]

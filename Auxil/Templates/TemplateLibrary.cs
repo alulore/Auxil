@@ -146,6 +146,7 @@ public sealed class TemplateLibrary
 		foreach (LibraryEntry entry in _entries.Values)
 		{
 			entry.Broken = entry.ParseFailed;
+			entry.InCycle = false;
 		}
 
 		FindUnknownSnippets();
@@ -252,6 +253,7 @@ public sealed class TemplateLibrary
 		foreach (string name in cycle)
 		{
 			_entries[name].Broken = true;
+			_entries[name].InCycle = true;
 		}
 
 		if (reported.Add(key))
@@ -303,7 +305,7 @@ public sealed class TemplateLibrary
 
 	private void CompileAll()
 	{
-		foreach (LibraryEntry entry in _entries.Values.Where(entry => !entry.Broken))
+		foreach (LibraryEntry entry in _entries.Values.Where(entry => !entry.InCycle))
 		{
 			List<TemplateError> found = [];
 			TemplateProgram program = TemplateCompiler.Compile(
@@ -315,7 +317,7 @@ public sealed class TemplateLibrary
 			);
 			_validationErrors.AddRange(found);
 
-			if (!found.Any(error => error.Severity == TemplateSeverity.Error))
+			if (!entry.Broken && !found.Any(error => error.Severity == TemplateSeverity.Error))
 			{
 				IReadOnlyList<TemplateError> warnings = [.. entry.ParseErrors.Concat(found)];
 				_compiled[entry.Name] = new Template(program, Schema, entry.Name, warnings);
@@ -324,11 +326,16 @@ public sealed class TemplateLibrary
 	}
 
 	private List<Node>? Resolve(string name) =>
-		_entries.TryGetValue(name, out LibraryEntry? entry) ? entry.Nodes : null;
+		_entries.TryGetValue(name, out LibraryEntry? entry) && !entry.InCycle ? entry.Nodes : null;
 
 	private void WarnUnused()
 	{
-		if (_compiled.Count == 0)
+		if (
+			_compiled.Count == 0
+			|| _addErrors
+				.Concat(_validationErrors)
+				.Any(error => error.Severity == TemplateSeverity.Error)
+		)
 		{
 			return;
 		}

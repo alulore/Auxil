@@ -20,6 +20,8 @@ internal sealed class TemplateProgram
 
 	internal required DimKey[] Unguarded { get; init; }
 
+	internal required (int First, int Second)[] Pairs { get; init; }
+
 	internal required Dictionary<int, double[]> NumberLiterals { get; init; }
 
 	internal required Dictionary<int, string[]> TextLiterals { get; init; }

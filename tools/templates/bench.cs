@@ -13,7 +13,7 @@ TemplateValues values = new TemplateValues(schema)
 	.Set("tired", false);
 
 Template plain = Template.Parse(
-	"{name} walked over to {target} and {if tired}yawned{else}smiled warmly{end} before heading home tonight.",
+	"{name} walked over to {target} and {if tired}yawned loudly{else}smiled warmly{end} before slowly heading back home again tonight.",
 	schema
 );
 Template withChoice = Template.Parse(
@@ -22,7 +22,7 @@ Template withChoice = Template.Parse(
 	"bench"
 );
 Template noTidy = Template.Parse(
-	"{name} walked over to {target} and {if tired}yawned{else}smiled warmly{end} before heading home tonight.",
+	"{name} walked over to {target} and {if tired}yawned loudly{else}smiled warmly{end} before slowly heading back home again tonight.",
 	schema
 );
 noTidy.Tidy = TemplateTidy.None;

@@ -112,6 +112,31 @@ public sealed class TemplateErrorTests
 	}
 
 	[Fact]
+	public void TryParse_DeepNestingIsReportedWhereItIsTooDeep()
+	{
+		string text = string.Concat(Enumerable.Repeat("[ ", 200)) + "{name}";
+
+		TemplateError error = TemplateKit.Errors(text).First(found => found.Code == "T034");
+
+		(error.Line, error.Column).ShouldBe((1, 81));
+	}
+
+	[Fact]
+	public void TryParse_ConditionBodyWarningsAppearEvenWhenAnotherPartHasAnError() =>
+		TemplateKit
+			.Errors("{tagret}{if tired}{end}")
+			.Select(error => error.Code)
+			.ShouldBe(["T005", "T018"]);
+
+	[Fact]
+	public void TryParse_AFailedConditionDoesNotAlsoWarnAboutItsBody() =>
+		TemplateKit.Errors("{if tagret}{end}").Select(error => error.Code).ShouldBe(["T005"]);
+
+	[Fact]
+	public void TryParse_SlotWithAnErrorStillCountsAsASlotInsideAnOptional() =>
+		TemplateKit.Errors("[{tagret}]").Select(error => error.Code).ShouldBe(["T005"]);
+
+	[Fact]
 	public void TryParse_DeepNestedChoicesGiveT034()
 	{
 		string text =

@@ -268,6 +268,85 @@ public sealed class TemplateCheckTests
 	}
 
 	[Fact]
+	public void Run_NumberSlotAgainstNumberSlotReachesBothBranches()
+	{
+		IReadOnlyList<TemplateCheckIssue> issues = Check(
+			TemplateKit.Schema(),
+			("n", "A{if level > mood}x{else}y{end}")
+		);
+
+		issues.ShouldBeEmpty();
+	}
+
+	[Fact]
+	public void Run_OneOfAgainstTextSlotReachesTheEqualBranch()
+	{
+		IReadOnlyList<TemplateCheckIssue> issues = Check(
+			TemplateKit.Schema(),
+			("n", "A{if tie == name}x{else}y{end}")
+		);
+
+		issues.ShouldBeEmpty();
+	}
+
+	[Fact]
+	public void Run_TextSlotAgainstTextSlotReachesBothBranches()
+	{
+		IReadOnlyList<TemplateCheckIssue> issues = Check(
+			TemplateKit.Schema(),
+			("n", "A{if name == target}x{else}y{end}")
+		);
+
+		issues.ShouldBeEmpty();
+	}
+
+	[Fact]
+	public void Library_SnippetChainsDeeperThanTheLimitGiveT039()
+	{
+		TemplateLibrary library = new(TemplateKit.Schema());
+		library.Add("t0", "{name}");
+		Chain(library, 1, 70);
+
+		library.Validate().Select(error => error.Code).ShouldContain("T039");
+	}
+
+	[Fact]
+	public void Library_SnippetChainsWithinTheLimitRender()
+	{
+		TemplateLibrary library = new(TemplateKit.Schema());
+		library.Add("t0", "{name}");
+		Chain(library, 1, 50);
+
+		library.Get("t50").Render(TemplateKit.Values(library.Schema)).ShouldBe("Jory");
+	}
+
+	[Fact]
+	public void Library_ExponentialSnippetsStopWithT039()
+	{
+		TemplateLibrary library = new(TemplateKit.Schema());
+		library.Add("t0", "{name}");
+		Double(library, 1, 30);
+
+		library.Validate().Select(error => error.Code).ShouldContain("T039");
+	}
+
+	private static void Chain(TemplateLibrary library, int from, int to)
+	{
+		for (int i = from; i <= to; i++)
+		{
+			library.Add($"t{i}", $"{{>t{i - 1}}}");
+		}
+	}
+
+	private static void Double(TemplateLibrary library, int from, int to)
+	{
+		for (int i = from; i <= to; i++)
+		{
+			library.Add($"t{i}", $"{{>t{i - 1}}}{{>t{i - 1}}}");
+		}
+	}
+
+	[Fact]
 	public void Issue_ToStringShowsTheInput() =>
 		new TemplateCheckIssue("nap", "C001", "the template renders empty", "tired=false", "", 1)
 			.ToString()

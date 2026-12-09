@@ -2,7 +2,8 @@ namespace Auxil.Templates;
 
 internal sealed class TemplateCompiler
 {
-	private const int MAX_SNIPPET_DEPTH = 32;
+	private const int MAX_SNIPPET_DEPTH = 64;
+	private const int MAX_OPS = 100_000;
 
 	private readonly List<Op> _ops = [];
 	private readonly List<string> _texts = [];
@@ -13,6 +14,7 @@ internal sealed class TemplateCompiler
 	private readonly List<BranchInfo> _branches = [];
 	private readonly List<DimKey> _dims = [];
 	private readonly List<DimKey> _unguarded = [];
+	private readonly List<(int First, int Second)> _pairs = [];
 	private readonly Dictionary<int, List<double>> _numbers = [];
 	private readonly Dictionary<int, List<string>> _strings = [];
 	private readonly Func<string, List<Node>?> _resolve;
@@ -21,6 +23,8 @@ internal sealed class TemplateCompiler
 	private readonly string? _source;
 	private int _optionalDepth;
 	private int _snippetDepth;
+	private bool _stopped;
+	private Node? _expanding;
 
 	private TemplateCompiler(
 		string name,
@@ -61,6 +65,7 @@ internal sealed class TemplateCompiler
 			Branches = [.. _branches],
 			Dims = [.. _dims],
 			Unguarded = [.. _unguarded.Distinct()],
+			Pairs = [.. _pairs.Distinct()],
 			NumberLiterals = _numbers.ToDictionary(
 				pair => pair.Key,
 				pair => pair.Value.Distinct().ToArray()
@@ -86,7 +91,7 @@ internal sealed class TemplateCompiler
 
 	private void EmitNodes(List<Node> nodes)
 	{
-		foreach (Node node in nodes)
+		foreach (Node node in nodes.TakeWhile(_ => !_stopped))
 		{
 			EmitNode(node);
 		}
@@ -102,6 +107,8 @@ internal sealed class TemplateCompiler
 				break;
 			case NodeKind.Slot:
 				EmitSlot(node);
+				break;
+			case NodeKind.BadSlot:
 				break;
 			case NodeKind.Choice:
 				EmitChoice(node);
@@ -153,14 +160,45 @@ internal sealed class TemplateCompiler
 	{
 		List<Node>? body = _resolve(node.Text);
 
-		if (body is null || _snippetDepth >= MAX_SNIPPET_DEPTH)
+		if (body is null)
 		{
+			return;
+		}
+
+		if (_snippetDepth == 0)
+		{
+			_expanding = node;
+		}
+
+		if (_snippetDepth >= MAX_SNIPPET_DEPTH || _ops.Count > MAX_OPS)
+		{
+			Overflow();
+
 			return;
 		}
 
 		_snippetDepth++;
 		EmitNodes(body);
 		_snippetDepth--;
+	}
+
+	private void Overflow()
+	{
+		if (!_stopped && _expanding is Node at)
+		{
+			_errors.Add(
+				new TemplateError(
+					TemplateSeverity.Error,
+					"T039",
+					$"the snippets in this template are nested more than {MAX_SNIPPET_DEPTH} levels deep or expand to more than {MAX_OPS} parts",
+					_source,
+					at.Line,
+					at.Column
+				)
+			);
+		}
+
+		_stopped = true;
 	}
 
 	private void EmitChoice(Node node)
@@ -187,7 +225,7 @@ internal sealed class TemplateCompiler
 	private void EmitOptional(Node node)
 	{
 		List<DimKey> keys = [];
-		CollectKeys(node.Children, keys, 0);
+		CollectKeys(node.Children, keys, []);
 
 		if (keys.Count == 0 && _snippetDepth == 0)
 		{
@@ -203,7 +241,7 @@ internal sealed class TemplateCompiler
 			);
 		}
 
-		_optionals.Add([.. keys]);
+		_optionals.Add([.. keys.Where(key => key.Slot >= 0)]);
 		int at = Emit(OpCode.OptionalStart, _optionals.Count - 1, -1);
 		_optionalDepth++;
 		EmitNodes(node.Children);
@@ -211,36 +249,50 @@ internal sealed class TemplateCompiler
 		Patch(at, -1, _ops.Count);
 	}
 
-	private void CollectKeys(List<Node> nodes, List<DimKey> keys, int depth)
+	private void CollectKeys(List<Node> nodes, List<DimKey> keys, HashSet<string> seen)
 	{
 		foreach (Node node in nodes)
 		{
-			CollectNodeKeys(node, keys, depth);
+			CollectNodeKeys(node, keys, seen);
 		}
 	}
 
-	private void CollectNodeKeys(Node node, List<DimKey> keys, int depth)
+	private void CollectNodeKeys(Node node, List<DimKey> keys, HashSet<string> seen)
 	{
 		switch (node.Kind)
 		{
 			case NodeKind.Slot:
 				AddKeys(node.Ref, keys);
 				break;
+			case NodeKind.BadSlot:
+				AddOnce(keys, new DimKey(-1, -1));
+				break;
 			case NodeKind.Optional:
-				CollectKeys(node.Children, keys, depth);
+				CollectKeys(node.Children, keys, seen);
 				break;
 			case NodeKind.Choice:
-				node.Options.ForEach(option => CollectKeys(option, keys, depth));
+				node.Options.ForEach(option => CollectKeys(option, keys, seen));
 				break;
 			case NodeKind.If:
-				node.Branches.ForEach(branch => CollectKeys(branch.Body, keys, depth));
+				node.Branches.ForEach(branch => CollectKeys(branch.Body, keys, seen));
 				break;
-			case NodeKind.Snippet
-				when depth < MAX_SNIPPET_DEPTH && _resolve(node.Text) is List<Node> body:
-				CollectKeys(body, keys, depth + 1);
+			case NodeKind.Snippet:
+				CollectSnippetKeys(node, keys, seen);
 				break;
 			default:
 				break;
+		}
+	}
+
+	private void CollectSnippetKeys(Node node, List<DimKey> keys, HashSet<string> seen)
+	{
+		if (_resolve(node.Text) is not List<Node> body)
+		{
+			AddOnce(keys, new DimKey(-1, -1));
+		}
+		else if (seen.Add(node.Text))
+		{
+			CollectKeys(body, keys, seen);
 		}
 	}
 
@@ -328,6 +380,7 @@ internal sealed class TemplateCompiler
 				AddLiteral(_strings, expr.Slot, expr.Text);
 				break;
 			case ExprKind.NumberToSlot or ExprKind.TextToSlot:
+				_pairs.Add((expr.Slot, expr.OtherSlot));
 				AddDim(new DimKey(expr.Slot, -1));
 				AddDim(new DimKey(expr.OtherSlot, -1));
 				break;

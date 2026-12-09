@@ -93,7 +93,7 @@ internal ref struct TemplateTidier
 		{
 			AppendPunctuation(c);
 		}
-		else if (c is ')' or ']' or '}' or '”' or '’')
+		else if (c is ')' or ']' or '}' or '”')
 		{
 			AppendCloser(c);
 		}
@@ -123,7 +123,7 @@ internal ref struct TemplateTidier
 	private readonly bool AfterOpener() =>
 		_length > 0
 		&& (
-			_output[_length - 1] is '(' or '[' or '{' or '“' or '‘'
+			_output[_length - 1] is '(' or '[' or '{' or '“'
 			|| (_output[_length - 1] == '"' && _quoteOpen)
 		);
 

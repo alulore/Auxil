@@ -32,6 +32,9 @@ internal sealed class Node
 	internal static Node Slot(SlotRef slotRef, int line, int column) =>
 		new(NodeKind.Slot, string.Empty, line, column) { Ref = slotRef };
 
+	internal static Node BadSlot(int line, int column) =>
+		new(NodeKind.BadSlot, string.Empty, line, column);
+
 	internal static Node Choice(int line, int column) =>
 		new(NodeKind.Choice, string.Empty, line, column);
 
