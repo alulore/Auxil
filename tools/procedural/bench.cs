@@ -11,6 +11,7 @@ const int GRID = 512;
 const double STEP = 0.7310585786;
 
 Noise noise = new(new Seed(2024), 0.05);
+Noise single = new(new Seed(2024), 0.05) { Layers = 1, WarpStrength = 20 };
 Cells cells = new(new Seed(2024), 8);
 float[] grid = new float[GRID * GRID];
 double sink = 0;
@@ -26,7 +27,8 @@ Report("At 2D float", n => Loop(n, (x, y, z) => noise.At((float)x, (float)y)));
 Report("At 3D double", n => Loop(n, (x, y, z) => noise.At(x, y, z)));
 Report("At 3D float", n => Loop(n, (x, y, z) => noise.At((float)x, (float)y, (float)z)));
 Report("Layered 2D (4 layers)", n => Loop(n, (x, y, z) => noise.Layered(x, y)));
-Report("Warped 2D", n => Loop(n, (x, y, z) => noise.Warped(x, y, 20)));
+Report("Warped 2D (4 layers)", n => Loop(n, (x, y, z) => noise.Warped(x, y)));
+Report("Warped 2D (1 layer)", n => Loop(n, (x, y, z) => single.Warped(x, y)));
 Report("Loop (period 1000)", n => Loop(n, (x, y, z) => noise.Loop(x, 1000)));
 Report("Tiled 2D (1000 x 1000)", n => Loop(n, (x, y, z) => noise.Tiled(x, y, 1000, 1000)));
 Report("Cells.At", n => Loop(n, (x, y, z) => cells.At(x, y).Distance));

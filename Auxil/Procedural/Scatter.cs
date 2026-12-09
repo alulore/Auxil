@@ -32,10 +32,10 @@ public static class Scatter
 	/// <param name="attempts">How many candidates to try around a point before giving up on it. 30 is a good value.</param>
 	/// <param name="allowed">
 	/// Optional filter: a point is only used where it returns true, for example to keep points out of
-	/// water. Spreading starts from the first allowed spot found and grows from there, so regions
-	/// the filter cuts off from it by a gap wider than two minimum distances stay empty.
+	/// water. Spreading starts from the first allowed spot found and grows from there. Regions the
+	/// filter cuts off from it are found afterwards by trying every cell the growth missed.
 	/// </param>
-	/// <returns>The points in the order they were found. Empty if the filter never allowed a start.</returns>
+	/// <returns>The points in the order they were found. Empty if the filter allows nowhere a point fits.</returns>
 	public static IReadOnlyList<Vector2> Points(
 		Dice dice,
 		float width,
@@ -53,13 +53,19 @@ public static class Scatter
 
 		Sampler sampler = new(width, height, minDistance, allowed);
 
-		if (!TryStart(dice, width, height, allowed, out Vector2 first))
+		if (TryStart(dice, width, height, allowed, out Vector2 first))
 		{
-			return sampler.Points;
+			sampler.Place(first);
+			Grow(sampler, dice, attempts, minDistance);
 		}
 
-		sampler.Place(first);
+		FillGaps(sampler, dice, attempts, minDistance);
 
+		return sampler.Points;
+	}
+
+	private static void Grow(Sampler sampler, Dice dice, int attempts, float minDistance)
+	{
 		while (sampler.Active.Count > 0)
 		{
 			int slot = dice.Range(0, sampler.Active.Count);
@@ -83,8 +89,41 @@ public static class Scatter
 				sampler.Active.RemoveAt(sampler.Active.Count - 1);
 			}
 		}
+	}
 
-		return sampler.Points;
+	/// <summary>
+	/// Walks the background grid row by row. Wherever a cell has room for a point that growth never
+	/// reached, such as the far side of a masked-out strip, it tries random spots in that cell and
+	/// grows again from the first that fits.
+	/// </summary>
+	private static void FillGaps(Sampler sampler, Dice dice, int attempts, float minDistance)
+	{
+		for (int row = 0; row < sampler.Rows; row++)
+		{
+			for (int column = 0; column < sampler.Columns; column++)
+			{
+				if (sampler.CanHold(column, row) && TrySeed(sampler, dice, attempts, column, row))
+				{
+					Grow(sampler, dice, attempts, minDistance);
+				}
+			}
+		}
+	}
+
+	private static bool TrySeed(Sampler sampler, Dice dice, int attempts, int column, int row)
+	{
+		for (int attempt = 0; attempt < attempts; attempt++)
+		{
+			Vector2 candidate = sampler.RandomIn(dice, column, row);
+
+			if (sampler.Fits(candidate))
+			{
+				sampler.Place(candidate);
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private static bool TryStart(
@@ -147,8 +186,6 @@ public static class Scatter
 		private readonly float _minDistance;
 		private readonly Func<Vector2, bool>? _allowed;
 		private readonly double _cell;
-		private readonly int _columns;
-		private readonly int _rows;
 		private readonly int[] _grid;
 
 		internal Sampler(float width, float height, float minDistance, Func<Vector2, bool>? allowed)
@@ -158,10 +195,14 @@ public static class Scatter
 			_minDistance = minDistance;
 			_allowed = allowed;
 			_cell = minDistance / SQRT_2;
-			_columns = (int)Math.Ceiling(width / _cell);
-			_rows = (int)Math.Ceiling(height / _cell);
-			_grid = new int[checked(_columns * _rows)];
+			Columns = (int)Math.Ceiling(width / _cell);
+			Rows = (int)Math.Ceiling(height / _cell);
+			_grid = new int[checked(Columns * Rows)];
 		}
+
+		internal int Columns { get; }
+
+		internal int Rows { get; }
 
 		internal List<Vector2> Points { get; } = [];
 
@@ -171,8 +212,15 @@ public static class Scatter
 		{
 			Points.Add(point);
 			Active.Add(Points.Count - 1);
-			_grid[(CellRow(point.Y) * _columns) + CellColumn(point.X)] = Points.Count;
+			_grid[(CellRow(point.Y) * Columns) + CellColumn(point.X)] = Points.Count;
 		}
+
+		/// <summary>True when the cell is empty and no single point already covers all of it.</summary>
+		internal bool CanHold(int column, int row) =>
+			_grid[(row * Columns) + column] == 0 && !IsCovered(column, row);
+
+		internal Vector2 RandomIn(Dice dice, int column, int row) =>
+			new((float)((column + dice.Double()) * _cell), (float)((row + dice.Double()) * _cell));
 
 		internal bool Fits(Vector2 point)
 		{
@@ -181,27 +229,54 @@ public static class Scatter
 				return false;
 			}
 
-			if (_allowed is not null && !_allowed(point))
+			return !HasNeighbour(point) && (_allowed is null || _allowed(point));
+		}
+
+		private bool IsCovered(int column, int row)
+		{
+			double left = column * _cell;
+			double top = row * _cell;
+			double limit = (double)_minDistance * _minDistance;
+			int lastRow = Math.Min(Rows - 1, row + NEIGHBOUR_REACH);
+			int lastColumn = Math.Min(Columns - 1, column + NEIGHBOUR_REACH);
+
+			for (int j = Math.Max(0, row - NEIGHBOUR_REACH); j <= lastRow; j++)
 			{
-				return false;
+				for (int i = Math.Max(0, column - NEIGHBOUR_REACH); i <= lastColumn; i++)
+				{
+					int stored = _grid[(j * Columns) + i];
+
+					if (stored != 0 && FarthestCorner(Points[stored - 1], left, top) < limit)
+					{
+						return true;
+					}
+				}
 			}
 
-			return !HasNeighbour(point);
+			return false;
+		}
+
+		private double FarthestCorner(Vector2 point, double left, double top)
+		{
+			double dx = Math.Max(Math.Abs(point.X - left), Math.Abs(point.X - (left + _cell)));
+			double dy = Math.Max(Math.Abs(point.Y - top), Math.Abs(point.Y - (top + _cell)));
+
+			return (dx * dx) + (dy * dy);
 		}
 
 		private bool HasNeighbour(Vector2 point)
 		{
 			int column = CellColumn(point.X);
 			int row = CellRow(point.Y);
-			int lastRow = Math.Min(_rows - 1, row + NEIGHBOUR_REACH);
-			int lastColumn = Math.Min(_columns - 1, column + NEIGHBOUR_REACH);
+			int lastRow = Math.Min(Rows - 1, row + NEIGHBOUR_REACH);
+			int lastColumn = Math.Min(Columns - 1, column + NEIGHBOUR_REACH);
 			float limit = _minDistance * _minDistance;
 
 			for (int j = Math.Max(0, row - NEIGHBOUR_REACH); j <= lastRow; j++)
 			{
 				for (int i = Math.Max(0, column - NEIGHBOUR_REACH); i <= lastColumn; i++)
 				{
-					int stored = _grid[(j * _columns) + i];
+					int stored = _grid[(j * Columns) + i];
 
 					if (stored != 0 && Vector2.DistanceSquared(Points[stored - 1], point) < limit)
 					{
@@ -213,8 +288,8 @@ public static class Scatter
 			return false;
 		}
 
-		private int CellColumn(float x) => Math.Min(_columns - 1, (int)(x / _cell));
+		private int CellColumn(float x) => Math.Min(Columns - 1, (int)(x / _cell));
 
-		private int CellRow(float y) => Math.Min(_rows - 1, (int)(y / _cell));
+		private int CellRow(float y) => Math.Min(Rows - 1, (int)(y / _cell));
 	}
 }

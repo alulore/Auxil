@@ -27,28 +27,16 @@ public sealed class Noise
 	private const ulong WARP_X = 0x57415250580001;
 	private const ulong WARP_Y = 0x57415250590002;
 	private const ulong WARP_Z = 0x574152505A0003;
-	private const double DEFAULT_LACUNARITY = 2.0;
-	private const double DEFAULT_PERSISTENCE = 0.5;
-
 	private readonly ulong _key;
 	private readonly ulong _warpX;
 	private readonly ulong _warpY;
 	private readonly ulong _warpZ;
 
-	/// <summary>Creates noise for a seed.</summary>
+	/// <summary>Creates noise for a seed. Set the other settings with an object initializer.</summary>
 	/// <param name="seed">The seed that decides every value.</param>
 	/// <param name="frequency">How many noise features fit in one unit. Higher is busier.</param>
 	public Noise(Seed seed, double frequency = 1)
 	{
-		if (!double.IsFinite(frequency) || frequency <= 0)
-		{
-			throw new ArgumentOutOfRangeException(
-				nameof(frequency),
-				frequency,
-				"The frequency must be finite and greater than zero."
-			);
-		}
-
 		Seed = seed;
 		Frequency = frequency;
 		_key = Mix.Combine(seed.Value, NOISE_SALT);
@@ -60,8 +48,71 @@ public sealed class Noise
 	/// <summary>The seed that decides every value.</summary>
 	public Seed Seed { get; }
 
-	/// <summary>How many noise features fit in one unit.</summary>
-	public double Frequency { get; }
+	/// <summary>How many noise features fit in one unit. Finite and greater than zero.</summary>
+	public double Frequency
+	{
+		get;
+		init
+		{
+			ThrowIfBadSetting(value, nameof(Frequency));
+			field = value;
+		}
+	}
+
+	/// <summary>How many layers <c>Layered</c>, <c>Ridged</c>, <c>Turbulence</c>, <c>Warped</c> and <c>FillLayered</c> add. At least 1, 4 by default.</summary>
+	public int Layers
+	{
+		get;
+		init
+		{
+			ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+			field = value;
+		}
+	} = 4;
+
+	/// <summary>How much finer each layer is than the last. Finite and greater than zero, 2 by default.</summary>
+	public double Lacunarity
+	{
+		get;
+		init
+		{
+			ThrowIfBadSetting(value, nameof(Lacunarity));
+			field = value;
+		}
+	} = 2;
+
+	/// <summary>How much of the amplitude each layer keeps from the last. Finite and greater than zero, 0.5 by default.</summary>
+	public double Persistence
+	{
+		get;
+		init
+		{
+			ThrowIfBadSetting(value, nameof(Persistence));
+			field = value;
+		}
+	} = 0.5;
+
+	/// <summary>
+	/// How far <c>Warped</c> shifts a position at most, in the same units as the position. Finite, 1
+	/// by default. Zero turns the warp off.
+	/// </summary>
+	public double WarpStrength
+	{
+		get;
+		init
+		{
+			if (!double.IsFinite(value))
+			{
+				throw new ArgumentOutOfRangeException(
+					nameof(value),
+					value,
+					"The value must be finite."
+				);
+			}
+
+			field = value;
+		}
+	} = 1;
 
 	/// <summary>One-dimensional gradient noise in [-1, 1].</summary>
 	/// <param name="x">The position.</param>
@@ -95,169 +146,68 @@ public sealed class Noise
 	public float At(float x, float y, float z) => (float)At((double)x, y, z);
 
 	/// <summary>
-	/// Fractal noise: several layers of 1D noise, each finer and fainter than the last, so a hill has
-	/// bumps and the bumps have grit. The sum is divided by the total amplitude, so it stays in [-1, 1].
+	/// Fractal noise: <see cref="Layers" /> layers of 1D noise, each finer and fainter than the last,
+	/// so a hill has bumps and the bumps have grit. The sum is divided by the total amplitude, so it
+	/// stays in [-1, 1]. One layer equals <see cref="At(double)" />.
 	/// </summary>
 	/// <param name="x">The position.</param>
-	/// <param name="layers">How many layers to add, at least 1. One layer equals <see cref="At(double)" />.</param>
-	/// <param name="lacunarity">How much finer each layer is.</param>
-	/// <param name="persistence">How much of the amplitude each layer keeps.</param>
-	public double Layered(
-		double x,
-		int layers = 4,
-		double lacunarity = DEFAULT_LACUNARITY,
-		double persistence = DEFAULT_PERSISTENCE
-	)
-	{
-		ThrowIfNoLayers(layers);
-
-		return NoiseCore.Fractal(_key, x * Frequency, layers, lacunarity, persistence);
-	}
+	public double Layered(double x) =>
+		NoiseCore.Fractal(_key, x * Frequency, Layers, Lacunarity, Persistence);
 
 	/// <summary>Fractal 1D noise in [-1, 1].</summary>
 	/// <param name="x">The position.</param>
-	/// <param name="layers">How many layers to add, at least 1.</param>
-	/// <param name="lacunarity">How much finer each layer is.</param>
-	/// <param name="persistence">How much of the amplitude each layer keeps.</param>
-	public float Layered(
-		float x,
-		int layers = 4,
-		float lacunarity = 2f,
-		float persistence = 0.5f
-	) => (float)Layered((double)x, layers, lacunarity, persistence);
+	public float Layered(float x) => (float)Layered((double)x);
 
 	/// <summary>
-	/// Fractal noise: several layers of 2D simplex noise, each finer and fainter than the last. The
-	/// sum is divided by the total amplitude, so it stays in [-1, 1]. Each layer uses its own derived
-	/// seed so the layers do not line up.
+	/// Fractal noise: <see cref="Layers" /> layers of 2D simplex noise, each finer and fainter than
+	/// the last. The sum is divided by the total amplitude, so it stays in [-1, 1]. Each layer uses
+	/// its own derived seed so the layers do not line up.
 	/// </summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
-	/// <param name="layers">How many layers to add, at least 1. One layer equals <see cref="At(double, double)" />.</param>
-	/// <param name="lacunarity">How much finer each layer is.</param>
-	/// <param name="persistence">How much of the amplitude each layer keeps.</param>
-	public double Layered(
-		double x,
-		double y,
-		int layers = 4,
-		double lacunarity = DEFAULT_LACUNARITY,
-		double persistence = DEFAULT_PERSISTENCE
-	)
-	{
-		ThrowIfNoLayers(layers);
-
-		return NoiseCore.Fractal(
-			_key,
-			x * Frequency,
-			y * Frequency,
-			layers,
-			lacunarity,
-			persistence
-		);
-	}
+	public double Layered(double x, double y) =>
+		NoiseCore.Fractal(_key, x * Frequency, y * Frequency, Layers, Lacunarity, Persistence);
 
 	/// <summary>Fractal 2D noise in [-1, 1].</summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
-	/// <param name="layers">How many layers to add, at least 1.</param>
-	/// <param name="lacunarity">How much finer each layer is.</param>
-	/// <param name="persistence">How much of the amplitude each layer keeps.</param>
-	public float Layered(
-		float x,
-		float y,
-		int layers = 4,
-		float lacunarity = 2f,
-		float persistence = 0.5f
-	) => (float)Layered((double)x, y, layers, lacunarity, persistence);
+	public float Layered(float x, float y) => (float)Layered((double)x, y);
 
 	/// <summary>Fractal 3D noise in [-1, 1].</summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
 	/// <param name="z">The z position.</param>
-	/// <param name="layers">How many layers to add, at least 1.</param>
-	/// <param name="lacunarity">How much finer each layer is.</param>
-	/// <param name="persistence">How much of the amplitude each layer keeps.</param>
-	public double Layered(
-		double x,
-		double y,
-		double z,
-		int layers = 4,
-		double lacunarity = DEFAULT_LACUNARITY,
-		double persistence = DEFAULT_PERSISTENCE
-	)
-	{
-		ThrowIfNoLayers(layers);
-
-		return NoiseCore.Fractal(
+	public double Layered(double x, double y, double z) =>
+		NoiseCore.Fractal(
 			_key,
 			x * Frequency,
 			y * Frequency,
 			z * Frequency,
-			layers,
-			lacunarity,
-			persistence
+			Layers,
+			Lacunarity,
+			Persistence
 		);
-	}
 
 	/// <summary>Fractal 3D noise in [-1, 1].</summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
 	/// <param name="z">The z position.</param>
-	/// <param name="layers">How many layers to add, at least 1.</param>
-	/// <param name="lacunarity">How much finer each layer is.</param>
-	/// <param name="persistence">How much of the amplitude each layer keeps.</param>
-	public float Layered(
-		float x,
-		float y,
-		float z,
-		int layers = 4,
-		float lacunarity = 2f,
-		float persistence = 0.5f
-	) => (float)Layered((double)x, y, z, layers, lacunarity, persistence);
+	public float Layered(float x, float y, float z) => (float)Layered((double)x, y, z);
 
 	/// <summary>
 	/// Ridged multifractal noise: sharp crests where the base noise crosses zero, good for mountain
-	/// ranges. Each layer is <c>(1 - |n|)²</c>, weighted by how high the layer below reached so
+	/// ranges. Each layer is <c>(1 - |n|)�</c>, weighted by how high the layer below reached so
 	/// ridges pile up on ridges. The result is in [0, 1], with 1 on the crests.
 	/// </summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
-	/// <param name="layers">How many layers to add, at least 1.</param>
-	/// <param name="lacunarity">How much finer each layer is.</param>
-	/// <param name="persistence">How much of the amplitude each layer keeps.</param>
-	public double Ridged(
-		double x,
-		double y,
-		int layers = 4,
-		double lacunarity = DEFAULT_LACUNARITY,
-		double persistence = DEFAULT_PERSISTENCE
-	)
-	{
-		ThrowIfNoLayers(layers);
-
-		return NoiseCore.Ridged(
-			_key,
-			x * Frequency,
-			y * Frequency,
-			layers,
-			lacunarity,
-			persistence
-		);
-	}
+	public double Ridged(double x, double y) =>
+		NoiseCore.Ridged(_key, x * Frequency, y * Frequency, Layers, Lacunarity, Persistence);
 
 	/// <summary>Ridged multifractal noise in [0, 1].</summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
-	/// <param name="layers">How many layers to add, at least 1.</param>
-	/// <param name="lacunarity">How much finer each layer is.</param>
-	/// <param name="persistence">How much of the amplitude each layer keeps.</param>
-	public float Ridged(
-		float x,
-		float y,
-		int layers = 4,
-		float lacunarity = 2f,
-		float persistence = 0.5f
-	) => (float)Ridged((double)x, y, layers, lacunarity, persistence);
+	public float Ridged(float x, float y) => (float)Ridged((double)x, y);
 
 	/// <summary>
 	/// Turbulence: the layers' absolute values added up, which gives billowy clouds and creased
@@ -265,143 +215,66 @@ public sealed class Noise
 	/// </summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
-	/// <param name="layers">How many layers to add, at least 1.</param>
-	/// <param name="lacunarity">How much finer each layer is.</param>
-	/// <param name="persistence">How much of the amplitude each layer keeps.</param>
-	public double Turbulence(
-		double x,
-		double y,
-		int layers = 4,
-		double lacunarity = DEFAULT_LACUNARITY,
-		double persistence = DEFAULT_PERSISTENCE
-	)
-	{
-		ThrowIfNoLayers(layers);
-
-		return NoiseCore.Turbulence(
-			_key,
-			x * Frequency,
-			y * Frequency,
-			layers,
-			lacunarity,
-			persistence
-		);
-	}
+	public double Turbulence(double x, double y) =>
+		NoiseCore.Turbulence(_key, x * Frequency, y * Frequency, Layers, Lacunarity, Persistence);
 
 	/// <summary>Turbulence in [0, 1].</summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
-	/// <param name="layers">How many layers to add, at least 1.</param>
-	/// <param name="lacunarity">How much finer each layer is.</param>
-	/// <param name="persistence">How much of the amplitude each layer keeps.</param>
-	public float Turbulence(
-		float x,
-		float y,
-		int layers = 4,
-		float lacunarity = 2f,
-		float persistence = 0.5f
-	) => (float)Turbulence((double)x, y, layers, lacunarity, persistence);
+	public float Turbulence(float x, float y) => (float)Turbulence((double)x, y);
 
 	/// <summary>
-	/// Domain warp: moves the sample point by two more noise lookups (from derived seeds) before
-	/// sampling, which bends straight features into swirls and rivers. The result is in [-1, 1].
+	/// Domain warp: moves the sample point by two more noise lookups (from derived seeds, shifting by
+	/// up to <see cref="WarpStrength" />) before sampling, which bends straight features into swirls
+	/// and rivers. The warp and the sample use <see cref="Layers" /> layers. The result is in [-1, 1].
 	/// </summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
-	/// <param name="strength">The largest shift, in the same units as the position. Zero gives no warp.</param>
-	/// <param name="layers">How many fractal layers the warp and the sample use, at least 1.</param>
-	public double Warped(double x, double y, double strength, int layers = 1)
+	public double Warped(double x, double y)
 	{
-		ThrowIfNoLayers(layers);
-
 		double px = x * Frequency;
 		double py = y * Frequency;
-		double shift = strength * Frequency;
-		double wx = NoiseCore.Fractal(
-			_warpX,
-			px,
-			py,
-			layers,
-			DEFAULT_LACUNARITY,
-			DEFAULT_PERSISTENCE
-		);
-		double wy = NoiseCore.Fractal(
-			_warpY,
-			px,
-			py,
-			layers,
-			DEFAULT_LACUNARITY,
-			DEFAULT_PERSISTENCE
-		);
+		double shift = WarpStrength * Frequency;
+		double wx = NoiseCore.Fractal(_warpX, px, py, Layers, Lacunarity, Persistence);
+		double wy = NoiseCore.Fractal(_warpY, px, py, Layers, Lacunarity, Persistence);
 
 		return NoiseCore.Fractal(
 			_key,
 			px + (wx * shift),
 			py + (wy * shift),
-			layers,
-			DEFAULT_LACUNARITY,
-			DEFAULT_PERSISTENCE
+			Layers,
+			Lacunarity,
+			Persistence
 		);
 	}
 
 	/// <summary>Domain-warped 2D noise in [-1, 1].</summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
-	/// <param name="strength">The largest shift, in the same units as the position.</param>
-	/// <param name="layers">How many fractal layers the warp and the sample use, at least 1.</param>
-	public float Warped(float x, float y, float strength, int layers = 1) =>
-		(float)Warped((double)x, y, strength, layers);
+	public float Warped(float x, float y) => (float)Warped((double)x, y);
 
 	/// <summary>Domain-warped 3D noise in [-1, 1].</summary>
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
 	/// <param name="z">The z position.</param>
-	/// <param name="strength">The largest shift, in the same units as the position.</param>
-	/// <param name="layers">How many fractal layers the warp and the sample use, at least 1.</param>
-	public double Warped(double x, double y, double z, double strength, int layers = 1)
+	public double Warped(double x, double y, double z)
 	{
-		ThrowIfNoLayers(layers);
-
 		double px = x * Frequency;
 		double py = y * Frequency;
 		double pz = z * Frequency;
-		double shift = strength * Frequency;
-		double wx = NoiseCore.Fractal(
-			_warpX,
-			px,
-			py,
-			pz,
-			layers,
-			DEFAULT_LACUNARITY,
-			DEFAULT_PERSISTENCE
-		);
-		double wy = NoiseCore.Fractal(
-			_warpY,
-			px,
-			py,
-			pz,
-			layers,
-			DEFAULT_LACUNARITY,
-			DEFAULT_PERSISTENCE
-		);
-		double wz = NoiseCore.Fractal(
-			_warpZ,
-			px,
-			py,
-			pz,
-			layers,
-			DEFAULT_LACUNARITY,
-			DEFAULT_PERSISTENCE
-		);
+		double shift = WarpStrength * Frequency;
+		double wx = NoiseCore.Fractal(_warpX, px, py, pz, Layers, Lacunarity, Persistence);
+		double wy = NoiseCore.Fractal(_warpY, px, py, pz, Layers, Lacunarity, Persistence);
+		double wz = NoiseCore.Fractal(_warpZ, px, py, pz, Layers, Lacunarity, Persistence);
 
 		return NoiseCore.Fractal(
 			_key,
 			px + (wx * shift),
 			py + (wy * shift),
 			pz + (wz * shift),
-			layers,
-			DEFAULT_LACUNARITY,
-			DEFAULT_PERSISTENCE
+			Layers,
+			Lacunarity,
+			Persistence
 		);
 	}
 
@@ -409,10 +282,7 @@ public sealed class Noise
 	/// <param name="x">The x position.</param>
 	/// <param name="y">The y position.</param>
 	/// <param name="z">The z position.</param>
-	/// <param name="strength">The largest shift, in the same units as the position.</param>
-	/// <param name="layers">How many fractal layers the warp and the sample use, at least 1.</param>
-	public float Warped(float x, float y, float z, float strength, int layers = 1) =>
-		(float)Warped((double)x, y, z, strength, layers);
+	public float Warped(float x, float y, float z) => (float)Warped((double)x, y, z);
 
 	/// <summary>
 	/// One-dimensional gradient noise that repeats exactly every <paramref name="period" />, for
@@ -510,7 +380,8 @@ public sealed class Noise
 
 	/// <summary>
 	/// Fills a grid with fractal 2D noise, row by row, with no allocation. Cell <c>(column, row)</c>
-	/// holds <c>Layered(startX + column * step, startY + row * step, layers)</c>.
+	/// holds <c>Layered(startX + column * step, startY + row * step)</c>, using the
+	/// <see cref="Layers" />, <see cref="Lacunarity" /> and <see cref="Persistence" /> settings.
 	/// </summary>
 	/// <param name="output">Receives <c>width * height</c> values, row by row. It may be longer.</param>
 	/// <param name="width">The number of columns.</param>
@@ -518,19 +389,16 @@ public sealed class Noise
 	/// <param name="startX">The x position of the first column.</param>
 	/// <param name="startY">The y position of the first row.</param>
 	/// <param name="step">The distance between neighbouring cells.</param>
-	/// <param name="layers">How many layers to add, at least 1. Each is twice as fine and half as strong as the last.</param>
 	public void FillLayered(
 		Span<float> output,
 		int width,
 		int height,
 		float startX,
 		float startY,
-		float step,
-		int layers = 4
+		float step
 	)
 	{
 		ThrowIfBadGrid(output, width, height);
-		ThrowIfNoLayers(layers);
 
 		int index = 0;
 
@@ -543,28 +411,21 @@ public sealed class Noise
 			{
 				float x = startX + (column * step);
 				output[index++] = (float)
-					NoiseCore.Fractal(
-						_key,
-						x * Frequency,
-						py,
-						layers,
-						DEFAULT_LACUNARITY,
-						DEFAULT_PERSISTENCE
-					);
+					NoiseCore.Fractal(_key, x * Frequency, py, Layers, Lacunarity, Persistence);
 			}
 		}
 	}
 
 	private long CellCount(double size) => Math.Max(1L, (long)Math.Round(size * Frequency));
 
-	private static void ThrowIfNoLayers(int layers)
+	private static void ThrowIfBadSetting(double value, string name)
 	{
-		if (layers < 1)
+		if (!double.IsFinite(value) || value <= 0)
 		{
 			throw new ArgumentOutOfRangeException(
-				nameof(layers),
-				layers,
-				"At least one layer is needed."
+				name,
+				value,
+				"The value must be finite and greater than zero."
 			);
 		}
 	}
