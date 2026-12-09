@@ -153,7 +153,15 @@ public sealed class TemplateLibrary
 		PropagateBroken();
 		CompileAll();
 		WarnUnused();
-		_validationErrors = Template.Order(_validationErrors);
+		_validationErrors =
+		[
+			.. _validationErrors
+				.OrderBy(error =>
+					error.Source is null ? int.MaxValue : _names.IndexOf(error.Source)
+				)
+				.ThenBy(error => error.Line)
+				.ThenBy(error => error.Column),
+		];
 	}
 
 	private void FindUnknownSnippets()

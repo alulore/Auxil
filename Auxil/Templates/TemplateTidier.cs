@@ -25,20 +25,20 @@ internal ref struct TemplateTidier
 			return raw.ToString();
 		}
 
-		int length = raw.Length;
+		int size = raw.Length * 2;
 
-		if (length <= STACK_LIMIT)
+		if (size <= STACK_LIMIT)
 		{
-			Span<char> buffer = stackalloc char[STACK_LIMIT];
+			Span<char> buffer = stackalloc char[size];
 
-			return Tidy(raw, buffer[..length], options);
+			return Tidy(raw, buffer, options);
 		}
 
-		char[] rented = ArrayPool<char>.Shared.Rent(length);
+		char[] rented = ArrayPool<char>.Shared.Rent(size);
 
 		try
 		{
-			return Tidy(raw, rented.AsSpan(0, length), options);
+			return Tidy(raw, rented.AsSpan(0, size), options);
 		}
 		finally
 		{
@@ -46,21 +46,13 @@ internal ref struct TemplateTidier
 		}
 	}
 
-	internal static string Apply(string text, TemplateTidy options)
+	private static string Tidy(StringBuilder raw, Span<char> buffer, TemplateTidy options)
 	{
-		Span<char> output =
-			text.Length <= STACK_LIMIT ? stackalloc char[STACK_LIMIT] : new char[text.Length];
+		int length = buffer.Length / 2;
+		Span<char> input = buffer[..length];
+		raw.CopyTo(0, input, length);
 
-		return new TemplateTidier(output, options).Run(text);
-	}
-
-	private static string Tidy(StringBuilder raw, Span<char> input, TemplateTidy options)
-	{
-		raw.CopyTo(0, input, input.Length);
-		Span<char> output =
-			input.Length <= STACK_LIMIT ? stackalloc char[STACK_LIMIT] : new char[input.Length];
-
-		return new TemplateTidier(output, options).Run(input);
+		return new TemplateTidier(buffer[length..], options).Run(input);
 	}
 
 	private string Run(ReadOnlySpan<char> input)

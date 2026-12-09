@@ -45,7 +45,7 @@ internal static class TemplateSchemaJson
 
 		string name = ReadString(slot, "name");
 		string type = ReadString(slot, "type");
-		CheckKeys(slot, name);
+		CheckKeys(slot, name, type);
 
 		switch (type)
 		{
@@ -68,16 +68,21 @@ internal static class TemplateSchemaJson
 		}
 	}
 
-	private static void CheckKeys(JsonElement slot, string name)
+	private static void CheckKeys(JsonElement slot, string name, string type)
 	{
+		string[] allowed = type switch
+		{
+			"text" => ["name", "type", "properties"],
+			"number" => ["name", "type", "min", "max"],
+			"oneOf" => ["name", "type", "values"],
+			_ => ["name", "type"],
+		};
+
 		foreach (JsonProperty property in slot.EnumerateObject())
 		{
-			if (
-				property.Name
-				is not ("name" or "type" or "properties" or "min" or "max" or "values")
-			)
+			if (!allowed.Contains(property.Name))
 			{
-				throw new JsonException($"{name}: unexpected \"{property.Name}\".");
+				throw new JsonException($"{name}: a {type} slot cannot have \"{property.Name}\".");
 			}
 		}
 	}
