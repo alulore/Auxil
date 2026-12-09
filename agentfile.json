@@ -12,7 +12,7 @@
     "workspace-hygiene"
   ],
   "files": {
-    "AGENTS.md": "6200c30ad407051477a0193d84c705d1b270b297d2b0aed6248c04a2aed89d09",
+    "AGENTS.md": "c39caed34de0233af69b2d1d4becd88562c1a7cd334a471d3c8aed051b2a18d5",
     ".agentfile/Agentfile.props": "b9985afbb2cb3b8edebf15e1e72ecede1a8000f2881b7dbf39ccfaa8c35eb3b8",
     ".agentfile/Agentfile.targets": "c60f29f43401414ed723c94485ed609b1e3ab2e4e6f68c5b1dedc4370166174c",
     ".agentfile/CodeMetricsConfig.txt": "ec6b5d6f02f461a780b81f167bd358ac6909185a914a8551700f8dfe25c388f4",
