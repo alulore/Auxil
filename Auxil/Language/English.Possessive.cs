@@ -30,6 +30,6 @@ public sealed partial class English
 			return text + "'";
 		}
 
-		return $"{text}'{(shouting ? Culture.TextInfo.ToUpper("s") : "s")}";
+		return text + (shouting ? "'S" : "'s");
 	}
 }

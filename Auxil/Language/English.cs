@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Auxil.Language;
 
 /// <summary>
@@ -7,6 +9,11 @@ namespace Auxil.Language;
 /// Every helper is culture-invariant and works on grapheme clusters, never the current culture.
 /// </summary>
 [PublicAPI]
+[SuppressMessage(
+	"Performance",
+	"CA1822:Mark members as static",
+	Justification = "Instance API by design: language objects are used polymorphically via ILanguage and Languages.English."
+)]
 public sealed partial class English : LanguageBase
 {
 	internal English()

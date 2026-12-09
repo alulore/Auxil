@@ -23,6 +23,6 @@ The suffix and sound rules themselves are code in `Auxil/Language/English.*.cs`;
 | `article-a-prefixes.json` | list | Word starts that take "a" although the letter is a vowel (yoo sound): uni-, use-, eu-. |
 | `article-a-words.json` | list | Whole words that take "a" although they start with a vowel (w sound), also when written in capitals: one, once, ewe. |
 | `article-acronym-words.json` | list | Acronyms said as words, so "a NASA", not "an NASA". |
-| `title-minor-words.json` | list | Words that stay lower case inside a title: a, the, of, up. |
+| `title-minor-words.json` | list | Words that stay lower case inside a title: short prepositions, articles and conjunctions, close to Chicago style (a, the, and, of, in, with, from, than). "up" is left out because it is usually a verb particle ("What Are You Up To"). |
 | `verb-third-person.json` | base to form | Irregular verbs after he, she, it: go to goes, have to has. |
 | `verb-modals.json` | list | Verbs that never change with the subject: can, must, will. |

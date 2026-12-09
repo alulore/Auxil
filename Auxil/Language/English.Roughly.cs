@@ -17,7 +17,7 @@ public sealed partial class English
 		return count switch
 		{
 			0 => "none",
-			1 => NumberInWords(1),
+			1 => "one",
 			2 => "a couple",
 			< 5 => "a few",
 			< 10 => "several",

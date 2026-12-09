@@ -143,18 +143,23 @@ public sealed class EnglishPluralTests
 
 	[Theory]
 	[InlineData("Wolf", "Wolves")]
-	[InlineData("WOLF", "WOLVES")]
+	[InlineData("WOLF", "WOLFs")]
 	[InlineData("Child", "Children")]
-	[InlineData("CHILD", "CHILDREN")]
+	[InlineData("MONSTER", "MONSTERS")]
 	[InlineData("Man", "Men")]
 	[InlineData("Mouse", "Mice")]
 	[InlineData("Person", "People")]
 	[InlineData("City", "Cities")]
-	[InlineData("CITY", "CITIES")]
-	[InlineData("BOX", "BOXES")]
-	[InlineData("UFO", "UFOS")]
-	[InlineData("SWORD", "SWORDS")]
-	[InlineData("CD", "CDS")]
+	[InlineData("CITY", "CITYs")]
+	[InlineData("BOX", "BOXes")]
+	[InlineData("UFO", "UFOs")]
+	[InlineData("SWORD", "SWORDs")]
+	[InlineData("CD", "CDs")]
+	[InlineData("NPC", "NPCs")]
+	[InlineData("BOSS", "BOSSes")]
+	[InlineData("MIX", "MIXes")]
+	[InlineData("LUNCH", "LUNCHes")]
+	[InlineData("DISH", "DISHes")]
 	[InlineData("Potato", "Potatoes")]
 	[InlineData("Fish", "Fish")]
 	[InlineData("The Wolf", "The Wolves")]
@@ -205,5 +210,5 @@ public sealed class EnglishPluralTests
 
 	[Fact]
 	public void Plural_IgnoresTheCurrentCulture() =>
-		CultureScope.Run("tr-TR", () => Languages.English.Plural("CITY")).ShouldBe("CITIES");
+		CultureScope.Run("tr-TR", () => Languages.English.Plural("CITY")).ShouldBe("CITYs");
 }

@@ -25,6 +25,8 @@ public sealed class EnglishWordDataTests
 	[InlineData("the")]
 	[InlineData("of")]
 	[InlineData("via")]
+	[InlineData("with")]
+	[InlineData("than")]
 	public void TitleMinorWords_HoldTheAgreedList(string word) =>
 		EnglishWords.TitleMinorWords.ShouldContain(word);
 
@@ -40,4 +42,7 @@ public sealed class EnglishWordDataTests
 				["quiz"] = "quizzes",
 			}
 		);
+
+	[Fact]
+	public void TitleMinorWords_LeaveOutUp() => EnglishWords.TitleMinorWords.ShouldNotContain("up");
 }

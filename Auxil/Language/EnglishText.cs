@@ -30,6 +30,10 @@ internal static class EnglishText
 	/// <summary>Whether the character is a vowel letter, ignoring accents and case.</summary>
 	public static bool IsVowel(char c) => BaseLetter(c) is 'a' or 'e' or 'i' or 'o' or 'u';
 
+	/// <summary>Whether the word is an acronym: two to five letters, all upper case.</summary>
+	public static bool IsAcronym(string word) =>
+		word.Length is >= 2 and <= 5 && word.All(c => char.IsLetter(c) && char.IsUpper(c));
+
 	/// <summary>Whether the word has two or more cased letters and all of them are upper case.</summary>
 	public static bool IsShouting(string word)
 	{

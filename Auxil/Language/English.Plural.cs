@@ -22,7 +22,10 @@ public sealed partial class English
 	/// buses, quiz to quizzes). Everything else takes s.</item>
 	/// <item>A compound noun pluralises its head where that is listed (mother-in-law to mothers-in-law, passer-by to
 	/// passers-by, cup of tea to cups of tea) and otherwise its last word (fishing boat to fishing boats).</item>
-	/// <item>An all-caps word gets an all-caps ending: WOLF is WOLVES and UFO is UFOS.</item>
+	/// <item>An all-caps word of two to five letters is an acronym, so shouted ordinary words are read as acronyms
+	/// too: UFO is UFOs, CD is CDs, NPC is NPCs, and BOSS is BOSSes (es after S, X, Z, SH and CH, lower case); WOLF is
+	/// WOLFs. To shout a plural, pluralise first and then upper-case it. A longer all-caps word gets an all-caps
+	/// ending: MONSTER is MONSTERS.</item>
 	/// </list>
 	/// </summary>
 	/// <param name="noun">The singular noun or noun phrase.</param>
@@ -151,6 +154,11 @@ public sealed partial class English
 
 	private string PluralOfWord(string word)
 	{
+		if (EnglishText.IsAcronym(word))
+		{
+			return word + (word is [.., 'S' or 'X' or 'Z'] or [.., 'S' or 'C', 'H'] ? "es" : "s");
+		}
+
 		string lower = Culture.TextInfo.ToLower(word);
 		return EnglishText.MatchCase(word, lower, PluralOfLower(lower));
 	}

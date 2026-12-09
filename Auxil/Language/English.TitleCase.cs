@@ -10,8 +10,8 @@ public sealed partial class English
 	/// <list type="bullet">
 	/// <item>The first and last word, and a word after a colon, question mark, exclamation mark or dash, always start with a capital.</item>
 	/// <item>A full stop does not start a new clause, because it may end an abbreviation ("U.S.").</item>
-	/// <item>The minor words a, an, the, and, but, or, nor, for, so, yet, as, at, by, in, of, off, on, per, to, up and
-	/// via are lower case anywhere else. Every other word starts with a capital and the rest is lower case.</item>
+	/// <item>The minor words a, an, the, and, but, or, nor, for, so, yet, as, at, by, in, of, off, on, per, to, via, with,
+	/// from, into, onto, upon and than are lower case anywhere else. Every other word starts with a capital and the rest is lower case.</item>
 	/// <item>A hyphenated word has each part capitalized, except that a minor word between the first and last part
 	/// stays lower case: "Up-to-Date", "Well-Known", "Mother-in-Law".</item>
 	/// <item>Words in all caps ("NASA", "FBI") and words with an inner capital ("iPhone", "McDonald", "O'Brien") are
