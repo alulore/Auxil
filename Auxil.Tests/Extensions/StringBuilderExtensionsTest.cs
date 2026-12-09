@@ -109,4 +109,44 @@ public sealed class StringBuilderExtensionsTest
 
 		sb.RemoveLast(count, treatEndCharacterAsOne).ToString().ShouldBe(expected);
 	}
+
+	[Theory]
+	[InlineData("a\r\nbc", 2, "a\r\n")]
+	[InlineData("a\r\nbc", 3, "a")]
+	[InlineData("a\r\nbc", 4, "")]
+	[InlineData("a\r\nbc", 5, "")]
+	[InlineData("\r\n\r\nbc", 2, "\r\n\r\n")]
+	[InlineData("\r\n\r\nbc", 3, "\r\n")]
+	[InlineData("x\r\n\r\n", 1, "x\r\n")]
+	[InlineData("x\r\n\r\n", 2, "x")]
+	[InlineData("a\nbc", 2, "a\n")]
+	[InlineData("a\rbc", 2, "a\r")]
+	[InlineData("", 1, "")]
+	public void RemoveLast_CountsLineBreaksOnlyInTheRemovedPart(
+		string text,
+		int count,
+		string expected
+	)
+	{
+		StringBuilder sb = new(text);
+
+		sb.RemoveLast(count).ToString().ShouldBe(expected);
+	}
+
+	[Theory]
+	[InlineData("a\r\nbc", 2, true)]
+	[InlineData("a\r\nbc", 2, false)]
+	[InlineData("a\r\nb\r\n", 1, true)]
+	[InlineData("a\r\nb\r\n", 3, true)]
+	[InlineData("a\r\nb\r\n", 3, false)]
+	[InlineData("\r\n\r\n\r\n", 2, true)]
+	[InlineData("abc", 9, true)]
+	public void RemoveLast_MatchesRemoveRight(string text, int count, bool treatEndCharacterAsOne)
+	{
+		StringBuilder sb = new(text);
+
+		sb.RemoveLast(count, treatEndCharacterAsOne)
+			.ToString()
+			.ShouldBe(text.RemoveRight(count, treatEndCharacterAsOne));
+	}
 }

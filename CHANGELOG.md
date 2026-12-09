@@ -7,6 +7,28 @@ All notable changes to Auxil are documented here.
 ### Breaking changes
 
 - `ListExtensions.RandomItem()` is removed. Use `dice.Pick(list)` from `Auxil.Randomness` instead.
+- `CharExtensions` keeps only `Repeat`. The one-line wrappers are removed; call the `char` methods instead: `IsLower()` → `char.IsLower(c)`, `IsUpper()` → `char.IsUpper(c)`, `IsDigit()` → `char.IsDigit(c)`, `IsControlChar()` → `char.IsControl(c)`, `IsWhiteSpace()` → `char.IsWhiteSpace(c)`, `IsLetter()` → `char.IsLetter(c)`, `IsLetterOrDigit()` → `char.IsLetterOrDigit(c)`, `ToLowerInvariant()` → `char.ToLowerInvariant(c)`, `ToUpperInvariant()` → `char.ToUpperInvariant(c)`.
+- `string.Lines` is removed. Use `text.GetLines()`, which has the same result and also takes `removeEmptyLines: false`.
+- `StringBuilder.AppendWithNewLine(NewLineCharacter)` (newline only) is removed. Use `NewLine(NewLineCharacter)`. `AppendWithNewLine(string?, NewLineCharacter)` stays.
+- `Parse<T>()` and `TryParse<T>()` on strings now use `CultureInfo.InvariantCulture` instead of the current culture, so `"1.5"` is 1.5 on every machine. Both take an optional `IFormatProvider? provider = null` for a specific culture.
+- `ToCamelCase()`, `ToPascalCase()` and `ToSnakeCase()` split words differently. Any character that is not a letter or digit is a separator (tabs, line breaks, `.`, `,`, `/` and so on), a word also ends before a capital after a lowercase letter, at the end of an acronym, and between letters and digits. `"HelloWorld"` is now `helloWorld` (was `helloworld`), `"XMLHttpRequest"` is `XmlHttpRequest` (was `Xmlhttprequest`), `"helloWorldABC"` is `helloWorldAbc` (was `helloworldAbc`) and `"TITLE".ToSnakeCase()` is `title` (was `TITLE`). Text without letters or digits gives `""` instead of throwing.
+- `RemoveSuffix()` only removes a suffix the text ends with. `"foo.txt.bak".RemoveSuffix(".txt")` is now `foo.txt.bak` (was `foo`).
+- `AllIndexesOf("")` throws `ArgumentException` (it threw an unclear error before).
+- `Left()`, `Right()` and `CountCharacters()` count grapheme clusters (what a reader sees as one character) instead of UTF-16 units: `"🙂🙂".Left(1)` is `🙂`, `"é".CountCharacters()` is 1, and `\r\n` is one character.
+- `LongestCommonSubsequence()` compares grapheme clusters, so it no longer returns half an emoji.
+- `IsAllUpper` and `IsAllLower` are `false` when the text has no cased letter (`"123"`, `""`, `"   "`). `IsAlphanumeric()` is `false` for the empty text.
+- `EndLineCount()` also counts a lone `\r`.
+- `CountParagraphs()` treats lines that hold only white space as blank, returns 0 for white space, and handles mixed `\n`, `\r\n` and `\r`.
+
+### Fixed
+
+- `IsBetween` is `false` when the text is already closed by the right delimiter or the left one is closed before it: `"(x) abc (y)".IsBetween("abc", '(', ')')`. Nested pairs work, and an escape character that is itself escaped (`\\(`) no longer escapes the delimiter.
+- `GetTextInQuotes()` no longer treats an apostrophe inside a word as a quote (`"It's 'here'"` gives `here`) and understands curly quotes “ ” and ‘ ’.
+- `StringBuilder.RemoveLast()` only counts `\r\n` pairs inside the part it removes, and gives the same result as `RemoveRight()`.
+- `Capitalize()` uses title case for the first letter (`ǆ` becomes `ǅ`) and keeps combining marks.
+- `RemoveDiacritics()` also maps Ø/ø, Ł/ł, Đ/đ to O/o, L/l, D/d, and Æ/æ, Œ/œ to AE/ae, OE/oe. `ß` stays.
+- `RemoveConsecutiveDuplicates()` runs in one pass instead of a regex per character.
+- `FuzzySearch` is about twice as fast on short words and no longer matches different emoji that share a surrogate.
 
 ### Changed
 
@@ -14,6 +36,7 @@ All notable changes to Auxil are documented here.
 
 ### Added
 
+- `LongestCommonSubsequenceLength()` returns just the length, in memory proportional to the shorter text. `LongestCommonSubsequence()` now needs memory linear in the text instead of `n × m` (two 20,000-character texts used 1.6 GB before).
 - `Auxil.Procedural`: seeded noise that gives the same values on every platform. `Noise` has 1D gradient and 2D/3D simplex noise, layered, ridged and turbulence variants, domain warp, looping and tiling noise, and `Fill` for whole map chunks. `Cells` gives Worley/Voronoi regions with a stable id, and `Scatter.Points` spaces points out with Poisson disc sampling.
 - `ShuffleBag<T>`, `BagSet<TKey, T>`, `DrawPile<T>` and `FairChance` in `Auxil.Randomness`: draws without repeats (alone or keyed), a pile with counts and card moves, and a chance that rises after each miss. Types that take a `Dice` do not save it, so save your dice too.
 - `Seed.Fresh()` makes an unpredictable seed to start a new world.

@@ -95,10 +95,10 @@ public sealed class FuzzySearch
 			score += textToSearch[^2..] == searchWord[^compareLength..] ? options.WordEndScore : 0;
 		}
 
-		string lcs = textToSearch.LongestCommonSubsequence(searchWord);
+		int lcsLength = textToSearch.LongestCommonSubsequenceLength(searchWord);
 
 		score += lengthScore;
-		score += lcs.Length;
+		score += lcsLength;
 
 		return score;
 	}

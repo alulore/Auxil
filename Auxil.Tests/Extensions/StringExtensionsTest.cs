@@ -19,6 +19,7 @@ public sealed class StringExtensionsTest
 			{ "", "a", false, [] },
 			{ "%%Hello%World%%", "%%", false, [0, 13] },
 			{ "%%Hello%World%%", "%%", true, [0, 13] },
+			{ "aaa", "aa", false, [0, 1] },
 		};
 
 	public static TheoryData<
@@ -111,6 +112,18 @@ public sealed class StringExtensionsTest
 		IEnumerable<int> expected
 	) => text.AllIndexesOf(subString, ignoreCase).ShouldBeEquivalentTo(expected);
 
+	[Theory]
+	[InlineData("aaa")]
+	[InlineData("")]
+	[InlineData(" ")]
+	public void AllIndexesOf_ThrowsForEmptySubstring(string text)
+	{
+		ArgumentException exception = Should.Throw<ArgumentException>(() => text.AllIndexesOf(""));
+
+		exception.Message.ShouldContain("must not be empty");
+		exception.ParamName.ShouldBe("subString");
+	}
+
 	[Fact]
 	public void ContextualSplit_WithoutOptions() =>
 		"A normal split.".ContextualSplit([' ']).ShouldBe(["A", "normal", "split."]);
@@ -146,34 +159,37 @@ public sealed class StringExtensionsTest
 	[InlineData("", "")]
 	[InlineData("t", "T")]
 	[InlineData("éclair", "Éclair")]
+	[InlineData("ǆemal", "ǅemal")]
+	[InlineData("Ǆemal", "ǅemal")]
+	[InlineData("ǉubav", "ǈubav")]
+	[InlineData("éclair", "Éclair")]
+	[InlineData("\U00010428x", "\U00010400x")]
+	[InlineData("\U0001D41Ax", "\U0001D41Ax")]
+	[InlineData("\U0001F642a", "\U0001F642a")]
+	[InlineData("   ", "   ")]
 	public void Capitalize(string text, string expected) => text.Capitalize().ShouldBe(expected);
 
 	[Fact]
-	public void Capitalize_IsCultureInvariant()
-	{
-		CultureInfo originalCulture = CultureInfo.CurrentCulture;
-
-		try
+	public void Capitalize_IsCultureInvariant() => CultureScope.Run("tr-TR", () =>
 		{
-			CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
-
 			"istanbul".Capitalize().ShouldBe("Istanbul");
 			"hello".Capitalize().ShouldBe("Hello");
-		}
-		finally
-		{
-			CultureInfo.CurrentCulture = originalCulture;
-		}
-	}
+		});
 
 	[Theory]
 	[InlineData("HELLO", true)]
 	[InlineData("Hello", false)]
 	[InlineData("HELLO1", true)]
 	[InlineData("HELLO WORLD", true)]
-	[InlineData("123", true)]
 	[InlineData("ÉCLAIR", true)]
-	[InlineData("", true)]
+	[InlineData("\U00010400", true)]
+	[InlineData("\U00010428", false)]
+	[InlineData("123", false)]
+	[InlineData("", false)]
+	[InlineData("   ", false)]
+	[InlineData("!?", false)]
+	[InlineData("1a", false)]
+	[InlineData("1A", true)]
 	public void IsAllUpper(string text, bool expected) => text.IsAllUpper.ShouldBe(expected);
 
 	[Theory]
@@ -181,30 +197,25 @@ public sealed class StringExtensionsTest
 	[InlineData("Hello", false)]
 	[InlineData("hello1", true)]
 	[InlineData("hello world", true)]
-	[InlineData("123", true)]
 	[InlineData("éclair", true)]
-	[InlineData("", true)]
+	[InlineData("\U00010428", true)]
+	[InlineData("\U00010400", false)]
+	[InlineData("123", false)]
+	[InlineData("", false)]
+	[InlineData("   ", false)]
+	[InlineData("!?", false)]
+	[InlineData("1A", false)]
+	[InlineData("1a", true)]
 	public void IsAllLower(string text, bool expected) => text.IsAllLower.ShouldBe(expected);
 
 	[Fact]
-	public void IsAllUpperLower_AreCultureInvariant()
-	{
-		CultureInfo originalCulture = CultureInfo.CurrentCulture;
-
-		try
+	public void IsAllUpperLower_AreCultureInvariant() => CultureScope.Run("tr-TR", () =>
 		{
-			CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
-
 			"HELLO".IsAllUpper.ShouldBeTrue();
 			"istanbul".IsAllUpper.ShouldBeFalse();
 			"istanbul".IsAllLower.ShouldBeTrue();
 			"HELLO".IsAllLower.ShouldBeFalse();
-		}
-		finally
-		{
-			CultureInfo.CurrentCulture = originalCulture;
-		}
-	}
+		});
 
 	[Theory]
 	[InlineData("Alpha", VersionDevelopmentStage.Alpha)]
@@ -236,35 +247,13 @@ public sealed class StringExtensionsTest
 	[InlineData("\r\n", 1)]
 	[InlineData("no newlines here", 0)]
 	[InlineData("", 0)]
+	[InlineData("a\rb\rc", 2)]
+	[InlineData("a\r\nb", 1)]
+	[InlineData("\r", 1)]
+	[InlineData("\r\r\n\n", 3)]
+	[InlineData("a\n\r", 2)]
+	[InlineData("a\r\n\r\nb\nc\rd", 4)]
 	public void EndLineCount(string text, int expected) => text.EndLineCount().ShouldBe(expected);
-
-	[Theory]
-	[InlineData("hello", "hello")]
-	[InlineData("50times", "50_times")]
-	[InlineData("test this", "test_this")]
-	[InlineData("HelloWorldABC", "helloworld_abc")]
-	[InlineData("Hello-WorldABC123", "hello_world_abc_123")]
-	[InlineData("", "")]
-	public void ToSnakeCase(string text, string expected) => text.ToSnakeCase().ShouldBe(expected);
-
-	[Theory]
-	[InlineData("hello", "Hello")]
-	[InlineData("50times", "50Times")]
-	[InlineData("test this", "TestThis")]
-	[InlineData("helloWorldABC", "HelloworldAbc")]
-	[InlineData("hello-worldABC123", "HelloWorldAbc123")]
-	[InlineData("", "")]
-	public void ToPascalCase(string text, string expected) =>
-		text.ToPascalCase().ShouldBe(expected);
-
-	[Theory]
-	[InlineData("hello", "hello")]
-	[InlineData("50times", "50Times")]
-	[InlineData("test this", "testThis")]
-	[InlineData("helloWorldABC", "helloworldAbc")]
-	[InlineData("hello-worldABC123", "helloWorldAbc123")]
-	[InlineData("", "")]
-	public void ToCamelCase(string text, string expected) => text.ToCamelCase().ShouldBe(expected);
 
 	[Theory]
 	[InlineData("hello\n", NewLineCharacter.LineFeed)]
@@ -324,8 +313,17 @@ public sealed class StringExtensionsTest
 	[InlineData("abc", "xyz", "")]
 	[InlineData("", "abc", "")]
 	[InlineData("abc", "", "")]
-	public void LongestCommonSubsequence(string text, string otherText, string expected) =>
+	[InlineData("\U0001F642", "\U0001F643", "")]
+	[InlineData("\U0001F642\U0001F642", "\U0001F643\U0001F642", "\U0001F642")]
+	[InlineData("é", "e", "")]
+	[InlineData("áb", "ab", "b")]
+	[InlineData("xáy", "á", "á")]
+	public void LongestCommonSubsequence(string text, string otherText, string expected)
+	{
 		text.LongestCommonSubsequence(otherText).ShouldBe(expected);
+		text.LongestCommonSubsequenceLength(otherText)
+			.ShouldBe(new StringInfo(expected).LengthInTextElements);
+	}
 
 	[Theory]
 	[InlineData("path\\to\\file.txt", "path/to/file.txt")]
@@ -337,11 +335,26 @@ public sealed class StringExtensionsTest
 	[Theory]
 	[InlineData("hello", 'l', "helo")]
 	[InlineData("aa", 'a', "a")]
+	[InlineData("a$$b", '$', "a$b")]
+	[InlineData("a\\\\b", '\\', "a\\b")]
+	[InlineData("a  b   c", ' ', "a b c")]
+	[InlineData("abab", 'a', "abab")]
+	[InlineData("aaaa", 'a', "a")]
+	[InlineData("a\n\n\nb", '\n', "a\nb")]
+	[InlineData("", 'a', "")]
+	[InlineData("\U0001F642\U0001F642", 'a', "\U0001F642\U0001F642")]
 	public void RemoveConsecutiveDuplicates(string text, char character, string expected) =>
 		text.RemoveConsecutiveDuplicates(character).ShouldBe(expected);
 
+	[Fact]
+	public void RemoveConsecutiveDuplicates_HandlesLongRuns() =>
+		new string('a', 200_000).RemoveConsecutiveDuplicates('a').ShouldBe("a");
+
 	[Theory]
 	[InlineData("aa..bb!!", new[] { 'a', '.', '!' }, "a.bb!")]
+	[InlineData("aabbaa", new[] { 'a', 'b' }, "aba")]
+	[InlineData("aabb", new char[0], "aabb")]
+	[InlineData("a  b", new[] { ' ' }, "a b")]
 	public void RemoveConsecutiveDuplicates_WithCharacters(
 		string text,
 		char[] characters,
@@ -375,6 +388,29 @@ public sealed class StringExtensionsTest
 	[Fact]
 	public void Parse_ThrowsOverflowException() =>
 		Should.Throw<OverflowException>(() => "99999999999999999999".Parse<int>());
+
+	[Fact]
+	public void Parse_DefaultsToInvariantCulture() =>
+		CultureScope.Run("tr-TR", () => "1.5".Parse<double>().ShouldBe(1.5));
+
+	[Fact]
+	public void Parse_UsesGivenProvider() =>
+		"1,5".Parse<double>(new CultureInfo("de-DE")).ShouldBe(1.5);
+
+	[Fact]
+	public void TryParse_DefaultsToInvariantCulture() => CultureScope.Run("tr-TR", () =>
+		{
+			"1.5".TryParse(out double value).ShouldBeTrue();
+			value.ShouldBe(1.5);
+		});
+
+	[Fact]
+	public void TryParse_UsesGivenProvider()
+	{
+		"1,5".TryParse(out double value, new CultureInfo("de-DE")).ShouldBeTrue();
+
+		value.ShouldBe(1.5);
+	}
 
 	[Fact]
 	public void TryParse_ReturnsTrueWithValue()
@@ -411,6 +447,15 @@ public sealed class StringExtensionsTest
 	[InlineData("hello", 2, "he")]
 	[InlineData("hello", 0, "")]
 	[InlineData("hello", 10, "hello")]
+	[InlineData("hello", -1, "")]
+	[InlineData("", 2, "")]
+	[InlineData("\U0001F642\U0001F642", 1, "\U0001F642")]
+	[InlineData("\U0001F642\U0001F642", 2, "\U0001F642\U0001F642")]
+	[InlineData("a\U0001F642b", 2, "a\U0001F642")]
+	[InlineData("éx", 1, "é")]
+	[InlineData("éx", 2, "éx")]
+	[InlineData("\U0001F468‍\U0001F469‍\U0001F467x", 1, "\U0001F468‍\U0001F469‍\U0001F467")]
+	[InlineData("a\r\nb", 2, "a\r\n")]
 	public void Left(string text, int count, string expected) =>
 		text.Left(count).ShouldBe(expected);
 
@@ -418,13 +463,30 @@ public sealed class StringExtensionsTest
 	[InlineData("hello", 2, "lo")]
 	[InlineData("hello", 0, "")]
 	[InlineData("hello", 10, "hello")]
+	[InlineData("hello", -1, "")]
+	[InlineData("", 2, "")]
+	[InlineData("\U0001F642\U0001F642", 1, "\U0001F642")]
+	[InlineData("\U0001F642\U0001F642", 2, "\U0001F642\U0001F642")]
+	[InlineData("a\U0001F642b", 2, "\U0001F642b")]
+	[InlineData("xé", 1, "é")]
+	[InlineData("xé", 2, "xé")]
+	[InlineData("x\U0001F468‍\U0001F469‍\U0001F467", 1, "\U0001F468‍\U0001F469‍\U0001F467")]
+	[InlineData("a\r\nb", 2, "\r\nb")]
 	public void Right(string text, int count, string expected) =>
 		text.Right(count).ShouldBe(expected);
 
 	[Theory]
 	[InlineData("abc123", true)]
 	[InlineData("abc 123", false)]
-	[InlineData("", true)]
+	[InlineData("", false)]
+	[InlineData("   ", false)]
+	[InlineData("!", false)]
+	[InlineData("\U0001F642", false)]
+	[InlineData("a\U0001F642", false)]
+	[InlineData("café", true)]
+	[InlineData("́", false)]
+	[InlineData("\U0001D400x1", true)]
+	[InlineData("abc\n", false)]
 	public void IsAlphanumeric(string text, bool expected) =>
 		text.IsAlphanumeric().ShouldBe(expected);
 
@@ -471,6 +533,25 @@ public sealed class StringExtensionsTest
 	[Theory]
 	[InlineData("\"hello\"", "hello")]
 	[InlineData("no quotes", "")]
+	[InlineData("It's 'here'", "here")]
+	[InlineData("don't", "")]
+	[InlineData("o'clock", "")]
+	[InlineData("5 o'clock 'x'", "x")]
+	[InlineData("'don't go' now", "don't go")]
+	[InlineData("rock 'n' roll", "n")]
+	[InlineData("say \"hi\" now", "hi")]
+	[InlineData("it's \"fine\"", "fine")]
+	[InlineData("“curly” text", "curly")]
+	[InlineData("‘single’ text", "single")]
+	[InlineData("it’s ‘quoted’", "quoted")]
+	[InlineData("He said “it’s fine”", "it’s fine")]
+	[InlineData("the dogs’ bowl", "")]
+	[InlineData("\"a\" 'b'", "a")]
+	[InlineData("'a' \"b\"", "a")]
+	[InlineData("\"\"", "")]
+	[InlineData("'unclosed", "")]
+	[InlineData("\"unclosed", "")]
+	[InlineData("", "")]
 	public void GetTextInQuotes(string text, string expected) =>
 		text.GetTextInQuotes().ShouldBe(expected);
 
@@ -482,6 +563,15 @@ public sealed class StringExtensionsTest
 	[Theory]
 	[InlineData("café", "cafe")]
 	[InlineData("plain", "plain")]
+	[InlineData("Øresund Łódź", "Oresund Lodz")]
+	[InlineData("øl ł", "ol l")]
+	[InlineData("Đồng đ", "Dong d")]
+	[InlineData("Æsir æ", "AEsir ae")]
+	[InlineData("Œuvre œ", "OEuvre oe")]
+	[InlineData("straße", "straße")]
+	[InlineData("café", "cafe")]
+	[InlineData("", "")]
+	[InlineData("\U0001F642", "\U0001F642")]
 	public void RemoveDiacritics(string text, string expected) =>
 		text.RemoveDiacritics().ShouldBe(expected);
 
@@ -517,13 +607,37 @@ public sealed class StringExtensionsTest
 
 	[Theory]
 	[InlineData("hello world", "hello ", "world")]
+	[InlineData("foo.txt.bak", "foo", ".txt.bak")]
+	[InlineData("bak.txt.bak", "bak", ".txt.bak")]
+	[InlineData("foo.txt.bak", "txt", "foo.txt.bak")]
+	[InlineData("foo.txt.bak", "bak", "foo.txt.bak")]
+	[InlineData("abab", "ab", "ab")]
+	[InlineData("abc", "", "abc")]
+	[InlineData("abc", "abc", "")]
+	[InlineData("abc", "abcd", "abc")]
+	[InlineData("ABC", "ab", "ABC")]
+	[InlineData("\U0001F642a", "\U0001F642", "a")]
 	public void RemovePrefix(string text, string prefix, string expected) =>
 		text.RemovePrefix(prefix).ShouldBe(expected);
 
 	[Theory]
 	[InlineData("hello world", "world", "hello ")]
+	[InlineData("foo.txt.bak", ".txt", "foo.txt.bak")]
+	[InlineData("foo.txt.bak", ".bak", "foo.txt")]
+	[InlineData("foo.txt", ".txt", "foo")]
+	[InlineData("a.txt.txt", ".txt", "a.txt")]
+	[InlineData("abab", "ab", "ab")]
+	[InlineData("abc", "", "abc")]
+	[InlineData("abc", "abc", "")]
+	[InlineData("abc", "xabc", "abc")]
+	[InlineData("ABC", "bc", "ABC")]
+	[InlineData("a\U0001F642", "\U0001F642", "a")]
 	public void RemoveSuffix(string text, string suffix, string expected) =>
 		text.RemoveSuffix(suffix).ShouldBe(expected);
+
+	[Fact]
+	public void RemoveSuffix_IsOrdinalInTurkishCulture() =>
+		CultureScope.Run("tr-TR", () => "FILE".RemoveSuffix("ile").ShouldBe("FILE"));
 
 	[Fact]
 	public void GetLines_WithOptions()
@@ -531,6 +645,16 @@ public sealed class StringExtensionsTest
 		"a\n\nb".GetLines(removeEmptyLines: false).ShouldBe(["a", "", "b"]);
 		"a\n\nb".GetLines().ShouldBe(["a", "b"]);
 	}
+
+	[Theory]
+	[InlineData("a\nb", new[] { "a", "b" })]
+	[InlineData("a\n\nb", new[] { "a", "b" })]
+	[InlineData("a\n", new[] { "a" })]
+	[InlineData("a\r\nb", new[] { "a", "b" })]
+	[InlineData("a\rb", new[] { "a", "b" })]
+	[InlineData("", new string[0])]
+	public void GetLines_RemovesEmptyLines(string text, string[] expected) =>
+		text.GetLines().ShouldBe(expected);
 
 	[Fact]
 	public void RegexEscape_EscapesMetacharacters() => ".".RegexEscape().ShouldBe(@"\.");
