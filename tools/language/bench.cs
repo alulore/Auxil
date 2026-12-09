@@ -24,7 +24,7 @@ string text = builder.ToString();
 ILanguage english = Languages.English;
 int words = english.CountWords(text);
 const string LEFT =
-	"The old blacksmith mends the broken swords for the village guards every single morning";
+	"The old blacksmith mends the broken swords for the village guards every single morning before sunrise";
 const string RIGHT =
 	"Every morning the village guards bring their broken swords to the old blacksmith for mending";
 int sink = 0;

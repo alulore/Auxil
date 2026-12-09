@@ -3,10 +3,12 @@ using Auxil.Language.Generated;
 namespace Auxil.Language.Segments;
 
 /// <summary>
-/// The word break rules WB5 to WB16 of UAX #29 as a table over the class of the previous and the next
-/// character: <see href="https://www.unicode.org/reports/tr29/#Word_Boundary_Rules" />. The rules were written
-/// from the specification text.
+/// The word break rules WB5 to WB16 of UAX #29 as a table over the class of the previous and the next character.
 /// </summary>
+/// <remarks>
+/// Rules WB5 to WB16 of Unicode Standard Annex #29
+/// (<see href="https://www.unicode.org/reports/tr29/#Word_Boundary_Rules" />), written from the specification text.
+/// </remarks>
 internal static class WordPairs
 {
 	private const int WIDTH = 32;

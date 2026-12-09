@@ -3,11 +3,14 @@ using Auxil.Language.Generated;
 namespace Auxil.Language.Segments;
 
 /// <summary>
-/// The untailored word boundaries of UAX #29, rules WB1 to WB999, as a range after range walk over UTF-16 text:
-/// <see href="https://www.unicode.org/reports/tr29/#Word_Boundaries" />. Written from the specification text.
+/// The untailored word boundaries of UAX #29, rules WB1 to WB999, as a range after range walk over UTF-16 text.
+/// </summary>
+/// <remarks>
+/// Implements the rules of Unicode Standard Annex #29, Word Boundaries
+/// (<see href="https://www.unicode.org/reports/tr29/#Word_Boundaries" />), written from the specification text.
 /// WB4 (ignore Extend, Format and ZWJ after a character) is applied by keeping the class of the last character
 /// that is not one of them, so a walk is linear. It allocates nothing.
-/// </summary>
+/// </remarks>
 internal ref struct WordBreakEnumerator
 {
 	private readonly ReadOnlySpan<char> _text;
