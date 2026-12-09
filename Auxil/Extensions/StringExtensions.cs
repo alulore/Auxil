@@ -12,8 +12,6 @@ namespace Auxil.Extensions;
 public static class StringExtensions
 {
 	private const string BRACES_REGEX_PATTERN = @"\{([^}]+)\}";
-	private const string QUOTES_REGEX_PATTERN = "\"([^\"]*)\"|'([^']*)'";
-	private static readonly char[] CommonSeparators = [' ', '-', '_'];
 	private static readonly List<char> Punctuations =
 	[
 		'.',
@@ -50,11 +48,22 @@ public static class StringExtensions
 	/// <param name="text">The text to search.</param>
 	extension(string text)
 	{
-		/// <summary>Returns all zero-based indexes where the substring occurs in the text.</summary>
-		/// <param name="subString">The substring to find.</param>
+		/// <summary>Returns all zero-based indexes where the substring occurs in the text, overlapping matches included.</summary>
+		/// <param name="subString">The substring to find; it must not be empty.</param>
 		/// <param name="ignoreCase">Whether to match case-insensitively.</param>
+		/// <exception cref="ArgumentException">Thrown when the substring is empty.</exception>
 		public List<int> AllIndexesOf(string subString, bool ignoreCase = false)
 		{
+			ArgumentNullException.ThrowIfNull(subString);
+
+			if (subString.Length == 0)
+			{
+				throw new ArgumentException(
+					"The substring to find must not be empty.",
+					nameof(subString)
+				);
+			}
+
 			List<int> result = [];
 
 			if (text.IsNullOrEmpty())
@@ -77,9 +86,22 @@ public static class StringExtensions
 			return result;
 		}
 
-		/// <summary>Returns the text with the first character uppercased using the invariant culture.</summary>
-		public string Capitalize() =>
-			text.IsNullOrEmpty() ? string.Empty : char.ToUpperInvariant(text[0]) + text[1..];
+		/// <summary>
+		/// Returns the text with its first letter in title case using the invariant culture, so <c>ǆ</c> becomes
+		/// <c>ǅ</c>. Only the first code point changes, so combining marks stay attached.
+		/// </summary>
+		public string Capitalize()
+		{
+			if (text.IsNullOrEmpty())
+			{
+				return string.Empty;
+			}
+
+			Rune first = Rune.GetRuneAt(text, 0);
+
+			return CultureInfo.InvariantCulture.TextInfo.ToTitleCase(first.ToString())
+				+ text[first.Utf16SequenceLength..];
+		}
 
 		/// <summary>Returns the text with the value appended.</summary>
 		/// <param name="value">The value to append.</param>
@@ -233,8 +255,14 @@ public static class StringExtensions
 		/// <param name="startIndex">The index to start scanning at.</param>
 		public int GetStartBoundary(int startIndex) => text.GetStartBoundary(startIndex, []);
 
-		/// <summary>Whether the text consists only of letters and digits.</summary>
-		public bool IsAlphanumeric() => text.All(char.IsLetterOrDigit);
+		/// <summary>
+		/// Whether the text has at least one letter or digit and nothing else apart from the combining marks that
+		/// belong to letters. The empty text is not alphanumeric.
+		/// </summary>
+		public bool IsAlphanumeric() =>
+			text.EnumerateRunes().Any(Rune.IsLetterOrDigit)
+			&& text.EnumerateRunes()
+				.All(rune => Rune.IsLetterOrDigit(rune) || IsCombiningMark(rune));
 
 		/// <summary>Collapses consecutive repeats of the character into a single occurrence.</summary>
 		/// <param name="character">The character to collapse.</param>
@@ -242,9 +270,7 @@ public static class StringExtensions
 		{
 			ArgumentNullException.ThrowIfNull(text);
 
-			string characterString = character.ToString();
-
-			return text.RegexReplace($"{characterString.RegexEscape()}{{2,}}", characterString);
+			return CollapseRepeats(text, [character]);
 		}
 
 		/// <summary>Collapses consecutive repeats of each given character into a single occurrence.</summary>
@@ -254,23 +280,31 @@ public static class StringExtensions
 			ArgumentNullException.ThrowIfNull(text);
 			ArgumentNullException.ThrowIfNull(characters);
 
-			foreach (char character in characters)
-			{
-				text = text.RemoveConsecutiveDuplicates(character);
-			}
-
-			return text;
+			return CollapseRepeats(text, characters);
 		}
 
-		/// <summary>Returns the number of line feed characters in the text.</summary>
+		/// <summary>Returns the number of line endings in the text; <c>\r\n</c>, <c>\n</c> and a lone <c>\r</c> each count once.</summary>
 		public int EndLineCount()
 		{
 			ArgumentNullException.ThrowIfNull(text);
 
-			return text.AsSpan().Count('\n');
+			int count = 0;
+
+			for (int i = 0; i < text.Length; i++)
+			{
+				bool isLoneCarriageReturn =
+					text[i] == '\r' && (i + 1 == text.Length || text[i + 1] != '\n');
+
+				if (text[i] == '\n' || isLoneCarriageReturn)
+				{
+					count++;
+				}
+			}
+
+			return count;
 		}
 
-		/// <summary>Returns the leftmost characters of the text.</summary>
+		/// <summary>Returns the leftmost user-visible characters (grapheme clusters) of the text, never splitting an emoji or an accented letter.</summary>
 		/// <param name="count">The number of characters to take; values below one produce an empty string.</param>
 		public string Left(int count = 1)
 		{
@@ -279,7 +313,14 @@ public static class StringExtensions
 				return string.Empty;
 			}
 
-			return count > text.Length ? text : text[..count];
+			if (GraphemeText.IsOneCharPerGrapheme(text))
+			{
+				return count >= text.Length ? text : text[..count];
+			}
+
+			int[] starts = StringInfo.ParseCombiningCharacters(text);
+
+			return count >= starts.Length ? text : text[..starts[count]];
 		}
 
 		/// <summary>Escapes the text for use in a regular expression pattern.</summary>
@@ -302,7 +343,10 @@ public static class StringExtensions
 		public string RemoveAllPunctuation() =>
 			Regex.Replace(text, RegexLibrary.PUNCTUATION, string.Empty);
 
-		/// <summary>Removes diacritical marks (accents) from the text.</summary>
+		/// <summary>
+		/// Removes diacritical marks (accents) from the text. Letters that are not an accented base letter are
+		/// mapped by hand: Ø/ø to O/o, Ł/ł to L/l, Đ/đ to D/d, Æ/æ to AE/ae and Œ/œ to OE/oe. ß stays unchanged.
+		/// </summary>
 		public string RemoveDiacritics()
 		{
 			string normalizedString = text.Normalize(NormalizationForm.FormD);
@@ -310,18 +354,18 @@ public static class StringExtensions
 
 			foreach (Rune character in normalizedString.EnumerateRunes())
 			{
-				UnicodeCategory unicodeCategory = Rune.GetUnicodeCategory(character);
-
-				if (unicodeCategory != UnicodeCategory.NonSpacingMark)
+				if (Rune.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
 				{
-					sb.Append(character);
+					continue;
 				}
+
+				sb.Append(StrokedLetterReplacement(character) ?? character.ToString());
 			}
 
 			return sb.ToString().Normalize(NormalizationForm.FormC);
 		}
 
-		/// <summary>Removes characters from the left, treating a CRLF pair as a single character when requested.</summary>
+		/// <summary>Removes user-visible characters (grapheme clusters) from the left, never splitting an emoji or an accented letter, treating a CRLF pair as a single character when requested.</summary>
 		/// <param name="count">The number of characters to remove.</param>
 		/// <param name="treatNewLineAsSingle">Whether a CRLF pair counts as a single character.</param>
 		public string RemoveLeft(int count = 1, bool treatNewLineAsSingle = true)
@@ -333,33 +377,10 @@ public static class StringExtensions
 				return text;
 			}
 
-			ReadOnlySpan<char> span = text.AsSpan();
-			int index = 0;
-			int removed = 0;
-
-			while (index < span.Length && removed < count)
-			{
-				if (
-					treatNewLineAsSingle
-					&& span[index] == '\r'
-					&& index + 1 < span.Length
-					&& span[index + 1] == '\n'
-				)
-				{
-					index += 2;
-				}
-				else
-				{
-					index++;
-				}
-
-				removed++;
-			}
-
-			return span[index..].ToString();
+			return text[TextCuts.LeftCutLength(text, count, treatNewLineAsSingle)..];
 		}
 
-		/// <summary>Removes characters from the right, treating a CRLF pair as a single character when requested.</summary>
+		/// <summary>Removes user-visible characters (grapheme clusters) from the right, never splitting an emoji or an accented letter, treating a CRLF pair as a single character when requested.</summary>
 		/// <param name="count">The number of characters to remove.</param>
 		/// <param name="treatNewLineAsSingle">Whether a CRLF pair counts as a single character.</param>
 		public string RemoveRight(int count = 1, bool treatNewLineAsSingle = true)
@@ -371,33 +392,10 @@ public static class StringExtensions
 				return text;
 			}
 
-			ReadOnlySpan<char> span = text.AsSpan();
-			int index = span.Length;
-			int removed = 0;
-
-			while (index > 0 && removed < count)
-			{
-				if (
-					treatNewLineAsSingle
-					&& span[index - 1] == '\n'
-					&& index >= 2
-					&& span[index - 2] == '\r'
-				)
-				{
-					index -= 2;
-				}
-				else
-				{
-					index--;
-				}
-
-				removed++;
-			}
-
-			return span[..index].ToString();
+			return text[..^TextCuts.RightCutLength(text, count, treatNewLineAsSingle)];
 		}
 
-		/// <summary>Returns the rightmost characters of the text.</summary>
+		/// <summary>Returns the rightmost user-visible characters (grapheme clusters) of the text, never splitting an emoji or an accented letter.</summary>
 		/// <param name="count">The number of characters to take; values below one produce an empty string.</param>
 		public string Right(int count = 1)
 		{
@@ -406,32 +404,30 @@ public static class StringExtensions
 				return string.Empty;
 			}
 
-			return count > text.Length ? text : text[^count..];
-		}
-
-		/// <summary>Converts the text to camelCase.</summary>
-		public string ToCamelCase()
-		{
-			if (text.IsNullOrEmpty())
+			if (GraphemeText.IsOneCharPerGrapheme(text))
 			{
-				return string.Empty;
+				return count >= text.Length ? text : text[^count..];
 			}
 
-			ContextualStringSplitOptions options = new()
-			{
-				IncludeAcronyms = true,
-				IncludeNumbers = true,
-				RemoveEmptyEntries = true,
-				TrimEntries = true,
-			};
+			int[] starts = StringInfo.ParseCombiningCharacters(text);
 
-			string[] words = text.ContextualSplit(CommonSeparators, options);
-			string firstWord = words[0].ToLowerInvariant();
+			return count >= starts.Length ? text : text[starts[^count]..];
+		}
 
-			return words[1..]
-				.Aggregate(firstWord, (current, word) =>
-					$"{current}{word.ToLowerInvariant().Capitalize()}"
-				);
+		/// <summary>
+		/// Converts the text to camelCase. Words end at any character that is not a letter or digit, before a capital
+		/// that follows a lowercase letter, at the end of an acronym (<c>XMLHttp</c> is <c>XML</c> and <c>Http</c>),
+		/// and between letters and digits. The result is culture-invariant; text without a letter or digit gives an
+		/// empty string.
+		/// </summary>
+		public string ToCamelCase()
+		{
+			List<string> words = CaseWordSplitter.Split(text);
+
+			return words.Count == 0
+				? string.Empty
+				: words[0].ToLowerInvariant()
+					+ string.Concat(words.Skip(1).Select(CapitalizedLower));
 		}
 
 		/// <summary>Returns the lines of the text, optionally dropping empty lines.</summary>
@@ -471,49 +467,13 @@ public static class StringExtensions
 				: defaultEnumValue;
 		}
 
-		/// <summary>Converts the text to PascalCase.</summary>
-		public string ToPascalCase()
-		{
-			if (text.IsNullOrEmpty())
-			{
-				return string.Empty;
-			}
+		/// <summary>Converts the text to PascalCase, splitting words the same way as <see cref="ToCamelCase"/>.</summary>
+		public string ToPascalCase() =>
+			string.Concat(CaseWordSplitter.Split(text).Select(CapitalizedLower));
 
-			ContextualStringSplitOptions options = new()
-			{
-				IncludeAcronyms = true,
-				IncludeNumbers = true,
-				RemoveEmptyEntries = true,
-				TrimEntries = true,
-			};
-
-			string[] words = text.ContextualSplit(CommonSeparators, options);
-
-			return words.Aggregate(string.Empty, (current, word) =>
-				current + word.ToLowerInvariant().Capitalize()
-			);
-		}
-
-		/// <summary>Converts the text to snake_case.</summary>
-		public string ToSnakeCase()
-		{
-			if (text.IsNullOrEmpty())
-			{
-				return string.Empty;
-			}
-
-			ContextualStringSplitOptions options = new()
-			{
-				IncludeAcronyms = true,
-				IncludeNumbers = true,
-				RemoveEmptyEntries = true,
-				TrimEntries = true,
-			};
-
-			string[] words = text.ContextualSplit(CommonSeparators, options);
-
-			return words.Aggregate((current, word) => $"{current}_{word}".ToLowerInvariant());
-		}
+		/// <summary>Converts the text to snake_case, splitting words the same way as <see cref="ToCamelCase"/>.</summary>
+		public string ToSnakeCase() =>
+			string.Join('_', CaseWordSplitter.Split(text).Select(word => word.ToLowerInvariant()));
 
 		/// <summary>Splits the text on the given separators using default options.</summary>
 		/// <param name="separators">The separator characters; an empty set defaults to space.</param>
@@ -545,64 +505,30 @@ public static class StringExtensions
 			return new ContextualSplitter(effectiveSeparators, options).Split(text);
 		}
 
-		/// <summary>Returns the longest common subsequence of the two texts.</summary>
+		/// <summary>Returns the longest common subsequence of the two texts, compared by grapheme cluster.</summary>
 		/// <param name="otherText">The second text.</param>
 		public string LongestCommonSubsequence(string otherText)
 		{
 			ArgumentNullException.ThrowIfNull(text);
 			ArgumentNullException.ThrowIfNull(otherText);
 
-			int[,] lengths = new int[text.Length + 1, otherText.Length + 1];
-
-			for (int i = 1; i <= text.Length; i++)
-			{
-				for (int j = 1; j <= otherText.Length; j++)
-				{
-					if (text[i - 1] == otherText[j - 1])
-					{
-						lengths[i, j] = lengths[i - 1, j - 1] + 1;
-					}
-					else
-					{
-						lengths[i, j] = Math.Max(lengths[i - 1, j], lengths[i, j - 1]);
-					}
-				}
-			}
-
-			int indexA = text.Length;
-			int indexB = otherText.Length;
-			int lcsLength = lengths[text.Length, otherText.Length];
-			char[] lcsCharacters = new char[lcsLength];
-			int writeIndex = lcsLength - 1;
-
-			while (indexA > 0 && indexB > 0)
-			{
-				if (text[indexA - 1] == otherText[indexB - 1])
-				{
-					lcsCharacters[writeIndex--] = text[indexA - 1];
-					indexA--;
-					indexB--;
-				}
-				else if (lengths[indexA - 1, indexB] > lengths[indexA, indexB - 1])
-				{
-					indexA--;
-				}
-				else
-				{
-					indexB--;
-				}
-			}
-
-			return new string(lcsCharacters);
+			return Subsequences.Longest(text, otherText);
 		}
 
-		/// <summary>Removes the trailing suffix when present; otherwise returns the text unchanged.</summary>
-		/// <param name="suffix">The suffix to remove.</param>
-		public string RemoveSuffix(string suffix)
+		/// <summary>Returns the length, in grapheme clusters, of the longest common subsequence of the two texts, using memory proportional to the shorter text.</summary>
+		/// <param name="otherText">The second text.</param>
+		public int LongestCommonSubsequenceLength(string otherText)
 		{
-			int length = text.LastIndexOf(suffix, StringComparison.Ordinal);
-			return length < 0 ? text : text[..length];
+			ArgumentNullException.ThrowIfNull(text);
+			ArgumentNullException.ThrowIfNull(otherText);
+
+			return Subsequences.LongestLength(text, otherText);
 		}
+
+		/// <summary>Removes the trailing suffix when the text ends with it; otherwise returns the text unchanged.</summary>
+		/// <param name="suffix">The suffix to remove.</param>
+		public string RemoveSuffix(string suffix) =>
+			text.EndsWith(suffix, StringComparison.Ordinal) ? text[..^suffix.Length] : text;
 
 		/// <summary>Removes the leading prefix when present; otherwise returns the text unchanged.</summary>
 		/// <param name="prefix">The prefix to remove.</param>
@@ -620,10 +546,11 @@ public static class StringExtensions
 		public string SurroundWith(string startDelimiter, string endDelimiter) =>
 			$"{startDelimiter}{text}{endDelimiter}";
 
-		/// <summary>Parses the text into a value of the given parsable type using the current culture.</summary>
+		/// <summary>Parses the text into a value of the given parsable type, using the invariant culture unless a provider is given.</summary>
 		/// <typeparam name="T">The parsable type.</typeparam>
-		public T Parse<T>()
-			where T : IParsable<T> => T.Parse(text, CultureInfo.CurrentCulture);
+		/// <param name="provider">The format provider; the invariant culture when <c>null</c>.</param>
+		public T Parse<T>(IFormatProvider? provider = null)
+			where T : IParsable<T> => T.Parse(text, provider ?? CultureInfo.InvariantCulture);
 	}
 
 	/// <param name="input">The text to search.</param>
@@ -633,15 +560,11 @@ public static class StringExtensions
 		public string GetTextInCurlyBraces() =>
 			Regex.Match(input, BRACES_REGEX_PATTERN).Groups[1].Value;
 
-		/// <summary>Returns the text inside the first quoted segment, double or single quotes.</summary>
-		public string GetTextInQuotes() =>
-			Regex
-				.Match(input, QUOTES_REGEX_PATTERN)
-				.Groups.Cast<Group>()
-				.Skip(1)
-				.FirstOrDefault(g => g.Success)
-				?.Value
-			?? string.Empty;
+		/// <summary>
+		/// Returns the text inside the first quoted segment: straight double or single quotes, or curly “ ” and ‘ ’.
+		/// An apostrophe inside a word (<c>It's</c>, <c>o'clock</c>) is not a quote mark.
+		/// </summary>
+		public string GetTextInQuotes() => QuoteFinder.FirstQuoted(input);
 	}
 
 	/// <summary>Whether the text is <c>null</c> or empty.</summary>
@@ -665,39 +588,15 @@ public static class StringExtensions
 
 	extension(string text)
 	{
-		/// <summary>Whether the text contains no lowercase letters.</summary>
-		public bool IsAllUpper
-		{
-			get
-			{
-				foreach (char c in text)
-				{
-					if (char.IsLower(c))
-					{
-						return false;
-					}
-				}
+		/// <summary>Whether the text has at least one cased letter and no lowercase letters. <c>123</c> and the empty text are not all upper.</summary>
+		public bool IsAllUpper =>
+			text.EnumerateRunes().Any(rune => Rune.IsUpper(rune) || Rune.IsLower(rune))
+			&& !text.EnumerateRunes().Any(Rune.IsLower);
 
-				return true;
-			}
-		}
-
-		/// <summary>Whether the text contains no uppercase letters.</summary>
-		public bool IsAllLower
-		{
-			get
-			{
-				foreach (char c in text)
-				{
-					if (char.IsUpper(c))
-					{
-						return false;
-					}
-				}
-
-				return true;
-			}
-		}
+		/// <summary>Whether the text has at least one cased letter and no uppercase letters. <c>123</c> and the empty text are not all lower.</summary>
+		public bool IsAllLower =>
+			text.EnumerateRunes().Any(rune => Rune.IsUpper(rune) || Rune.IsLower(rune))
+			&& !text.EnumerateRunes().Any(Rune.IsUpper);
 
 		/// <summary>The words of the text, with punctuation stripped but hyphens, underscores, and quotes kept.</summary>
 		public List<string> Words
@@ -720,19 +619,6 @@ public static class StringExtensions
 			}
 		}
 
-		/// <summary>The lines of the text, with empty lines removed.</summary>
-		public List<string> Lines
-		{
-			get
-			{
-				ArgumentNullException.ThrowIfNull(text);
-
-				return text.ReplaceLineEndings(NewLine.LineFeed)
-					.Split(NewLine.LineFeed, StringSplitOptions.RemoveEmptyEntries)
-					.ToList();
-			}
-		}
-
 		/// <summary>The index of the last character, or <c>-1</c> for an empty text.</summary>
 		public int LastIndex
 		{
@@ -744,7 +630,11 @@ public static class StringExtensions
 			}
 		}
 
-		/// <summary>Counts the characters in the text, excluding end-of-line characters and any configured exclusions.</summary>
+		/// <summary>
+		/// Counts the user-visible characters (grapheme clusters) in the text, excluding end-of-line characters
+		/// and any configured exclusions. A <c>\r\n</c> pair is one character, and an emoji or an accented letter
+		/// written with a combining mark is one character.
+		/// </summary>
 		/// <param name="options">Counting options; defaults are used when <c>null</c>.</param>
 		public int CountCharacters(TextOptions? options = null)
 		{
@@ -752,35 +642,44 @@ public static class StringExtensions
 
 			options ??= new TextOptions();
 
-			List<string> escapedCharacters = options
-				.CharactersToExclude.Select(character => character.ToString().RegexEscape())
-				.ToList();
+			int count = 0;
+			TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(text);
 
-			if (options.ExcludeEndLineCharacters)
+			while (enumerator.MoveNext())
 			{
-				escapedCharacters.Add(
-					NewLine.LineFeed,
-					NewLine.CarriageReturn,
-					NewLine.CarriageReturnLineFeed
-				);
+				if (!IsExcluded(enumerator.GetTextElement(), options))
+				{
+					count++;
+				}
 			}
 
-			string regexExcludeList = $"({escapedCharacters.Join('|')})";
-
-			return Regex.Replace(text, regexExcludeList, string.Empty).Length;
+			return count;
 		}
 
-		/// <summary>Counts the paragraphs in the text, split on double newlines.</summary>
+		/// <summary>
+		/// Counts the paragraphs in the text. A paragraph is a run of lines with content; lines that are empty or
+		/// hold only white space separate paragraphs, whatever line ending the text uses.
+		/// </summary>
 		public int CountParagraphs()
 		{
 			ArgumentNullException.ThrowIfNull(text);
 
-			string[] paragraphs = text.Split(
-				[NewLine.CarriageReturnLineFeed.Repeat(2), NewLine.LineFeed.Repeat(2)],
-				StringSplitOptions.RemoveEmptyEntries
-			);
+			int count = 0;
+			bool inParagraph = false;
 
-			return paragraphs.Length;
+			foreach (ReadOnlySpan<char> line in text.AsSpan().EnumerateLines())
+			{
+				bool isBlank = line.IsWhiteSpace();
+
+				if (!isBlank && !inParagraph)
+				{
+					count++;
+				}
+
+				inParagraph = !isBlank;
+			}
+
+			return count;
 		}
 
 		/// <summary>Counts the sentences in the text, designed for English input.</summary>
@@ -817,7 +716,7 @@ public static class StringExtensions
 				bool isNextWordLower =
 					options.ExcludeLowerCharacterAfterSentenceEnd
 					&& i + 1 < words.Length
-					&& words[i + 1][0].IsLower();
+					&& char.IsLower(words[i + 1][0]);
 
 				if (isNextWordLower)
 				{
@@ -944,54 +843,167 @@ public static class StringExtensions
 				return false;
 			}
 
-			ReadOnlySpan<char> span = text.AsSpan();
-			bool foundLeftDelimiter = false;
+			char escape = canBeEscaped ? escapeChar : '\0';
 
-			for (int i = index - 1; i >= 0; i--)
-			{
-				if (span[i] != leftDelimiter)
-				{
-					continue;
-				}
-
-				if (canBeEscaped && i > 0 && span[i - 1] == escapeChar)
-				{
-					i--;
-					continue;
-				}
-
-				foundLeftDelimiter = true;
-				break;
-			}
-
-			if (!foundLeftDelimiter)
-			{
-				return false;
-			}
-
-			for (int i = index + textToFind.Length; i < span.Length; i++)
-			{
-				if (span[i] != rightDelimiter)
-				{
-					continue;
-				}
-
-				if (canBeEscaped && i > 0 && span[i - 1] == escapeChar)
-				{
-					continue;
-				}
-
-				return true;
-			}
-
-			return false;
+			return HasOpeningBefore(text, index, leftDelimiter, rightDelimiter, escape)
+				&& HasClosingAfter(
+					text,
+					index + textToFind.Length,
+					leftDelimiter,
+					rightDelimiter,
+					escape
+				);
 		}
 	}
 
-	/// <summary>Tries to parse the text into a value of the given parsable type using the current culture.</summary>
+	/// <summary>Tries to parse the text into a value of the given parsable type, using the invariant culture unless a provider is given.</summary>
 	/// <typeparam name="T">The parsable type.</typeparam>
 	/// <param name="text">The text to parse.</param>
 	/// <param name="value">The parsed value on success.</param>
-	public static bool TryParse<T>(this string? text, [NotNullWhen(true)] out T? value)
-		where T : IParsable<T> => T.TryParse(text, CultureInfo.CurrentCulture, out value);
+	/// <param name="provider">The format provider; the invariant culture when <c>null</c>.</param>
+	public static bool TryParse<T>(
+		this string? text,
+		[NotNullWhen(true)] out T? value,
+		IFormatProvider? provider = null
+	)
+		where T : IParsable<T> =>
+		T.TryParse(text, provider ?? CultureInfo.InvariantCulture, out value);
+
+	private static string CapitalizedLower(string word) => word.ToLowerInvariant().Capitalize();
+
+	private static bool IsCombiningMark(Rune rune) =>
+		Rune.GetUnicodeCategory(rune)
+			is UnicodeCategory.NonSpacingMark
+				or UnicodeCategory.SpacingCombiningMark
+				or UnicodeCategory.EnclosingMark;
+
+	private static string? StrokedLetterReplacement(Rune rune) =>
+		rune.Value switch
+		{
+			'Ø' => "O",
+			'ø' => "o",
+			'Ł' => "L",
+			'ł' => "l",
+			'Đ' => "D",
+			'đ' => "d",
+			'Æ' => "AE",
+			'æ' => "ae",
+			'Œ' => "OE",
+			'œ' => "oe",
+			_ => null,
+		};
+
+	private static string CollapseRepeats(string text, char[] characters)
+	{
+		StringBuilder sb = new(text.Length);
+
+		foreach (char c in text)
+		{
+			bool repeatsPrevious = sb.Length > 0 && sb[^1] == c && characters.Contains(c);
+
+			if (!repeatsPrevious)
+			{
+				sb.Append(c);
+			}
+		}
+
+		return sb.ToString();
+	}
+
+	private static bool IsExcluded(string textElement, TextOptions options)
+	{
+		bool isExcludedCharacter =
+			textElement.Length == 1 && options.CharactersToExclude.Contains(textElement[0]);
+
+		bool isEndLine = options.ExcludeEndLineCharacters && textElement is "\r\n" or "\n" or "\r";
+
+		return isExcludedCharacter || isEndLine;
+	}
+
+	private static bool IsEscaped(string text, int index, char escapeChar)
+	{
+		if (escapeChar == '\0')
+		{
+			return false;
+		}
+
+		int escapes = 0;
+
+		while (index - escapes - 1 >= 0 && text[index - escapes - 1] == escapeChar)
+		{
+			escapes++;
+		}
+
+		return escapes % 2 == 1;
+	}
+
+	private static bool HasOpeningBefore(
+		string text,
+		int index,
+		char left,
+		char right,
+		char escapeChar
+	)
+	{
+		int depth = 0;
+
+		for (int i = index - 1; i >= 0; i--)
+		{
+			if (IsEscaped(text, i, escapeChar))
+			{
+				continue;
+			}
+
+			if (text[i] == left && (left == right || depth == 0))
+			{
+				return true;
+			}
+
+			if (text[i] == left)
+			{
+				depth--;
+			}
+			else if (text[i] == right)
+			{
+				depth++;
+			}
+		}
+
+		return false;
+	}
+
+	private static bool HasClosingAfter(
+		string text,
+		int index,
+		char left,
+		char right,
+		char escapeChar
+	)
+	{
+		int depth = 0;
+
+		for (int i = index; i < text.Length; i++)
+		{
+			if (IsEscaped(text, i, escapeChar))
+			{
+				continue;
+			}
+
+			if (text[i] == right && (left == right || depth == 0))
+			{
+				return true;
+			}
+
+			if (text[i] == right)
+			{
+				depth--;
+			}
+			else if (text[i] == left)
+			{
+				depth++;
+			}
+		}
+
+		return false;
+	}
 }

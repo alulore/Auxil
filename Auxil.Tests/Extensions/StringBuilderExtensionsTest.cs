@@ -109,4 +109,74 @@ public sealed class StringBuilderExtensionsTest
 
 		sb.RemoveLast(count, treatEndCharacterAsOne).ToString().ShouldBe(expected);
 	}
+
+	[Theory]
+	[InlineData("a\r\nbc", 2, "a\r\n")]
+	[InlineData("a\r\nbc", 3, "a")]
+	[InlineData("a\r\nbc", 4, "")]
+	[InlineData("a\r\nbc", 5, "")]
+	[InlineData("\r\n\r\nbc", 2, "\r\n\r\n")]
+	[InlineData("\r\n\r\nbc", 3, "\r\n")]
+	[InlineData("x\r\n\r\n", 1, "x\r\n")]
+	[InlineData("x\r\n\r\n", 2, "x")]
+	[InlineData("a\nbc", 2, "a\n")]
+	[InlineData("a\rbc", 2, "a\r")]
+	[InlineData("", 1, "")]
+	[InlineData("ab\U0001F642", 1, "ab")]
+	[InlineData("abe\u0301", 1, "ab")]
+	[InlineData("a\U0001F468\u200D\U0001F469", 2, "")]
+	public void RemoveLast_CountsLineBreaksOnlyInTheRemovedPart(
+		string text,
+		int count,
+		string expected
+	)
+	{
+		StringBuilder sb = new(text);
+
+		sb.RemoveLast(count).ToString().ShouldBe(expected);
+	}
+
+	[Theory]
+	[InlineData("a\r\nbc", 2, true)]
+	[InlineData("a\r\nbc", 2, false)]
+	[InlineData("a\r\nb\r\n", 1, true)]
+	[InlineData("a\r\nb\r\n", 3, true)]
+	[InlineData("a\r\nb\r\n", 3, false)]
+	[InlineData("\r\n\r\n\r\n", 2, true)]
+	[InlineData("abc", 9, true)]
+	public void RemoveLast_MatchesRemoveRight(string text, int count, bool treatEndCharacterAsOne)
+	{
+		StringBuilder sb = new(text);
+
+		sb.RemoveLast(count, treatEndCharacterAsOne)
+			.ToString()
+			.ShouldBe(text.RemoveRight(count, treatEndCharacterAsOne));
+	}
+
+	private static StringBuilder RemoveLastRepeatedly(StringBuilder sb, int times)
+	{
+		for (int i = 0; i < times; i++)
+		{
+			sb.RemoveLast();
+		}
+
+		return sb;
+	}
+
+	[Fact]
+	public void RemoveLast_OnAMillionCharacters_RemovesOneAtATime()
+	{
+		StringBuilder sb = new(new string('a', 1_000_000));
+
+		RemoveLastRepeatedly(sb, 1_000).Length.ShouldBe(999_000);
+	}
+
+	[Fact]
+	public void RemoveLast_RemovesAWholeClusterThatStartsBeforeTheWindow()
+	{
+		string cluster = "\U0001F468" + string.Concat(Enumerable.Repeat("‍\U0001F469", 10));
+		StringBuilder sb = new("xxxxx" + cluster);
+
+		sb.RemoveLast().ToString().ShouldBe("xxxxx");
+	}
 }

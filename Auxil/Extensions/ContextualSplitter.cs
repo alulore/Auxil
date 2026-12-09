@@ -45,7 +45,7 @@ internal sealed class ContextualSplitter(char[] separators, ContextualStringSpli
 
 	private bool ConsumeDigitRun(char c)
 	{
-		if (c.IsDigit())
+		if (char.IsDigit(c))
 		{
 			if (!_word.IsEmpty && !_currentIsDigit)
 			{
@@ -68,7 +68,7 @@ internal sealed class ContextualSplitter(char[] separators, ContextualStringSpli
 
 	private bool ConsumeAcronymBoundary(char c)
 	{
-		if (c.IsLetter() && c.IsUpper())
+		if (char.IsLetter(c) && char.IsUpper(c))
 		{
 			string lastStringChar = _word.PeekBack();
 			string secondLastStringChar = _word.PeekBack(2);
@@ -76,8 +76,8 @@ internal sealed class ContextualSplitter(char[] separators, ContextualStringSpli
 			bool addWordBeforeAcronyms =
 				!lastStringChar.IsNullOrEmpty()
 				&& !secondLastStringChar.IsNullOrEmpty()
-				&& secondLastStringChar[0].IsLower()
-				&& lastStringChar[0].IsUpper();
+				&& char.IsLower(secondLastStringChar[0])
+				&& char.IsUpper(lastStringChar[0]);
 
 			if (!_word.IsEmpty && addWordBeforeAcronyms)
 			{
@@ -88,7 +88,7 @@ internal sealed class ContextualSplitter(char[] separators, ContextualStringSpli
 			}
 		}
 
-		if (c.IsLetter() && c.IsLower() && _currentIsAcronym)
+		if (char.IsLetter(c) && char.IsLower(c) && _currentIsAcronym)
 		{
 			FlushWord();
 			_currentIsAcronym = false;

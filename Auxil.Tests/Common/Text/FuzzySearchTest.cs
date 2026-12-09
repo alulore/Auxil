@@ -133,6 +133,35 @@ public sealed class FuzzySearchTest
 	}
 
 	[Fact]
+	public void FindMatches_DoesNotMatchDifferentEmojiThatShareASurrogate()
+	{
+		FuzzySearch fuzzySearch = new(["\U0001F643", "\U0001F642"]);
+
+		List<FuzzySearchResult> results = fuzzySearch.FindMatches("\U0001F642");
+
+		results[0].Text.ShouldBe("\U0001F642");
+		results[0].Score.ShouldBeGreaterThan(results[1].Score);
+	}
+
+	[Fact]
+	public void FindMatches_ScoresWholeGraphemesAtTheWordEdges()
+	{
+		FuzzySearch fuzzySearch = new(["\U0001F643", "\U0001F642"]);
+
+		List<FuzzySearchResult> results = fuzzySearch.FindMatches("\U0001F642");
+
+		results.Select(result => result.Score).ShouldBe([6, 1]);
+	}
+
+	[Fact]
+	public void FindMatches_MaxScoreCountsGraphemes()
+	{
+		FuzzySearch fuzzySearch = new(["\U0001F642\U0001F642", "éé"]);
+
+		fuzzySearch.FindMatches("x").Select(result => result.MaxScore).ShouldBe([7, 7]);
+	}
+
+	[Fact]
 	public void FindMatches_ParallelOptionProducesSameResults()
 	{
 		List<string> searchList = Enumerable.Range(1, 200).Select(i => $"item{i}").ToList();
