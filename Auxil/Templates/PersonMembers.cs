@@ -36,6 +36,9 @@ internal static class PersonMembers
 	internal static string? OnlyLanguageOf(PersonMember member) =>
 		All.First(item => item.Member == member).OnlyLanguage;
 
+	internal static string[]? LanguagesOf(PersonMember member) =>
+		OnlyLanguageOf(member) is string only ? [only] : null;
+
 	internal static PersonAvailability Check(PersonMember member, ILanguage language)
 	{
 		string? only = OnlyLanguageOf(member);

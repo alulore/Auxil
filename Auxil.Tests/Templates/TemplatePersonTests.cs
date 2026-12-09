@@ -158,7 +158,7 @@ public sealed class TemplatePersonTests
 	)]
 	[InlineData(
 		"""{ "slots": [ { "name": "a", "type": "people" } ] }""",
-		"a: unknown type \"people\"; use text, flag, number, person or oneOf."
+		"a: unknown type \"people\"; use text, flag, number, person, noun or oneOf."
 	)]
 	[InlineData(
 		"""{ "lang": "en", "slots": [] }""",

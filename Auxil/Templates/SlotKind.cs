@@ -7,4 +7,5 @@ internal enum SlotKind
 	Number,
 	OneOf,
 	Person,
+	Noun,
 }

@@ -7,7 +7,7 @@ namespace Auxil.Tests.Templates;
 /// <summary>Tests that every member the errors list as valid renders, never throws and is listed again by a wrong-kind error.</summary>
 public sealed class TemplateGrammarConsistencyTests
 {
-	private static readonly string[] Slots = ["target", "item", "tag", "n", "tie"];
+	private static readonly string[] Slots = ["target", "item", "tag", "n", "tie", "noun"];
 
 	private static readonly double[] Numbers =
 	[
@@ -154,6 +154,41 @@ public sealed class TemplateGrammarConsistencyTests
 
 		Texts
 			.Select(text => GrammarKit.SetPerson(values.Set("item", text), "target", text))
+			.SelectMany(_ => templates.Select(template => template.Render(values)))
+			.ShouldAllBe(text => !text.Contains("NaN") && !text.Contains('{'));
+	}
+
+	[Theory]
+	[InlineData("en")]
+	[InlineData("fr")]
+	[InlineData("de")]
+	[InlineData("ja")]
+	[InlineData("zh")]
+	public void Render_NounMembersNeverThrowOnAnyNounAndCount(string code)
+	{
+		TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
+		Template[] templates =
+		[
+			.. new[] { "noun", "target", "n", "count" }.SelectMany(slot =>
+				GrammarKit
+					.Valid(schema, slot)
+					.Select(usage => Template.Parse($"{{{slot}.{usage}}}", schema))
+			),
+		];
+		TemplateValues values = GrammarKit.Values(schema);
+		Noun[] nouns =
+		[
+			new(""),
+			new("x"),
+			new("Ünï", Gender.Feminine),
+			new("Wolf", Gender.Neuter, "Wölfe", "匹", true),
+			new("loup", Gender.Masculine, ""),
+		];
+
+		nouns
+			.SelectMany(noun =>
+				Numbers.Select(number => values.Noun("noun", noun).Set("count", number))
+			)
 			.SelectMany(_ => templates.Select(template => template.Render(values)))
 			.ShouldAllBe(text => !text.Contains("NaN") && !text.Contains('{'));
 	}

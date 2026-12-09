@@ -16,17 +16,26 @@ internal sealed class GrammarMember
 
 	internal required GrammarApply Apply { get; init; }
 
-	internal string? OnlyLanguage { get; init; } = "en";
+	internal string[] EnglishUsages { get; init; } = [];
 
-	internal bool Supports(ILanguage language) =>
-		OnlyLanguage is null || language.Code == OnlyLanguage;
+	internal string[]? Languages { get; init; } = ["en"];
+
+	internal string[]? NounLanguages { get; init; }
+
+	internal string[]? LanguagesFor(SlotKind kind) =>
+		kind == SlotKind.Noun && NounLanguages is not null ? NounLanguages : Languages;
+
+	internal bool Supports(ILanguage language, SlotKind kind) =>
+		LanguagesFor(kind) is not string[] codes || codes.Contains(language.Code);
+
+	internal IEnumerable<string> UsagesIn(ILanguage language) =>
+		language is English ? Usages.Concat(EnglishUsages) : Usages;
 
 	internal TransformInfo Bind(ILanguage language, SlotKind kind, int argCount) =>
-		new(-1, Name, argCount, (value, args) => Apply(language, kind, null, value, args))
+		new(-1, Name, argCount, (value, args) =>
+			Apply(language, kind, default, value, args) ?? string.Empty
+		)
 		{
-			Person =
-				kind == SlotKind.Person
-					? (person, value, args) => Apply(language, kind, person, value, args)
-					: null,
+			Grammar = (context, value, args) => Apply(language, kind, context, value, args),
 		};
 }

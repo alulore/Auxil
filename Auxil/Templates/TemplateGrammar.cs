@@ -6,30 +6,51 @@ namespace Auxil.Templates;
 internal static class TemplateGrammar
 {
 	private static readonly SlotKind[] TextOnly = [SlotKind.Text, SlotKind.OneOf];
+	private static readonly SlotKind[] TextOrNoun = [SlotKind.Text, SlotKind.OneOf, SlotKind.Noun];
 	private static readonly SlotKind[] NumberOnly = [SlotKind.Number];
 	private static readonly GrammarArg[] NoArgs = [];
 	private static readonly GrammarArg[] NounArg = [GrammarArg.Word];
+	private static readonly GrammarArg[] CountedNoun = [GrammarArg.Noun];
+	private static readonly string[] NounLanguages = ["en", "fr", "de"];
 
 	internal static readonly GrammarMember[] Members =
 	[
 		new()
 		{
 			Name = "with_article",
-			Kinds = TextOnly,
+			Kinds = TextOrNoun,
 			Args = NoArgs,
 			MinArgs = 0,
 			Usages = ["with_article"],
-			Apply = static (_, _, _, value, _) =>
-				GrammarForms.Blank(value) ? value : Languages.English.WithArticle(value),
+			NounLanguages = NounLanguages,
+			Apply = static (language, kind, context, value, _) =>
+				kind == SlotKind.Noun ? NounForms.Article(language, context, false)
+				: GrammarForms.Blank(value) ? value
+				: Languages.English.WithArticle(value),
+		},
+		new()
+		{
+			Name = "with_definite_article",
+			Kinds = [SlotKind.Noun],
+			Args = NoArgs,
+			MinArgs = 0,
+			Usages = ["with_definite_article"],
+			Languages = NounLanguages,
+			Apply = static (language, _, context, _, _) =>
+				NounForms.Article(language, context, true),
 		},
 		new()
 		{
 			Name = "plural",
-			Kinds = TextOnly,
+			Kinds = TextOrNoun,
 			Args = [GrammarArg.Count],
 			MinArgs = 0,
 			Usages = ["plural", "plural(count)"],
-			Apply = static (_, _, _, value, args) => GrammarForms.Plural(value, args),
+			NounLanguages = NounLanguages,
+			Apply = static (language, kind, context, value, args) =>
+				kind == SlotKind.Noun
+					? NounForms.Plural(language, context, args)
+					: GrammarForms.Plural(value, args),
 		},
 		new()
 		{
@@ -40,6 +61,17 @@ internal static class TemplateGrammar
 			Usages = ["owner"],
 			Apply = static (_, _, _, value, _) =>
 				GrammarForms.Blank(value) ? value : Languages.English.Possessive(value),
+		},
+		new()
+		{
+			Name = "possessive_of",
+			Kinds = [SlotKind.Person],
+			Args = [GrammarArg.Noun, GrammarArg.Count],
+			MinArgs = 1,
+			Usages = ["possessive_of(noun)", "possessive_of(noun, count)"],
+			Languages = NounLanguages,
+			Apply = static (language, _, context, _, args) =>
+				NounForms.PossessiveOf(language, context, args),
 		},
 		new()
 		{
@@ -58,8 +90,8 @@ internal static class TemplateGrammar
 			Args = NounArg,
 			MinArgs = 1,
 			Usages = ["verb(\"word\")"],
-			Apply = static (_, kind, person, value, args) =>
-				GrammarForms.Verb(kind, person, value, args),
+			Apply = static (_, kind, context, value, args) =>
+				GrammarForms.Verb(kind, context.Pronouns, value, args),
 		},
 		new()
 		{
@@ -67,7 +99,7 @@ internal static class TemplateGrammar
 			Kinds = NumberOnly,
 			Args = NoArgs,
 			MinArgs = 0,
-			OnlyLanguage = null,
+			Languages = null,
 			Usages = ["in_words"],
 			Apply = static (language, _, _, value, _) =>
 				GrammarForms.Spell(language, value, SpellStyle.Cardinal),
@@ -78,7 +110,7 @@ internal static class TemplateGrammar
 			Kinds = NumberOnly,
 			Args = NoArgs,
 			MinArgs = 0,
-			OnlyLanguage = null,
+			Languages = null,
 			Usages = ["ordinal"],
 			Apply = static (language, _, _, value, _) =>
 				GrammarForms.Spell(language, value, SpellStyle.OrdinalDigits),
@@ -89,7 +121,7 @@ internal static class TemplateGrammar
 			Kinds = NumberOnly,
 			Args = NoArgs,
 			MinArgs = 0,
-			OnlyLanguage = null,
+			Languages = null,
 			Usages = ["ordinal_in_words"],
 			Apply = static (language, _, _, value, _) =>
 				GrammarForms.Spell(language, value, SpellStyle.OrdinalWords),
@@ -107,19 +139,25 @@ internal static class TemplateGrammar
 		{
 			Name = "count",
 			Kinds = NumberOnly,
-			Args = NounArg,
+			Args = CountedNoun,
 			MinArgs = 1,
-			Usages = ["count(\"noun\")"],
-			Apply = static (_, _, _, value, args) => GrammarForms.Counted(value, args, false),
+			Languages = ["en", "fr", "de", "ja", "zh"],
+			Usages = ["count(noun)"],
+			EnglishUsages = ["count(\"noun\")"],
+			Apply = static (language, _, context, value, args) =>
+				NounForms.Counted(language, context, value, args, false),
 		},
 		new()
 		{
 			Name = "count_in_words",
 			Kinds = NumberOnly,
-			Args = NounArg,
+			Args = CountedNoun,
 			MinArgs = 1,
-			Usages = ["count_in_words(\"noun\")"],
-			Apply = static (_, _, _, value, args) => GrammarForms.Counted(value, args, true),
+			Languages = ["en", "ja", "zh"],
+			Usages = ["count_in_words(noun)"],
+			EnglishUsages = ["count_in_words(\"noun\")"],
+			Apply = static (language, _, context, value, args) =>
+				NounForms.Counted(language, context, value, args, true),
 		},
 		new()
 		{
@@ -163,7 +201,7 @@ internal static class TemplateGrammar
 			Kinds = [SlotKind.Text, SlotKind.OneOf, SlotKind.Person],
 			Args = NoArgs,
 			MinArgs = 0,
-			OnlyLanguage = "ko",
+			Languages = ["ko"],
 			Usages = [name],
 			Apply = (_, _, _, value, _) => GrammarForms.Blank(value) ? value : attach(value),
 		};
@@ -171,5 +209,5 @@ internal static class TemplateGrammar
 	internal static bool IsMember(string name) => Members.Any(item => item.Name == name);
 
 	internal static IEnumerable<GrammarMember> For(SlotKind kind, ILanguage language) =>
-		Members.Where(member => member.Kinds.Contains(kind) && member.Supports(language));
+		Members.Where(member => member.Kinds.Contains(kind) && member.Supports(language, kind));
 }

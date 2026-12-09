@@ -116,6 +116,22 @@ public sealed class TemplateSchema
 		);
 	}
 
+	/// <summary>
+	/// Declares a noun slot: a <see cref="Noun" /> with its gender, plural and counter, set with
+	/// <c>TemplateValues.Noun</c>. <c>{name}</c> is its text. English, French and German have
+	/// <c>{name.with_article}</c> ("a wolf", "un loup", "ein Wolf"), <c>{name.with_definite_article}</c> and
+	/// <c>{name.plural(count)}</c>; a noun without the Gender or Plural a language needs renders as nothing there and
+	/// <c>TemplateCheck</c> reports it. A noun slot can be the argument of <c>count</c> and <c>count_in_words</c> on a
+	/// number slot and of <c>possessive_of</c> on a person slot.
+	/// </summary>
+	/// <param name="name">The slot name.</param>
+	public TemplateSchema Noun(string name)
+	{
+		CheckSlotName(name);
+
+		return AddSlot(new SlotInfo(_slotList.Count, name, SlotKind.Noun, [], [], null, null, []));
+	}
+
 	/// <summary>Declares a true or false slot, used in conditions.</summary>
 	/// <param name="name">The slot name.</param>
 	public TemplateSchema Flag(string name)

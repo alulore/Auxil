@@ -8,6 +8,7 @@ internal sealed class CheckDimension
 	private readonly string[] _texts;
 	private readonly double[] _numbers;
 	private readonly PersonSample[] _people;
+	private readonly (string Label, Noun? Noun)[] _nouns;
 
 	private CheckDimension(
 		DimKey key,
@@ -15,7 +16,8 @@ internal sealed class CheckDimension
 		SlotKind kind,
 		string[] texts,
 		double[] numbers,
-		PersonSample[] people
+		PersonSample[] people,
+		(string Label, Noun? Noun)[] nouns
 	)
 	{
 		Key = key;
@@ -24,6 +26,7 @@ internal sealed class CheckDimension
 		_texts = texts;
 		_numbers = numbers;
 		_people = people;
+		_nouns = nouns;
 	}
 
 	internal DimKey Key { get; }
@@ -34,10 +37,11 @@ internal sealed class CheckDimension
 			SlotKind.Flag => 2,
 			SlotKind.Number => _numbers.Length,
 			SlotKind.Person => _people.Length,
+			SlotKind.Noun => _nouns.Length,
 			_ => _texts.Length,
 		};
 
-	internal bool IsText => _kind is SlotKind.Text or SlotKind.Person;
+	internal bool IsText => _kind is SlotKind.Text or SlotKind.Person or SlotKind.Noun;
 
 	internal string Label { get; }
 
@@ -61,23 +65,35 @@ internal sealed class CheckDimension
 				slot.Kind,
 				[],
 				NumberDomain(slot, slots, program),
+				[],
 				[]
 			),
-			SlotKind.OneOf => new CheckDimension(key, label, slot.Kind, slot.Values, [], []),
-			SlotKind.Flag => new CheckDimension(key, label, slot.Kind, [], [], []),
+			SlotKind.OneOf => new CheckDimension(key, label, slot.Kind, slot.Values, [], [], []),
+			SlotKind.Flag => new CheckDimension(key, label, slot.Kind, [], [], [], []),
 			SlotKind.Person => new CheckDimension(
 				key,
 				label,
 				slot.Kind,
 				[],
 				[],
-				SamplePeople(sample, language)
+				SamplePeople(sample, language),
+				[]
+			),
+			SlotKind.Noun => new CheckDimension(
+				key,
+				label,
+				slot.Kind,
+				[],
+				[],
+				[],
+				SampleNouns(sample)
 			),
 			_ => new CheckDimension(
 				key,
 				label,
 				SlotKind.Text,
 				TextDomain(slot, key, slots, program, sample),
+				[],
 				[],
 				[]
 			),
@@ -97,6 +113,10 @@ internal sealed class CheckDimension
 		else if (_kind == SlotKind.Flag)
 		{
 			values.SetFlagById(Key.Slot, index == 1);
+		}
+		else if (_kind == SlotKind.Noun)
+		{
+			values.SetNounById(Key.Slot, _nouns[index].Noun);
 		}
 		else if (_kind == SlotKind.Person)
 		{
@@ -119,8 +139,16 @@ internal sealed class CheckDimension
 			SlotKind.Flag => $"{Label}={(index == 1 ? "true" : "false")}",
 			SlotKind.Number => $"{Label}={TemplateSyntax.FormatNumber(_numbers[index])}",
 			SlotKind.Person => $"{Label}=\"{_people[index].Name}\" ({PronounsLabel(index)})",
+			SlotKind.Noun => $"{Label}=\"{_nouns[index].Noun?.Text}\" ({_nouns[index].Label})",
 			_ => $"{Label}=\"{_texts[index]}\"",
 		};
+
+	private static (string Label, Noun? Noun)[] SampleNouns(string sample) =>
+		[
+			("not set", null),
+			("with gender and plural", new Noun(sample, Gender.Masculine, sample + "s")),
+			("text only", new Noun(sample)),
+		];
 
 	private static PersonSample[] SamplePeople(string sample, ILanguage language)
 	{

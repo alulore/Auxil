@@ -242,12 +242,12 @@ internal sealed class ExpressionParser
 		{
 			SlotKind.Number => $"{slot.Name} is a number; compare it with a number",
 			SlotKind.OneOf => $"{slot.Name} is {slot.Describe()}; compare it with == or !=",
-			SlotKind.Person => PersonCondition(slot),
+			SlotKind.Person or SlotKind.Noun => PersonCondition(slot),
 			_ => $"{slot.Name} is text; compare it with == or !=",
 		};
 
 	private static string PersonCondition(SlotInfo slot) =>
-		$"{slot.Name} is a person and cannot be used in a condition; use a flag or a one-of slot for that";
+		$"{slot.Name} is {slot.Describe()} and cannot be used in a condition; use a flag or a one-of slot for that";
 
 	private Expr? BuildComparison(Operand left, Token opToken, Operand right)
 	{
@@ -297,7 +297,11 @@ internal sealed class ExpressionParser
 			SlotKind.Number => BuildNumber(slot, op, right, left.Start),
 			SlotKind.OneOf => BuildOneOf(slot, op, right, left.Start),
 			SlotKind.Text => BuildText(slot, op, right, left.Start),
-			SlotKind.Person => FailNull<Expr>("T020", PersonCondition(slot), left.Start),
+			SlotKind.Person or SlotKind.Noun => FailNull<Expr>(
+				"T020",
+				PersonCondition(slot),
+				left.Start
+			),
 			_ => FailNull<Expr>(
 				"T020",
 				$"{slot.Name} is a flag; use it on its own: {{if {slot.Name}}} or {{if not {slot.Name}}}",

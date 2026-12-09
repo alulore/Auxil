@@ -207,7 +207,7 @@ internal sealed class SlotParser
 		{
 			Fail(
 				"T041",
-				WrongLanguageMessage(reference, name, PersonMembers.OnlyLanguageOf(member), true),
+				WrongLanguageMessage(reference, name, PersonMembers.LanguagesOf(member), true),
 				start
 			);
 		}
@@ -292,11 +292,11 @@ internal sealed class SlotParser
 			return;
 		}
 
-		if (!grammar.Supports(_schema.Language))
+		if (!grammar.Supports(_schema.Language, kind))
 		{
 			Fail(
 				"T041",
-				WrongLanguageMessage(reference, grammar.Name, grammar.OnlyLanguage, first),
+				WrongLanguageMessage(reference, grammar.Name, grammar.LanguagesFor(kind), first),
 				start
 			);
 
@@ -343,9 +343,9 @@ internal sealed class SlotParser
 		{
 			string raw = _text[ranges[i].Start..ranges[i].End].Trim();
 			string? problem =
-				grammar.Args[i] == GrammarArg.Count
-					? CountProblem(resolved[i], raw)
-					: WordProblem(resolved[i], raw);
+				grammar.Args[i] == GrammarArg.Count ? CountProblem(resolved[i], raw)
+				: grammar.Args[i] == GrammarArg.Noun ? NounProblem(resolved[i], raw)
+				: WordProblem(resolved[i], raw);
 
 			if (problem is not null)
 			{
@@ -368,6 +368,27 @@ internal sealed class SlotParser
 		return raw[0] != '"' && GrammarForms.TryWhole(arg.Literal, out _)
 			? null
 			: $"the count must be a number slot or a whole number, not {raw}";
+	}
+
+	private string? NounProblem(TransformArg arg, string raw)
+	{
+		bool english = _schema.Language is English;
+
+		if (arg.Slot >= 0)
+		{
+			SlotInfo slot = _schema.SlotList[arg.Slot];
+			bool fits =
+				slot.Kind == SlotKind.Noun
+				|| (english && slot.Kind is SlotKind.Text or SlotKind.OneOf);
+
+			return fits
+				? null
+				: $"the noun must be a noun slot{(english ? ", a text slot or a quoted word" : $" in {_schema.Language.Name}")}, but {slot.Name} is {slot.Describe()}";
+		}
+
+		return english && raw[0] == '"' && !GrammarForms.Blank(arg.Literal)
+			? null
+			: $"the noun must be a noun slot{(english ? ", a text slot or a quoted word" : $" in {_schema.Language.Name}")}, not {raw}";
 	}
 
 	private string? WordProblem(TransformArg arg, string raw)
@@ -404,10 +425,19 @@ internal sealed class SlotParser
 	private string WrongLanguageMessage(
 		SlotRef reference,
 		string name,
-		string? onlyLanguage,
+		string[]? languages,
 		bool first
 	) =>
-		$"\"{name}\" is {(onlyLanguage is null ? "not available" : $"{Languages.Get(onlyLanguage).Name}-only")}, but this template's language is {_schema.Language.Name} ({_schema.Language.Code}). {ValidHere(reference, first)}";
+		$"\"{name}\" is {(languages is null ? "not available" : OnlyPhrase(languages))}, but this template's language is {_schema.Language.Name} ({_schema.Language.Code}). {ValidHere(reference, first)}";
+
+	private static string OnlyPhrase(string[] codes)
+	{
+		string[] names = [.. codes.Select(code => Languages.Get(code).Name)];
+
+		return names.Length == 1
+			? $"{names[0]}-only"
+			: $"only available in {TemplateMembers.JoinOr(names)}";
+	}
 
 	private string ValidHere(SlotRef reference, bool first) =>
 		$"Valid here: {string.Join(", ", TemplateMembers.Valid(_schema, reference.Slot, first))}";
@@ -441,24 +471,24 @@ internal sealed class SlotParser
 	private string UnavailableReason(SlotRef reference, string member, bool first)
 	{
 		SlotKind kind = first ? reference.Slot.Kind : SlotKind.Text;
-		string? only = null;
+		string[]? only = null;
 
 		if (
 			TemplateGrammar.TryFind(member, out GrammarMember? grammar)
 			&& grammar.Kinds.Contains(kind)
-			&& !grammar.Supports(_schema.Language)
+			&& !grammar.Supports(_schema.Language, kind)
 		)
 		{
-			only = grammar.OnlyLanguage;
+			only = grammar.LanguagesFor(kind);
 		}
 		else if (kind == SlotKind.Person && PersonMembers.TryFind(member, out PersonMember person))
 		{
-			only = PersonMembers.OnlyLanguageOf(person);
+			only = PersonMembers.LanguagesOf(person);
 		}
 
 		return only is null
 			? $"It does not work here: {{{reference.Slot.Name}}} is a {TemplateMembers.KindName(reference.Slot.Kind)} slot."
-			: $"It is {Languages.Get(only).Name}-only, but this template's language is {_schema.Language.Name} ({_schema.Language.Code}).";
+			: $"It is {OnlyPhrase(only)}, but this template's language is {_schema.Language.Name} ({_schema.Language.Code}).";
 	}
 
 	private TransformArg ResolveArgument(int start, int end)
