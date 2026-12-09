@@ -8,7 +8,7 @@ public static class NearestChecks
 {
 	public static void MatchesOracle(WorldKind kind, int worlds)
 	{
-		for (int world = 0; world < worlds; world++)
+		for (int world = 0; world < OracleScale.Worlds(worlds); world++)
 		{
 			ulong seed = (ulong)(world * 6151 + (int)kind * 17);
 			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);

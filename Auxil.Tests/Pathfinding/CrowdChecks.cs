@@ -8,7 +8,7 @@ public static class CrowdChecks
 {
 	public static void MatchesOracle(WorldKind kind, int worlds)
 	{
-		for (int world = 0; world < worlds; world++)
+		for (int world = 0; world < OracleScale.Worlds(worlds); world++)
 		{
 			ulong seed = (ulong)(world * 4099 + (int)kind * 13);
 			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);

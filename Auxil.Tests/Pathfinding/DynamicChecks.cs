@@ -17,7 +17,7 @@ public static class DynamicChecks
 		int worlds
 	)
 	{
-		for (int world = 0; world < worlds; world++)
+		for (int world = 0; world < OracleScale.Worlds(worlds); world++)
 		{
 			ulong seed = (ulong)(world * 3203 + (int)kind * 19);
 			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);

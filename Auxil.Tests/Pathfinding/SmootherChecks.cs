@@ -15,7 +15,7 @@ public static class SmootherChecks
 		int worlds
 	)
 	{
-		for (int world = 0; world < worlds; world++)
+		for (int world = 0; world < OracleScale.Worlds(worlds); world++)
 		{
 			ulong seed = (ulong)(world * 1217 + (int)kind * 23);
 			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);

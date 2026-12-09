@@ -15,7 +15,7 @@ public static class SteppedChecks
 		int budget
 	)
 	{
-		for (int world = 0; world < worlds; world++)
+		for (int world = 0; world < OracleScale.Worlds(worlds); world++)
 		{
 			ulong seed = (ulong)(world * 2713 + (int)kind * 11);
 			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);

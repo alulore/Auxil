@@ -17,7 +17,7 @@ public static class PathChecks
 		int worlds
 	)
 	{
-		for (int world = 0; world < worlds; world++)
+		for (int world = 0; world < OracleScale.Worlds(worlds); world++)
 		{
 			ulong seed = (ulong)(world * 7919 + (int)kind * 31);
 			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);

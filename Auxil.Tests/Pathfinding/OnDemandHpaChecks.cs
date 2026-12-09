@@ -12,7 +12,7 @@ public static class OnDemandHpaChecks
 {
 	public static void MatchesOracle(WorldKind kind, int worlds)
 	{
-		for (int worldNumber = 0; worldNumber < worlds; worldNumber++)
+		for (int worldNumber = 0; worldNumber < OracleScale.Worlds(worlds); worldNumber++)
 		{
 			ulong seed = (ulong)(worldNumber * 7919 + (int)kind * 31);
 			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);
