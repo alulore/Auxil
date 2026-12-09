@@ -88,6 +88,7 @@ internal static class ConditionLogic
 	internal static string ToText(Expr expr, IReadOnlyList<ConditionSlot> slots) =>
 		expr.Kind switch
 		{
+			ExprKind.Not when IsMembership(expr.Operands[0]) => NotIn(expr.Operands[0], slots),
 			ExprKind.Not => $"not {Group(expr.Operands[0], slots, ExprKind.Not)}",
 			ExprKind.And => string.Join(
 				" and ",
@@ -100,10 +101,21 @@ internal static class ConditionLogic
 			_ => Describe(expr, slots),
 		};
 
+	private static string NotIn(Expr membership, IReadOnlyList<ConditionSlot> slots)
+	{
+		string text = Describe(membership, slots);
+
+		return text.Insert(slots[membership.Slot].Name.Length, " not");
+	}
+
+	private static bool IsMembership(Expr expr) =>
+		expr.Kind is ExprKind.NumberIn or ExprKind.TextIn;
+
 	private static string Group(Expr expr, IReadOnlyList<ConditionSlot> slots, ExprKind parent)
 	{
 		bool simple =
-			expr.Kind is ExprKind.Flag or ExprKind.Constant or ExprKind.Call or ExprKind.Not;
+			expr.Kind is ExprKind.Flag or ExprKind.Constant or ExprKind.Call
+			|| (expr.Kind == ExprKind.Not && !IsMembership(expr.Operands[0]));
 		bool wrap =
 			parent == ExprKind.Not ? !simple : expr.Kind == ExprKind.Or && parent == ExprKind.And;
 

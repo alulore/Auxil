@@ -39,6 +39,8 @@ internal sealed class Diagnostics : IConditionSink
 	internal void Warning(string code, string message, int index) =>
 		Add(TemplateSeverity.Warning, code, message, index);
 
+	string IConditionSink.SlotName(string name) => $"{{{name}}}";
+
 	void IConditionSink.Error(ConditionIssue issue, string message, int index) =>
 		Error(CodeOf(issue), message, index);
 

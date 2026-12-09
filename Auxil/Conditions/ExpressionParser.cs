@@ -202,8 +202,8 @@ internal sealed class ExpressionParser
 		return FailNull<Operand>(
 			ConditionIssue.UnknownSlot,
 			close is null
-				? $"unknown slot {{{word.Text}}}"
-				: $"unknown slot {{{word.Text}}}. Did you mean {{{close}}}?",
+				? $"unknown slot {_diagnostics.SlotName(word.Text)}"
+				: $"unknown slot {_diagnostics.SlotName(word.Text)}. Did you mean {_diagnostics.SlotName(close)}?",
 			word.Start
 		);
 	}
@@ -526,8 +526,8 @@ internal sealed class ExpressionParser
 			Fail(
 				ConditionIssue.UnknownSlot,
 				close is null
-					? $"unknown slot {{{token.Text}}}"
-					: $"unknown slot {{{token.Text}}}. Did you mean {{{close}}}?",
+					? $"unknown slot {_diagnostics.SlotName(token.Text)}"
+					: $"unknown slot {_diagnostics.SlotName(token.Text)}. Did you mean {_diagnostics.SlotName(close)}?",
 				token.Start
 			);
 

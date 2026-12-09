@@ -35,7 +35,7 @@ public sealed class ConditionErrorTests
 
 	[Fact]
 	public void Parse_SuggestsASlot() =>
-		ConditionKit.First("hungr > 1").Message.ShouldContain("Did you mean {hunger}?");
+		ConditionKit.First("hungr > 1").Message.ShouldContain("Did you mean hunger?");
 
 	[Fact]
 	public void Parse_SuggestsAFunction() =>

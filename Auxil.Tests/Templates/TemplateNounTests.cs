@@ -93,6 +93,60 @@ public sealed class TemplateNounTests
 	public void Render_German(string text, string expected) =>
 		GrammarKit.Render(text, null, Languages.German).ShouldBe(expected);
 
+	[Theory]
+	[InlineData("loup", Gender.Masculine, 3, "trois loups")]
+	[InlineData("loup", Gender.Masculine, 1, "un loup")]
+	[InlineData("maison", Gender.Feminine, 1, "une maison")]
+	[InlineData("loup", Gender.Masculine, 0, "zéro loup")]
+	[InlineData("maison", Gender.Feminine, 21, "vingt-et-une maisons")]
+	[InlineData("loup", Gender.Masculine, 21, "vingt-et-un loups")]
+	[InlineData("maison", Gender.Feminine, 11, "onze maisons")]
+	public void Render_FrenchCountInWords(
+		string text,
+		Gender gender,
+		double count,
+		string expected
+	) =>
+		GrammarKit
+			.Render(
+				"{count.count_in_words(noun)}",
+				values => values.Noun("noun", new Noun(text, gender)).Set("count", count),
+				Languages.French
+			)
+			.ShouldBe(expected);
+
+	[Theory]
+	[InlineData("Wolf", Gender.Masculine, "Wölfe", 3, "drei Wölfe")]
+	[InlineData("Wolf", Gender.Masculine, "Wölfe", 1, "ein Wolf")]
+	[InlineData("Katze", Gender.Feminine, "Katzen", 1, "eine Katze")]
+	[InlineData("Haus", Gender.Neuter, "Häuser", 1, "ein Haus")]
+	[InlineData("Wolf", Gender.Masculine, "Wölfe", 0, "null Wölfe")]
+	[InlineData("Katze", Gender.Feminine, "Katzen", 21, "einundzwanzig Katzen")]
+	public void Render_GermanCountInWords(
+		string text,
+		Gender gender,
+		string plural,
+		double count,
+		string expected
+	) =>
+		GrammarKit
+			.Render(
+				"{count.count_in_words(noun)}",
+				values => values.Noun("noun", new Noun(text, gender, plural)).Set("count", count),
+				Languages.German
+			)
+			.ShouldBe(expected);
+
+	[Fact]
+	public void Render_FrenchCountInWordsWithoutGenderRendersNothingForOne() =>
+		GrammarKit
+			.Render(
+				"{count.count_in_words(noun)}",
+				values => values.Noun("noun", new Noun("loup")).Set("count", 1),
+				Languages.French
+			)
+			.ShouldBeEmpty();
+
 	[Fact]
 	public void Render_GermanFeminineGetsAnEnding() =>
 		GrammarKit
@@ -179,11 +233,6 @@ public sealed class TemplateNounTests
 		"{target.possessive_of(noun)}",
 		"ko",
 		"only available in English, French or German"
-	)]
-	[InlineData(
-		"{count.count_in_words(noun)}",
-		"fr",
-		"only available in English, Japanese or Chinese"
 	)]
 	[InlineData(
 		"{count.count(noun)}",

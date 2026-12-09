@@ -87,10 +87,12 @@ internal static class NounForms
 		return language switch
 		{
 			English english => EnglishCount(english, noun, count, inWords),
-			French french => DigitsCount(french, noun, count, FrenchSpelling.PluralOf(noun)),
-			German german => IsOne(german, count) ? DigitsCount(german, noun, count, noun.Text)
-			: noun.Plural is null ? null
-			: DigitsCount(german, noun, count, noun.Plural),
+			French french => inWords
+				? FrenchWordsCount(french, noun, count)
+				: DigitsCount(french, noun, count, FrenchSpelling.PluralOf(noun)),
+			German german => inWords
+				? GermanWordsCount(german, noun, count)
+				: GermanDigitsCount(german, noun, count),
 			Japanese japanese => inWords
 				? japanese.CountInWords(count, noun)
 				: japanese.Count(count, noun),
@@ -100,6 +102,51 @@ internal static class NounForms
 			_ => value,
 		};
 	}
+
+	private static string? GermanDigitsCount(German german, Noun noun, long count) =>
+		IsOne(german, count) ? DigitsCount(german, noun, count, noun.Text)
+		: noun.Plural is null ? null
+		: DigitsCount(german, noun, count, noun.Plural);
+
+	private static string? GermanWordsCount(German german, Noun noun, long count)
+	{
+		if (IsOne(german, count))
+		{
+			string? one =
+				count == 1 ? OneWord(noun, "ein", "eine", "ein") : german.NumberInWords(count);
+
+			return one is null ? null : $"{one} {noun.Text}";
+		}
+
+		return noun.Plural is null ? null : $"{german.NumberInWords(count)} {noun.Plural}";
+	}
+
+	private static string? FrenchWordsCount(French french, Noun noun, long count)
+	{
+		bool feminine = noun.Gender == Gender.Feminine;
+		string? words = count == 1 && !HasFrenchGender(noun) ? null : french.NumberInWords(count);
+
+		if (words is null)
+		{
+			return null;
+		}
+
+		string agreed =
+			feminine && (words == "un" || words.EndsWith("-un", StringComparison.Ordinal))
+				? $"{words}e"
+				: words;
+
+		return $"{agreed} {(IsOne(french, count) ? noun.Text : FrenchSpelling.PluralOf(noun))}";
+	}
+
+	private static string? OneWord(Noun noun, string masculine, string feminine, string neuter) =>
+		noun.Gender switch
+		{
+			Gender.Masculine => masculine,
+			Gender.Feminine => feminine,
+			Gender.Neuter => neuter,
+			_ => null,
+		};
 
 	private static string EnglishCount(English english, Noun noun, long count, bool inWords)
 	{

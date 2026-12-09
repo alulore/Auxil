@@ -153,7 +153,7 @@ internal static class TemplateGrammar
 			Kinds = NumberOnly,
 			Args = CountedNoun,
 			MinArgs = 1,
-			Languages = ["en", "ja", "zh"],
+			Languages = ["en", "fr", "de", "ja", "zh"],
 			Usages = ["count_in_words(noun)"],
 			EnglishUsages = ["count_in_words(\"noun\")"],
 			Apply = static (language, _, context, value, args) =>

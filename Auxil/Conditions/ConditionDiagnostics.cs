@@ -12,6 +12,8 @@ internal sealed class ConditionDiagnostics : IConditionSink
 
 	internal IReadOnlyList<ConditionError> Errors => _errors;
 
+	public string SlotName(string name) => name;
+
 	public void Error(ConditionIssue issue, string message, int index) =>
 		Add(ConditionSeverity.Error, issue, message, index);
 

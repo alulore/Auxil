@@ -107,6 +107,8 @@ public sealed class ConditionTests
 	[InlineData("(busy or tired) and busy", "(busy or tired) and busy")]
 	[InlineData("tie in [friend,lover]", "tie in [\"friend\", \"lover\"]")]
 	[InlineData("not (busy and tired)", "not (busy and tired)")]
+	[InlineData("tie not in [friend, lover]", "tie not in [\"friend\", \"lover\"]")]
+	[InlineData("not (tie in [friend] and busy)", "not (tie in [\"friend\"] and busy)")]
 	[InlineData("named(\"x\") or richer_than(2.5)", "named(\"x\") or richer_than(2.5)")]
 	public void ToString_IsNormalForm(string text, string expected) =>
 		Condition.Parse(text, ConditionKit.Schema()).ToString().ShouldBe(expected);
