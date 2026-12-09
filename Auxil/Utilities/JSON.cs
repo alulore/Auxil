@@ -16,17 +16,27 @@ public static class Json
 
 	/// <summary>Deserializes a JSON string into a value.</summary>
 	/// <param name="jsonText">The JSON text.</param>
-	public static T? Deserialize<T>(string jsonText)
+	/// <param name="options">Optional serializer options, such as case-insensitive names; defaults to the plain defaults.</param>
+	public static T? Deserialize<T>(string jsonText, JsonSerializerOptions? options = null)
 	{
 		ArgumentNullException.ThrowIfNull(jsonText);
 
-		return JsonSerializer.Deserialize<T>(jsonText);
+		return JsonSerializer.Deserialize<T>(jsonText, options);
 	}
 
-	/// <summary>Deserializes JSON that is either a single object or an array into a list.</summary>
+	/// <summary>
+	/// Deserializes JSON that is either one value or an array of values into a list: an array gives its
+	/// items, any other value gives a list of that one item. Null entries are left out, so the list never
+	/// holds null, and the whole text <c>null</c> gives an empty list.
+	/// </summary>
 	/// <param name="jsonText">The JSON text.</param>
+	/// <param name="options">Optional serializer options, such as case-insensitive names; defaults to the plain defaults.</param>
 	/// <returns>The deserialized items, or an empty list for empty, whitespace, or <c>null</c> JSON.</returns>
-	public static List<T> DeserializeSingleOrList<T>(string jsonText)
+	/// <exception cref="JsonException">The text is not valid JSON, or a value cannot be read as <typeparamref name="T" />.</exception>
+	public static List<T> DeserializeSingleOrList<T>(
+		string jsonText,
+		JsonSerializerOptions? options = null
+	)
 	{
 		ArgumentNullException.ThrowIfNull(jsonText);
 
@@ -36,18 +46,16 @@ public static class Json
 		}
 
 		using JsonDocument document = JsonDocument.Parse(jsonText);
+		JsonElement root = document.RootElement;
+		IEnumerable<JsonElement> elements =
+			root.ValueKind == JsonValueKind.Array ? root.EnumerateArray() : [root];
 
-		if (document.RootElement.ValueKind == JsonValueKind.Array)
-		{
-			return JsonSerializer.Deserialize<List<T>>(jsonText) ?? [];
-		}
-
-		if (document.RootElement.ValueKind == JsonValueKind.Object)
-		{
-			T? item = JsonSerializer.Deserialize<T>(jsonText);
-			return item is null ? [] : [item];
-		}
-
-		return [];
+		return
+		[
+			.. elements
+				.Where(element => element.ValueKind != JsonValueKind.Null)
+				.Select(element => element.Deserialize<T>(options))
+				.OfType<T>(),
+		];
 	}
 }

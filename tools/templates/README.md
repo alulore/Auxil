@@ -25,7 +25,7 @@ dotnet run tools/templates/check.cs -- tools/templates/sample/schema.json tools/
 }
 ```
 
-- `type` is `text`, `flag`, `number`, `person` or `oneOf`. `properties` is only for `text`, `min` and `max` (both optional) only for `number`, and `values` (at least one) only for `oneOf`. A `person` slot takes no other key. Any other key is an error.
+- `type` is `text`, `flag`, `number`, `person`, `noun` or `oneOf`. `properties` is only for `text`, `min` and `max` (both optional) only for `number`, and `values` (at least one) only for `oneOf`. A `person` or `noun` slot takes no other key. Any other key is an error.
 - `language` (optional, default `en`) is a language code: `en`, `fr`, `de`, `ru`, `el`, `ja`, `ko` or `zh` (a region such as `de-AT` is ignored). Every template parsed with the schema is checked for that language.
 - Only the built-in transforms `cap`, `upper` and `lower` and the grammar members below exist in JSON schemas. Transforms with code (`TemplateSchema.Transform`) need the C# API. Grammar names (`plural`, `count`, `owner`, `verb` and so on) cannot be reused as a property or transform name.
 - `TemplateSchema.FromJson` throws `JsonException` for bad JSON or an invalid schema, and `ArgumentException` for name clashes such as a duplicate slot or a reserved word.
@@ -71,6 +71,8 @@ Person slots (`.Person("hero")`) are set with `values.Person("hero", "Maren", La
 | `{hero.verb("look")}` (English) | looks (they: look) |
 
 `name`, `subject`, `object` and `reflexive` exist in every language. `possessive` and `possessive_alone` exist where the language has them as one fixed word, which is a parse error (T042) where no pronoun set of the language has it: French and German `possessive` (it depends on the possessed noun; use the language's `Possessive` method in code), French, German and Greek `possessive_alone`. Where only some sets lack it (Korean `it` has no `possessive_alone`) the member renders as nothing for that set.
+
+Noun slots (`.Noun("animal")`, set with `values.Noun("animal", new Noun("loup", Gender.Masculine))`) hold a `Noun`: the text with the gender, plural and counter its language needs. `{animal}` is the text. In English, French and German: `with_article` ("a wolf", "un loup", "ein Wolf"), `with_definite_article` ("the wolf", "le loup", "der Wolf") and `plural` / `plural(count)` (the noun's own plural, else English `Plural` or the French rule; German has no rule, so it needs `Noun.Plural`). On a person slot, `possessive_of(animal)` and `possessive_of(animal, count)` give "her wolf / her wolves", "son loup / ses loups", "sein Wolf / seine Katze". On a number slot a noun slot is the argument of `count(animal)` ("3 wolves", "3 loups", "3 Wölfe", Japanese "3匹", Chinese "3只猫"; English, French, German, Japanese, Chinese) and `count_in_words(animal)` ("three wolves", "trois loups", "une maison" with the noun's gender, "drei Wölfe", "ein Haus", "三匹", "三只猫"; all five languages; 0 is "no wolves", "zéro loup", "null Wölfe"). The quoted forms `count("wolf")` and a text slot as the noun stay English-only. A noun that lacks what the language needs (a French or German gender, a German plural) renders as nothing for that member, never throws, and `TemplateCheck` reports it as C009; an unset noun renders as nothing, and `count` of it is just the number.
 
 Text and one-of slots (English): `with_article` ("an old lantern"), `plural` and `plural(count)` where the count is a number slot or a whole number ("wolves"; "wolf" when the count is 1), `owner` ("the smith's"), `title_case`, `verb("look")` ("looks": always third person singular, the text is not used).
 
@@ -142,3 +144,4 @@ Errors stop the template. Warnings (W) let it load.
 | C006 | a repeated word, such as "the the" |
 | C007 | an `{if}`, `{else if}` or `{else}` branch no combination reaches (not reported when sampling) |
 | C008 | a text slot that may be empty but is not inside `[ ]` (off by default; `--empty-slots` or `ReportEmptySlots`) |
+| C009 | a noun member renders nothing because the noun lacks the Gender or Plural its language needs |

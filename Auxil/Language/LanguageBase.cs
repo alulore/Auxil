@@ -241,6 +241,9 @@ public abstract class LanguageBase : ILanguage
 	/// <summary>The number in digits with the group separator of the language.</summary>
 	private protected string GroupedDigits(long number) => _numbers.Value.Engine.Digits(number);
 
+	/// <summary>The number in digits with the language's group separator, for the template engine.</summary>
+	internal string Digits(long number) => GroupedDigits(number);
+
 	/// <summary>The language code.</summary>
 	public override string ToString() => Code;
 

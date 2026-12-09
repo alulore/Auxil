@@ -1,3 +1,5 @@
+using Auxil.Common.Text;
+
 namespace Auxil.Templates;
 
 /// <summary>

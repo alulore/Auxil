@@ -5,8 +5,10 @@ namespace Auxil.Utilities;
 public sealed class FileWatcherOptions
 {
 	/// <summary>
-	/// The wildcard filter applied to file names, e.g. <c>*.gd</c>. Directory changes are always
-	/// reported regardless of the filter; use <see cref="IgnoredPaths"/> to exclude them.
+	/// The wildcard filter applied to the names of files and folders, e.g. <c>*.gd</c>. The operating
+	/// system applies it to folders too, so with <c>*.gd</c> creating or renaming a folder is not reported,
+	/// and neither are the <c>.gd</c> files that come with it. Keep the default <c>*</c> to see folder
+	/// changes, and use <see cref="IgnoredPaths"/> to exclude paths.
 	/// </summary>
 	public string Filter { get; init; } = "*";
 
