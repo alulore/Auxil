@@ -96,6 +96,16 @@ public sealed class FairChanceTests
 	}
 
 	[Fact]
+	public void FirstChance_IsContinuousAcrossTheSwitchToTheClosedForm()
+	{
+		Dice dice = new Seed(1).Dice();
+		double below = new FairChance(Math.BitDecrement(1e-4), dice).CurrentChance;
+		double above = new FairChance(1e-4, dice).CurrentChance;
+
+		(Math.Abs(above - below) / above).ShouldBeLessThan(0.001);
+	}
+
+	[Fact]
 	public void SaveRestoreAndReset_HandleTheMisses()
 	{
 		Dice dice = new Seed(7).Dice();

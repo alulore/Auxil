@@ -15,6 +15,7 @@ public sealed class FairChance
 	/// <summary>The smallest chance allowed. For rarer events use <see cref="Dice.Chance" />.</summary>
 	public const double MIN_CHANCE = 1e-6;
 
+	private const double CLOSED_FORM_BELOW = 1e-4;
 	private const int BRACKET_STEPS = 64;
 	private const int ROOT_STEPS = 40;
 	private const double ROOT_PRECISION = 1e-13;
@@ -111,6 +112,11 @@ public sealed class FairChance
 
 	private static double FindIncrement(double chance)
 	{
+		if (chance < CLOSED_FORM_BELOW)
+		{
+			return AsymptoticIncrement(chance);
+		}
+
 		double guess = Math.Min(chance, Math.PI * chance * chance / 2);
 		double low = guess;
 		double high = guess;
@@ -139,6 +145,14 @@ public sealed class FairChance
 		}
 
 		return Illinois(chance, low, lowError, high, highError);
+	}
+
+	/// <summary>From E[n] = sqrt(pi / (2C)) - 1/3 and p = 1 / E[n], accurate to about 1e-8 below the switch point.</summary>
+	private static double AsymptoticIncrement(double chance)
+	{
+		double scaled = chance / (1 + (chance / 3));
+
+		return Math.PI / 2 * scaled * scaled;
 	}
 
 	private static double Illinois(
