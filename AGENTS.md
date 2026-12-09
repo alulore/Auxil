@@ -47,7 +47,7 @@ Detected by `agentfile sync`. Set `"briefing": false` in `agentfile.json` to omi
 - tools: `dotnet tool restore` (csharpier)
 - SDK: 11.0.100 (global.json, rollForward latestMajor)
 - Projects (3): Auxil.Tests/Auxil.Tests.csproj (test, net11.0), Auxil/Auxil.csproj (library, net11.0), LibraryConsole/LibraryConsole.csproj (exe, net11.0)
-- Top-level folders (files): Auxil/ (362), Auxil.Tests/ (113), data/ (51), tools/ (13), LibraryConsole/ (2), docs/ (2)
+- Top-level folders (files): Auxil/ (376), Auxil.Tests/ (122), data/ (74), tools/ (13), LibraryConsole/ (2), docs/ (2)
 - Entry points: LibraryConsole/Program.cs
 
 ## Project overrides
