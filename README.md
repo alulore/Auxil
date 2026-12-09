@@ -27,6 +27,9 @@ Seed seed = Seed.From("Porthkennack").At("maren", "storm", 12);
 int damage = seed.Range(1, 7);          // same result on every platform
 Dice dice = seed.Dice();                // a stream of rolls
 double height = dice.Bell(170, 8);      // bell curve, never beyond 6 spreads
+ShuffleBag<string> lines = new(["Hello", "Hi", "Hey"], dice);  // no repeats until all are used
+FairChance crit = new(0.1, dice);       // 10% overall, but long dry spells cannot happen
+string line = lines.Next(); bool hit = crit.Roll();
 ```
 
 ## Installation
