@@ -27,6 +27,7 @@ All notable changes to Auxil are documented here.
 
 ### Fixed
 
+- `CapitalizeSentences` matches the language's abbreviations without regard to case, so `then mr. smith left.` becomes `Then mr. smith left.` (`smith` stays lower case). A single lower-case letter and a few English abbreviations that are ordinary words when lower case (`ad.`, `rep.`, `min.` and so on) still end a sentence. Sentence splitting (`Sentences`, `CountSentences`) is unchanged.
 - `IsBetween` is `false` when the text is already closed by the right delimiter or the left one is closed before it: `"(x) abc (y)".IsBetween("abc", '(', ')')`. Nested pairs work, and an escape character that is itself escaped (`\\(`) no longer escapes the delimiter.
 - `GetTextInQuotes()` no longer treats an apostrophe inside a word as a quote (`"It's 'here'"` gives `here`) and understands curly quotes “ ” and ‘ ’.
 - `StringBuilder.RemoveLast()` only counts `\r\n` pairs inside the part it removes, and gives the same result as `RemoveRight()`.

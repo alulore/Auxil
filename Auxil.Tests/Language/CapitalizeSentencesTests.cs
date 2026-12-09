@@ -25,8 +25,46 @@ public sealed class CapitalizeSentencesTests
 	[InlineData("pears etc. and more", "Pears etc. and more")]
 	[InlineData("at 5 p.m. on friday", "At 5 p.m. on friday")]
 	[InlineData("go. now. so did i. then", "Go. Now. So did i. Then")]
+	[InlineData("then mr. smith left.", "Then mr. smith left.")]
+	[InlineData("then MR. smith left.", "Then MR. smith left.")]
+	[InlineData("ask Col. sanders now", "Ask Col. sanders now")]
+	[InlineData("then Rep. smith said", "Then Rep. smith said")]
+	[InlineData("see A. smith", "See A. smith")]
+	[InlineData("it is 5 gb. then it ends", "It is 5 gb. Then it ends")]
+	[InlineData("ask dr. who. then leave", "Ask dr. who. Then leave")]
+	[InlineData("i said no. then left.", "I said no. Then left.")]
+	[InlineData("use a tool, e.g. a saw. then stop", "Use a tool, e.g. a saw. Then stop")]
+	[InlineData("it was an ad. then we left.", "It was an ad. Then we left.")]
+	[InlineData("ask the rep. then go", "Ask the rep. Then go")]
+	[InlineData("plan b. then we go.", "Plan b. Then we go.")]
+	[InlineData(
+		"mrs. jones and ms. lee left. then dr. no arrived.",
+		"Mrs. jones and ms. lee left. Then dr. no arrived."
+	)]
 	public void CapitalizeSentences_CapitalizesEnglish(string text, string expected) =>
 		Languages.English.CapitalizeSentences(text).ShouldBe(expected);
+
+	[Theory]
+	[InlineData("de", "dr. müller kam. dann ging er", "Dr. müller kam. Dann ging er")]
+	[InlineData("de", "es ist z.b. so. dann", "Es ist z.b. so. Dann")]
+	[InlineData("fr", "c'est fini. puis il partit", "C'est fini. Puis il partit")]
+	public void CapitalizeSentences_MatchesAbbreviationsIgnoringCaseInOtherLanguages(
+		string code,
+		string text,
+		string expected
+	) => Languages.Get(code).CapitalizeSentences(text).ShouldBe(expected);
+
+	[Fact]
+	public void Sentences_StillMatchesAbbreviationsWithCase() =>
+		Languages
+			.English.Sentences("It ended. Then MS. Smith left.")
+			.ShouldBe(["It ended.", "Then MS.", "Smith left."]);
+
+	[Fact]
+	public void Sentences_DoNotSuppressALowerCaseAbbreviationThatCldrListsCapitalized() =>
+		Languages
+			.English.Sentences("It ended. Then mr. Smith left.")
+			.ShouldBe(["It ended.", "Then mr.", "Smith left."]);
 
 	[Theory]
 	[InlineData("fr", "éclair. über", "Éclair. Über")]

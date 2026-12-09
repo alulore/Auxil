@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using Auxil.Language.Rbnf;
 using Auxil.Language.Segments;
@@ -48,6 +49,17 @@ public abstract class LanguageBase : ILanguage
 
 	/// <summary>The CLDR abbreviations after which a sentence does not end.</summary>
 	internal Abbreviations Abbreviations { get; }
+
+	/// <summary>
+	/// The abbreviations matched without regard to case, for capitalization only: a lower-case "mr." in
+	/// "then mr. smith left" does not end a sentence. Sentence splitting keeps the case-sensitive
+	/// <see cref="Abbreviations" />.
+	/// </summary>
+	internal Abbreviations CaseInsensitiveAbbreviations =>
+		field ??= Abbreviations.IgnoringCase(OrdinaryWordAbbreviations);
+
+	/// <summary>Lower-case words that CLDR lists as capitalized abbreviations but that end sentences when written lower case.</summary>
+	internal virtual IReadOnlySet<string> OrdinaryWordAbbreviations => FrozenSet<string>.Empty;
 
 	/// <summary>Whether the language has upper and lower case.</summary>
 	internal virtual bool HasCase => true;

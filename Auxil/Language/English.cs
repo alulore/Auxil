@@ -21,6 +21,27 @@ public sealed partial class English : LanguageBase
 	private static readonly FrozenSet<string> StopWords =
 		Generated.EnglishStopWords.Words.ToFrozenSet(StringComparer.Ordinal);
 
+	private static readonly FrozenSet<string> OrdinaryAbbreviationWords = new[]
+	{
+		"abs",
+		"ad",
+		"col",
+		"diff",
+		"ed",
+		"gb",
+		"hz",
+		"kb",
+		"lib",
+		"mar",
+		"mb",
+		"min",
+		"op",
+		"org",
+		"pc",
+		"rep",
+		"rev",
+	}.ToFrozenSet(StringComparer.Ordinal);
+
 	internal English()
 		: base(
 			"en",
@@ -30,6 +51,8 @@ public sealed partial class English : LanguageBase
 			Generated.ListPatternData.En,
 			static () => Generated.RbnfEn.Data
 		) { }
+
+	internal override IReadOnlySet<string> OrdinaryWordAbbreviations => OrdinaryAbbreviationWords;
 
 	internal override bool IsStopWord(string word) => StopWords.Contains(word);
 

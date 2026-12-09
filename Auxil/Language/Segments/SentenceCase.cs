@@ -5,10 +5,11 @@ namespace Auxil.Language.Segments;
 
 /// <summary>
 /// Capitalizes the first letter of every sentence in one pass. Sentences come from the sentence splitter with its
-/// abbreviations, so "Mr. smith" stays. A sentence that follows a period and a space starts a sentence even in
-/// lower case ("it works. yes" gives "It works. Yes"), but one that follows a period with no space does not
-/// ("file.txt"). Leading quotes, brackets, dashes and spaces are skipped, so <c>'tis</c> becomes <c>'Tis</c>. A
-/// sentence that starts with a digit is left alone, and a sentence is only capitalized when it starts the text or
+/// abbreviations matched without regard to case, so "Mr. smith" and "then mr. smith left" both keep "smith"
+/// (<see cref="LanguageBase.CaseInsensitiveAbbreviations" /> says which entries count). A sentence that follows a
+/// period and a space starts a sentence even in lower case ("it works. yes" gives "It works. Yes"), but one that
+/// follows a period with no space does not ("file.txt"). Leading quotes, brackets, dashes and spaces are skipped,
+/// so <c>'tis</c> becomes <c>'Tis</c>. A sentence that starts with a digit is left alone, and a sentence is only capitalized when it starts the text or
 /// follows white space, which protects things like "?q=1" in an address.
 /// </summary>
 internal static class SentenceCase
@@ -23,10 +24,11 @@ internal static class SentenceCase
 			return text;
 		}
 
+		Abbreviations abbreviations = language.CaseInsensitiveAbbreviations;
 		StringBuilder? result = null;
 		int copied = 0;
 
-		foreach (Range range in new SentenceRangeEnumerator(text, language.Abbreviations, false))
+		foreach (Range range in new SentenceRangeEnumerator(text, abbreviations, false))
 		{
 			(int start, int length) = range.GetOffsetAndLength(text.Length);
 			int index = FirstLetter(text, start, start + length);
