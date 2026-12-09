@@ -364,6 +364,13 @@ internal sealed class JpsPlusSearch : GridSearchBase
 				return true;
 			}
 
+			if (expandedCount >= MaxExpansions)
+			{
+				LimitReached = true;
+				expanded = expandedCount;
+				return false;
+			}
+
 			ExpandNode(currentId, generation);
 		}
 

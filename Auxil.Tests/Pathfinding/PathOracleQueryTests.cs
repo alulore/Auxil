@@ -53,4 +53,19 @@ public sealed class PathOracleQueryTests
 		WorldKind kind,
 		int worlds
 	) => SmootherChecks.FinderMatchesTheExhaustiveSmoother(algorithm, kind, worlds);
+
+	[Theory]
+	[InlineData(PathfinderAlgorithm.Default, WorldKind.Plain, 800)]
+	[InlineData(PathfinderAlgorithm.Default, WorldKind.Stacked, 400)]
+	[InlineData(PathfinderAlgorithm.JpsPlus, WorldKind.Plain, 800)]
+	[InlineData(PathfinderAlgorithm.Default, WorldKind.Terrain, 400)]
+	[InlineData(PathfinderAlgorithm.BitboardAStar, WorldKind.Plain, 400)]
+	[InlineData(PathfinderAlgorithm.HpaStar, WorldKind.Plain, 400)]
+	[InlineData(PathfinderAlgorithm.Default, WorldKind.Large, 20)]
+	[InlineData(PathfinderAlgorithm.JpsPlus, WorldKind.Maze, 20)]
+	public void SmoothedRoutes_NeverClipABlockedTile(
+		PathfinderAlgorithm algorithm,
+		WorldKind kind,
+		int worlds
+	) => SmootherChecks.SmoothedSegmentsNeverEnterABlockedTile(algorithm, kind, worlds);
 }

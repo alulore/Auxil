@@ -117,7 +117,8 @@ public static class PathSmoother
 
 	/// <summary>
 	/// True when a straight walk between the two points is possible: every step is legal under the
-	/// map's movement rules and every tile entered is normal ground.
+	/// map's movement rules, every tile entered is normal ground, and an agent walking the exact
+	/// straight line between the tile centres only touches walkable tiles (no corner clipping).
 	/// </summary>
 	/// <param name="map">The map to walk on.</param>
 	/// <param name="from">First point.</param>
@@ -181,8 +182,62 @@ public static class PathSmoother
 			y = nextY;
 		}
 
+		return SupercoverIsClear(world.Grid, layer, from, to);
+	}
+
+	/// <summary>
+	/// True when an agent walking the exact straight segment between the two tile centres only
+	/// touches walkable tiles. Every tile the segment crosses must be walkable. Where the segment
+	/// passes exactly through a tile corner it also touches the two tiles beside that corner; those
+	/// follow the map's diagonal rule, so one of them may be blocked but not both.
+	/// </summary>
+	private static bool SupercoverIsClear(Grid grid, int layer, PathPoint from, PathPoint to)
+	{
+		int x = from.X;
+		int y = from.Y;
+		int deltaX = Math.Abs(to.X - x);
+		int deltaY = Math.Abs(to.Y - y);
+		int stepX = Math.Sign(to.X - x);
+		int stepY = Math.Sign(to.Y - y);
+		int crossedX = 0;
+		int crossedY = 0;
+		while (crossedX < deltaX || crossedY < deltaY)
+		{
+			long edgeOrder = (2L * crossedX + 1) * deltaY - (2L * crossedY + 1) * deltaX;
+			if (edgeOrder == 0)
+			{
+				if (IsBlocked(grid, layer, x + stepX, y) && IsBlocked(grid, layer, x, y + stepY))
+				{
+					return false;
+				}
+
+				x += stepX;
+				y += stepY;
+				crossedX++;
+				crossedY++;
+			}
+			else if (edgeOrder < 0)
+			{
+				x += stepX;
+				crossedX++;
+			}
+			else
+			{
+				y += stepY;
+				crossedY++;
+			}
+
+			if (IsBlocked(grid, layer, x, y))
+			{
+				return false;
+			}
+		}
+
 		return true;
 	}
+
+	private static bool IsBlocked(Grid grid, int layer, int x, int y) =>
+		grid.Cells[grid.Index(x, y, layer)] == Grid.BLOCKED;
 
 	private static bool CanStep(IPathWorld world, int layer, int x, int y, int nextX, int nextY)
 	{

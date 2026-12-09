@@ -6,6 +6,12 @@ namespace Auxil.Pathfinding.Engine;
 /// </summary>
 internal interface IPathFinder
 {
+	/// <summary>The most expansions one search may do before it gives up; <see cref="int.MaxValue"/> means no limit.</summary>
+	int MaxExpansions { get; set; }
+
+	/// <summary>True when the last search stopped because it reached <see cref="MaxExpansions"/> (the route is then unknown).</summary>
+	bool LimitReached { get; }
+
 	/// <summary>Prepares the finder for a grid. Everything the search needs is allocated here.</summary>
 	void Init(Grid grid);
 

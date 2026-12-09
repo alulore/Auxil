@@ -70,6 +70,7 @@ public sealed class PathSearch
 		_steppable = finder.SteppableEngine;
 		if (_steppable is not null)
 		{
+			_finder.Engine.MaxExpansions = finder.Options.MaxExpansions ?? int.MaxValue;
 			_steppable.BeginSearch(_startId, _goalId);
 			_engineVersion = finder.ClaimEngine();
 		}
@@ -113,14 +114,19 @@ public sealed class PathSearch
 			{
 				Complete(PathStatus.NoPath, 0);
 			}
+			else if (stepStatus == SearchStepStatus.LimitReached)
+			{
+				Complete(PathStatus.LimitReached, 0);
+			}
 
 			return IsComplete ? _status : null;
 		}
 
+		_finder.Engine.MaxExpansions = _finder.Options.MaxExpansions ?? int.MaxValue;
 		bool found = _finder.Engine.FindPath(_startId, _goalId, out int cost, out int expanded);
 		_engineVersion = _finder.ClaimEngine();
 		NodesExpanded = expanded;
-		Complete(found ? PathStatus.Found : PathStatus.NoPath, found ? cost : 0);
+		Complete(Pathfinder.StatusOf(found, _finder.Engine), found ? cost : 0);
 		return _status;
 	}
 

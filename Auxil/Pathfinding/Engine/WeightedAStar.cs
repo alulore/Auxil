@@ -57,6 +57,7 @@ internal sealed class WeightedAStar : GridSearchBase
 	public void BeginSearch(int start, int goal)
 	{
 		_hasActiveSearch = true;
+		LimitReached = false;
 		NodesExpanded = 0;
 		ResultCost = 0;
 
@@ -115,6 +116,13 @@ internal sealed class WeightedAStar : GridSearchBase
 			{
 				ResultCost = costToReach[currentId];
 				_stepStatus = SearchStepStatus.Found;
+				return _stepStatus;
+			}
+
+			if (NodesExpanded >= MaxExpansions)
+			{
+				LimitReached = true;
+				_stepStatus = SearchStepStatus.LimitReached;
 				return _stepStatus;
 			}
 

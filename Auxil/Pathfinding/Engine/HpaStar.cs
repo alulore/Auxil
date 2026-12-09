@@ -92,6 +92,10 @@ internal sealed class HpaStar : IPathFinder
 		_intraEdgeBudget = intraEdgeBudget;
 	}
 
+	public int MaxExpansions { get; set; } = int.MaxValue;
+
+	public bool LimitReached { get; private set; }
+
 	public void Init(Grid grid)
 	{
 		_grid = grid;
@@ -404,6 +408,7 @@ internal sealed class HpaStar : IPathFinder
 	{
 		cost = 0;
 		expanded = 0;
+		LimitReached = false;
 		_abstractExpansions = 0;
 		_startCell = start;
 		_directSameCluster = false;
@@ -435,7 +440,7 @@ internal sealed class HpaStar : IPathFinder
 		RunAbstractSearch(generation);
 
 		expanded = (int)Math.Min(_abstractExpansions, int.MaxValue);
-		if (_bestRouteCost == int.MaxValue)
+		if (LimitReached || _bestRouteCost == int.MaxValue)
 		{
 			return false;
 		}
@@ -543,6 +548,11 @@ internal sealed class HpaStar : IPathFinder
 			}
 			_abstractClosedGeneration[entrance] = generation;
 			_abstractExpansions++;
+			if (_abstractExpansions > MaxExpansions)
+			{
+				LimitReached = true;
+				return;
+			}
 
 			int entranceCost = _abstractCost[entrance];
 			int cell = _entranceCells[entrance];

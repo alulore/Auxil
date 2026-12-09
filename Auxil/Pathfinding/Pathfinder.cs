@@ -121,14 +121,9 @@ public sealed class Pathfinder : IDisposable
 		}
 
 		ClaimEngine();
+		Engine.MaxExpansions = Options.MaxExpansions ?? int.MaxValue;
 		bool found = Engine.FindPath(startId, goalId, out int cost, out int expanded);
-		result = BuildResult(
-			goal,
-			goalId,
-			cost,
-			expanded,
-			found ? PathStatus.Found : PathStatus.NoPath
-		);
+		result = BuildResult(goal, goalId, cost, expanded, StatusOf(found, Engine));
 		return found;
 	}
 
@@ -188,6 +183,7 @@ public sealed class Pathfinder : IDisposable
 		}
 
 		MultiGoalAStar engine = EnsureMultiGoalEngine();
+		engine.MaxExpansions = Options.MaxExpansions ?? int.MaxValue;
 		bool found = engine.FindPath(
 			World.ToIndex(start),
 			_goalBuffer,
@@ -197,7 +193,7 @@ public sealed class Pathfinder : IDisposable
 		);
 		if (!found)
 		{
-			result = PathResult.Failure(PathStatus.NoPath, start, expanded);
+			result = PathResult.Failure(StatusOf(found, engine), start, expanded);
 			return false;
 		}
 
@@ -292,6 +288,11 @@ public sealed class Pathfinder : IDisposable
 
 		return PathResult.Success(goal, points, cost, expanded);
 	}
+
+	internal static PathStatus StatusOf(bool found, IPathFinder engine) =>
+		found ? PathStatus.Found
+		: engine.LimitReached ? PathStatus.LimitReached
+		: PathStatus.NoPath;
 
 	/// <summary>Marks the engine as taken over by a new query, which abandons any stepped search left on it.</summary>
 	internal int ClaimEngine() => ++EngineVersion;

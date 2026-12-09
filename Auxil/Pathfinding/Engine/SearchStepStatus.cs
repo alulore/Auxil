@@ -11,4 +11,7 @@ internal enum SearchStepStatus
 
 	/// <summary>The open list ran out; no route exists.</summary>
 	NoPath,
+
+	/// <summary>The search hit its expansion limit before it finished; the route is unknown.</summary>
+	LimitReached,
 }
