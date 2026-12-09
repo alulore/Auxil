@@ -129,7 +129,7 @@ public sealed class TemplateCheckTests
 	public void Run_FindsALowercaseStartInOneChoiceOption()
 	{
 		IReadOnlyList<TemplateCheckIssue> issues = Check(
-			TemplateKit.Schema().WithTidy(new TemplateTidy { CapitalizeFirst = false }),
+			TemplateKit.Schema().WithTidy(new TemplateTidy { CapitalizeSentences = false }),
 			("c", "{Hello|hi} there")
 		);
 

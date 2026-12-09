@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Text;
+using Auxil.Language;
 
 namespace Auxil.Templates;
 
@@ -18,7 +19,7 @@ internal ref struct TemplateTidier
 		_options = options;
 	}
 
-	internal static string Finish(StringBuilder raw, TemplateTidy options)
+	internal static string Finish(StringBuilder raw, TemplateTidy options, ILanguage language)
 	{
 		if (options.IsOff)
 		{
@@ -31,20 +32,23 @@ internal ref struct TemplateTidier
 		{
 			Span<char> buffer = stackalloc char[size];
 
-			return Tidy(raw, buffer, options);
+			return Sentences(Tidy(raw, buffer, options), options, language);
 		}
 
 		char[] rented = ArrayPool<char>.Shared.Rent(size);
 
 		try
 		{
-			return Tidy(raw, rented.AsSpan(0, size), options);
+			return Sentences(Tidy(raw, rented.AsSpan(0, size), options), options, language);
 		}
 		finally
 		{
 			ArrayPool<char>.Shared.Return(rented);
 		}
 	}
+
+	private static string Sentences(string text, TemplateTidy options, ILanguage language) =>
+		options.CapitalizeSentences ? language.CapitalizeSentences(text) : text;
 
 	private static string Tidy(StringBuilder raw, Span<char> buffer, TemplateTidy options)
 	{
@@ -65,11 +69,6 @@ internal ref struct TemplateTidier
 		if (_options.Trim)
 		{
 			TrimEnd();
-		}
-
-		if (_options.CapitalizeFirst)
-		{
-			CapitalizeFirst();
 		}
 
 		return new string(_output[.._length]);
@@ -207,39 +206,4 @@ internal ref struct TemplateTidier
 	}
 
 	private void Put(char c) => _output[_length++] = c;
-
-	private readonly void CapitalizeFirst()
-	{
-		ReadOnlySpan<char> text = _output[.._length];
-		int i = 0;
-
-		while (i < text.Length)
-		{
-			Rune.DecodeFromUtf16(text[i..], out Rune rune, out int consumed);
-
-			if (Rune.IsLetter(rune))
-			{
-				UppercaseAt(i, rune, consumed);
-
-				return;
-			}
-
-			if (!Rune.IsWhiteSpace(rune) && !Rune.IsPunctuation(rune))
-			{
-				return;
-			}
-
-			i += consumed;
-		}
-	}
-
-	private readonly void UppercaseAt(int index, Rune rune, int consumed)
-	{
-		Rune upper = Rune.ToUpperInvariant(rune);
-
-		if (upper.Utf16SequenceLength == consumed)
-		{
-			upper.EncodeToUtf16(_output[index..]);
-		}
-	}
 }

@@ -87,8 +87,17 @@ internal static class GrammarForms
 		};
 	}
 
-	internal static string Roughly(string value) =>
-		TryWhole(value, out long count) && count >= 0 ? Languages.English.Roughly(count) : value;
+	internal static string Roughly(string value, ReadOnlySpan<string> args)
+	{
+		if (!TryWhole(value, out long count) || count < 0)
+		{
+			return value;
+		}
+
+		return args.Length == 1 && !Blank(args[0])
+			? Languages.English.Roughly(count, args[0])
+			: Languages.English.Roughly(count);
+	}
 
 	internal static string Counted(string value, ReadOnlySpan<string> args, bool inWords)
 	{

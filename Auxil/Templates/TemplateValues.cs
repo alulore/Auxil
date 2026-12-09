@@ -15,6 +15,7 @@ public sealed class TemplateValues
 	private readonly bool[] _flags;
 	private readonly string?[] _properties;
 	private readonly PronounSet?[] _people;
+	private readonly PronounForms?[] _forms;
 
 	/// <summary>Creates empty values for a schema. Nothing is set yet.</summary>
 	/// <param name="schema">The schema the values follow.</param>
@@ -28,6 +29,7 @@ public sealed class TemplateValues
 		_flags = new bool[schema.SlotList.Count];
 		_properties = new string?[schema.PropertyCount];
 		_people = new PronounSet?[schema.SlotList.Count];
+		_forms = new PronounForms?[schema.SlotList.Count];
 		Clear();
 	}
 
@@ -104,7 +106,7 @@ public sealed class TemplateValues
 		return this;
 	}
 
-	/// <summary>Sets a person slot: the name and the pronouns its forms and verbs follow.</summary>
+	/// <summary>Sets a person slot of an English schema: the name and the pronouns its forms and verbs follow.</summary>
 	/// <param name="name">The slot name.</param>
 	/// <param name="personName">The person's name, such as "Maren".</param>
 	/// <param name="pronouns">The pronoun set, such as <c>Languages.English.Pronouns.She</c>.</param>
@@ -113,17 +115,45 @@ public sealed class TemplateValues
 		ArgumentNullException.ThrowIfNull(personName);
 		ArgumentNullException.ThrowIfNull(pronouns);
 
-		SlotInfo slot = Find(name);
+		SlotInfo slot = FindPerson(name);
 
-		if (slot.Kind != SlotKind.Person)
+		if (Schema.Language is not English)
 		{
 			throw new ArgumentException(
-				$"{name} is {slot.Describe()}, not a person; Person sets person slots only.",
-				nameof(name)
+				$"{name} is in a {Schema.Language.Name} schema; give it the PronounForms of that language, such as Languages.{Schema.Language.Name}.Pronouns.She.",
+				nameof(pronouns)
 			);
 		}
 
-		SetPersonById(slot.Id, personName, pronouns);
+		_texts[slot.Id] = personName;
+		_people[slot.Id] = pronouns;
+		_forms[slot.Id] = null;
+
+		return this;
+	}
+
+	/// <summary>Sets a person slot of a schema in another language than English: the name and its <see cref="PronounForms" />.</summary>
+	/// <param name="name">The slot name.</param>
+	/// <param name="personName">The person's name.</param>
+	/// <param name="pronouns">The pronoun forms, such as <c>Languages.French.Pronouns.She</c>.</param>
+	public TemplateValues Person(string name, string personName, PronounForms pronouns)
+	{
+		ArgumentNullException.ThrowIfNull(personName);
+		ArgumentNullException.ThrowIfNull(pronouns);
+
+		SlotInfo slot = FindPerson(name);
+
+		if (Schema.Language is English)
+		{
+			throw new ArgumentException(
+				$"{name} is in an English schema; give it a PronounSet, such as Languages.English.Pronouns.She.",
+				nameof(pronouns)
+			);
+		}
+
+		_texts[slot.Id] = personName;
+		_people[slot.Id] = null;
+		_forms[slot.Id] = pronouns;
 
 		return this;
 	}
@@ -163,6 +193,7 @@ public sealed class TemplateValues
 		Array.Clear(_flags);
 		Array.Clear(_properties);
 		Array.Clear(_people);
+		Array.Clear(_forms);
 		Array.Fill(_numbers, double.NaN);
 
 		return this;
@@ -170,18 +201,31 @@ public sealed class TemplateValues
 
 	internal void SetTextById(int slot, string value) => _texts[slot] = value;
 
-	internal void SetPersonById(int slot, string name, PronounSet? pronouns)
+	internal void SetPersonById(int slot, string name, PronounSet? pronouns, PronounForms? forms)
 	{
 		_texts[slot] = name;
 		_people[slot] = pronouns;
+		_forms[slot] = forms;
 	}
 
 	internal PronounSet? PronounsOf(int slot) => _people[slot];
 
-	internal string PersonForm(int slot, PersonMember member) =>
-		member == PersonMember.Name ? Text(slot)
-		: _people[slot] is PronounSet pronouns ? PersonMembers.Form(member, pronouns)
-		: string.Empty;
+	internal string PersonForm(int slot, PersonMember member)
+	{
+		if (member == PersonMember.Name)
+		{
+			return Text(slot);
+		}
+
+		if (_people[slot] is PronounSet pronouns)
+		{
+			return PersonMembers.Form(member, pronouns);
+		}
+
+		return _forms[slot] is PronounForms forms
+			? PersonMembers.Form(member, forms)
+			: string.Empty;
+	}
 
 	internal void SetNumberById(int slot, double value) => _numbers[slot] = value;
 
@@ -224,6 +268,18 @@ public sealed class TemplateValues
 				: $"{slot.Name} is {slot.Describe()}; it cannot be set to {given}.",
 			parameter
 		);
+
+	private SlotInfo FindPerson(string name)
+	{
+		SlotInfo slot = Find(name);
+
+		return slot.Kind == SlotKind.Person
+			? slot
+			: throw new ArgumentException(
+				$"{name} is {slot.Describe()}, not a person; Person sets person slots only.",
+				nameof(name)
+			);
+	}
 
 	private SlotInfo Find(string name)
 	{

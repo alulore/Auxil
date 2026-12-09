@@ -169,7 +169,7 @@ public sealed class Template
 		{
 			TemplateRunner.Run(Program, values, builder, dice, bags, forced, hits);
 
-			return TemplateTidier.Finish(builder, Tidy);
+			return TemplateTidier.Finish(builder, Tidy, Schema.Language);
 		}
 		finally
 		{

@@ -5,7 +5,7 @@ namespace Auxil.Templates;
 
 internal static class TemplateGrammar
 {
-	private static readonly SlotKind[] TextOnly = [SlotKind.Text];
+	private static readonly SlotKind[] TextOnly = [SlotKind.Text, SlotKind.OneOf];
 	private static readonly SlotKind[] NumberOnly = [SlotKind.Number];
 	private static readonly GrammarArg[] NoArgs = [];
 	private static readonly GrammarArg[] NounArg = [GrammarArg.Word];
@@ -34,7 +34,7 @@ internal static class TemplateGrammar
 		new()
 		{
 			Name = "owner",
-			Kinds = [SlotKind.Text, SlotKind.Person],
+			Kinds = [SlotKind.Text, SlotKind.OneOf, SlotKind.Person],
 			Args = NoArgs,
 			MinArgs = 0,
 			Usages = ["owner"],
@@ -54,7 +54,7 @@ internal static class TemplateGrammar
 		new()
 		{
 			Name = "verb",
-			Kinds = [SlotKind.Text, SlotKind.Number, SlotKind.Person],
+			Kinds = [SlotKind.Text, SlotKind.OneOf, SlotKind.Number, SlotKind.Person],
 			Args = NounArg,
 			MinArgs = 1,
 			Usages = ["verb(\"word\")"],
@@ -67,7 +67,7 @@ internal static class TemplateGrammar
 			Kinds = NumberOnly,
 			Args = NoArgs,
 			MinArgs = 0,
-			EnglishOnly = false,
+			OnlyLanguage = null,
 			Usages = ["in_words"],
 			Apply = static (language, _, _, value, _) =>
 				GrammarForms.Spell(language, value, SpellStyle.Cardinal),
@@ -78,7 +78,7 @@ internal static class TemplateGrammar
 			Kinds = NumberOnly,
 			Args = NoArgs,
 			MinArgs = 0,
-			EnglishOnly = false,
+			OnlyLanguage = null,
 			Usages = ["ordinal"],
 			Apply = static (language, _, _, value, _) =>
 				GrammarForms.Spell(language, value, SpellStyle.OrdinalDigits),
@@ -89,7 +89,7 @@ internal static class TemplateGrammar
 			Kinds = NumberOnly,
 			Args = NoArgs,
 			MinArgs = 0,
-			EnglishOnly = false,
+			OnlyLanguage = null,
 			Usages = ["ordinal_in_words"],
 			Apply = static (language, _, _, value, _) =>
 				GrammarForms.Spell(language, value, SpellStyle.OrdinalWords),
@@ -98,10 +98,10 @@ internal static class TemplateGrammar
 		{
 			Name = "roughly",
 			Kinds = NumberOnly,
-			Args = NoArgs,
+			Args = NounArg,
 			MinArgs = 0,
-			Usages = ["roughly"],
-			Apply = static (_, _, _, value, _) => GrammarForms.Roughly(value),
+			Usages = ["roughly", "roughly(\"noun\")"],
+			Apply = static (_, _, _, value, args) => GrammarForms.Roughly(value, args),
 		},
 		new()
 		{
@@ -139,6 +139,14 @@ internal static class TemplateGrammar
 			Usages = ["time_from_now"],
 			Apply = static (_, _, _, value, _) => GrammarForms.Time(value, true),
 		},
+		Particle("topic", static word => Languages.Korean.Topic(word)),
+		Particle("as_subject", static word => Languages.Korean.Subject(word)),
+		Particle("as_object", static word => Languages.Korean.Object(word)),
+		Particle("and", static word => Languages.Korean.And(word)),
+		Particle("with", static word => Languages.Korean.With(word)),
+		Particle("direction", static word => Languages.Korean.Direction(word)),
+		Particle("or", static word => Languages.Korean.Or(word)),
+		Particle("and_informal", static word => Languages.Korean.AndInformal(word)),
 	];
 
 	internal static bool TryFind(string name, [MaybeNullWhen(false)] out GrammarMember member)
@@ -147,6 +155,18 @@ internal static class TemplateGrammar
 
 		return member is not null;
 	}
+
+	private static GrammarMember Particle(string name, Func<string, string> attach) =>
+		new()
+		{
+			Name = name,
+			Kinds = [SlotKind.Text, SlotKind.OneOf, SlotKind.Person],
+			Args = NoArgs,
+			MinArgs = 0,
+			OnlyLanguage = "ko",
+			Usages = [name],
+			Apply = (_, _, _, value, _) => GrammarForms.Blank(value) ? value : attach(value),
+		};
 
 	internal static bool IsMember(string name) => Members.Any(item => item.Name == name);
 

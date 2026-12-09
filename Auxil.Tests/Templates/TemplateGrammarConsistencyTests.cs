@@ -60,7 +60,9 @@ public sealed class TemplateGrammarConsistencyTests
 			("{target.plural}", "target"),
 			("{item.in_words}", "item"),
 			("{n.with_article}", "n"),
-			("{tie.in_words}", "tie")
+			("{tie.in_words}", "tie"),
+			("{item.topic}", "item"),
+			("{target.as_object}", "target")
 		);
 
 	public static TheoryData<string, string> FrenchRows =>
@@ -68,7 +70,9 @@ public sealed class TemplateGrammarConsistencyTests
 			"fr",
 			("{item.with_article}", "item"),
 			("{target.owner}", "target"),
-			("{n.roughly}", "n")
+			("{n.roughly}", "n"),
+			("{target.has}", "target"),
+			("{item.topic}", "item")
 		);
 
 	[Theory]
@@ -130,13 +134,17 @@ public sealed class TemplateGrammarConsistencyTests
 			.ShouldAllBe(text => text.StartsWith("old lantern", StringComparison.Ordinal));
 	}
 
-	[Fact]
-	public void Render_TextAndPersonMembersNeverThrowOnAnyText()
+	[Theory]
+	[InlineData("en")]
+	[InlineData("fr")]
+	[InlineData("ko")]
+	[InlineData("ru")]
+	public void Render_TextAndPersonMembersNeverThrowOnAnyText(string code)
 	{
-		TemplateSchema schema = GrammarKit.Schema();
+		TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
 		Template[] templates =
 		[
-			.. new[] { "item", "target" }.SelectMany(slot =>
+			.. new[] { "item", "target", "tie" }.SelectMany(slot =>
 				GrammarKit
 					.Valid(schema, slot)
 					.Select(usage => Template.Parse($"{{{slot}.{usage}}}", schema))
@@ -145,9 +153,7 @@ public sealed class TemplateGrammarConsistencyTests
 		TemplateValues values = GrammarKit.Values(schema);
 
 		Texts
-			.Select(text =>
-				values.Set("item", text).Person("target", text, Languages.English.Pronouns.He)
-			)
+			.Select(text => GrammarKit.SetPerson(values.Set("item", text), "target", text))
 			.SelectMany(_ => templates.Select(template => template.Render(values)))
 			.ShouldAllBe(text => !text.Contains("NaN") && !text.Contains('{'));
 	}

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Auxil.Language;
 using Auxil.Templates;
 
 namespace Auxil.Tests.Templates;
@@ -19,7 +20,7 @@ public sealed class TemplateTidyTests
 	[InlineData("a,.", "A.")]
 	[InlineData("a , !", "A!")]
 	[InlineData("wait...", "Wait...")]
-	[InlineData("a , ... b", "A... b")]
+	[InlineData("a , ... b", "A... B")]
 	[InlineData("( hi )", "(Hi)")]
 	[InlineData("a ( hi ) b", "A (hi) b")]
 	[InlineData("[[ hi ]]", "[Hi]")]
@@ -31,10 +32,10 @@ public sealed class TemplateTidyTests
 	[InlineData("1st place", "1st place")]
 	[InlineData("(hello)", "(Hello)")]
 	[InlineData("élan", "Élan")]
-	[InlineData("😀 hello", "😀 hello")]
-	[InlineData("😀 é", "😀 é")]
+	[InlineData("😀 hello", "😀 Hello")]
+	[InlineData("😀 é", "😀 É")]
 	[InlineData("Hello, 日本語 😀!", "Hello, 日本語 😀!")]
-	[InlineData("line one\nline two", "Line one\nline two")]
+	[InlineData("line one\nline two", "Line one\nLine two")]
 	[InlineData("", "")]
 	[InlineData("   ", "")]
 	public void Render_TidiesLiteralText(string text, string expected) =>
@@ -71,9 +72,25 @@ public sealed class TemplateTidyTests
 	public void Render_CollapseSpacesCanBeSwitchedOff(string text, string expected) =>
 		RenderWith(new TemplateTidy { CollapseSpaces = false }, text).ShouldBe(expected);
 
+	[Theory]
+	[InlineData("it ends. then more! and more? yes", "It ends. Then more! And more? Yes")]
+	[InlineData("hello. mr. smith waves. bye", "Hello. Mr. smith waves. Bye")]
+	[InlineData("\"Hi.\" she said. \"yes\"", "\"Hi.\" She said. \"Yes\"")]
+	public void Render_EverySentenceStartsWithACapital(string text, string expected) =>
+		TemplateKit.Render(text).ShouldBe(expected);
+
+	[Fact]
+	public void Render_CaselessLanguagesAreLeftAlone()
+	{
+		TemplateSchema schema = new TemplateSchema(Languages.Japanese).Text("name");
+		TemplateValues values = new TemplateValues(schema).Set("name", "マレン");
+
+		Template.Parse("{name}は笑った。", schema).Render(values).ShouldBe("マレンは笑った。");
+	}
+
 	[Fact]
 	public void Render_CapitalizeCanBeSwitchedOff() =>
-		RenderWith(new TemplateTidy { CapitalizeFirst = false }, "hello ,  world")
+		RenderWith(new TemplateTidy { CapitalizeSentences = false }, "hello ,  world")
 			.ShouldBe("hello, world");
 
 	[Fact]

@@ -1,3 +1,5 @@
+using Auxil.Language;
+
 namespace Auxil.Templates;
 
 internal static class TemplateMembers
@@ -13,12 +15,15 @@ internal static class TemplateMembers
 		};
 
 	internal static string KindList(IEnumerable<SlotKind> kinds) =>
-		$"{string.Join(" or ", kinds.Select(KindName))} slots";
+		JoinOr(kinds.Select(KindName).ToArray()) + " slots";
+
+	internal static string JoinOr(string[] items) =>
+		items.Length == 1 ? items[0] : $"{string.Join(", ", items[..^1])} or {items[^1]}";
 
 	internal static IEnumerable<string> Valid(TemplateSchema schema, SlotInfo slot, bool first)
 	{
 		SlotKind kind = first ? slot.Kind : SlotKind.Text;
-		IEnumerable<string> own = first ? OwnMembers(slot) : [];
+		IEnumerable<string> own = first ? OwnMembers(slot, schema.Language) : [];
 
 		return own.Concat(schema.TransformList.Select(Usage))
 			.Concat(TemplateGrammar.For(kind, schema.Language).SelectMany(member => member.Usages));
@@ -37,11 +42,11 @@ internal static class TemplateMembers
 			? transform.Name
 			: $"{transform.Name}({string.Join(", ", Enumerable.Repeat("\"text\"", transform.ArgCount))})";
 
-	private static IEnumerable<string> OwnMembers(SlotInfo slot) =>
+	private static IEnumerable<string> OwnMembers(SlotInfo slot, ILanguage language) =>
 		slot.Kind switch
 		{
 			SlotKind.Text => slot.Properties,
-			SlotKind.Person => PersonMembers.Names,
+			SlotKind.Person => PersonMembers.NamesFor(language),
 			_ => [],
 		};
 }

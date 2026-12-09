@@ -98,10 +98,13 @@ public sealed class TemplateSchema
 	}
 
 	/// <summary>
-	/// Declares a person slot: a name with a <see cref="PronounSet" />, set with <see cref="TemplateValues.Person" />.
-	/// <c>{name}</c> is the name and <c>{name.subject}</c>, <c>object</c>, <c>possessive</c>, <c>possessive_alone</c>,
-	/// <c>reflexive</c>, <c>is</c>, <c>was</c> and <c>has</c> are the pronoun forms. English schemas also have
-	/// <c>{name.owner}</c> ("Maren's") and <c>{name.verb("look")}</c> ("looks" or "look", agreeing with the pronoun).
+	/// Declares a person slot: a name with pronouns, set with <c>TemplateValues.Person</c>: a <see cref="PronounSet" />
+	/// in an English schema and the <see cref="PronounForms" /> of the language otherwise. <c>{name}</c> is the name and
+	/// <c>{name.subject}</c>, <c>object</c>, <c>possessive</c>, <c>possessive_alone</c> and <c>reflexive</c> are the pronoun
+	/// forms (a form the language never has as one word, such as the French possessive, is a parse error). English
+	/// schemas also have <c>is</c>, <c>was</c>, <c>has</c>, <c>{name.owner}</c> ("Maren's") and
+	/// <c>{name.verb("look")}</c> ("looks" or "look", agreeing with the pronoun); Korean schemas have the particles
+	/// such as <c>{name.topic}</c>.
 	/// </summary>
 	/// <param name="name">The slot name.</param>
 	public TemplateSchema Person(string name)

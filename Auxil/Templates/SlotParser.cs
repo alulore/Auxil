@@ -1,4 +1,5 @@
 using System.Globalization;
+using Auxil.Language;
 
 namespace Auxil.Templates;
 
@@ -200,7 +201,28 @@ internal sealed class SlotParser
 			return;
 		}
 
-		reference.Member = member;
+		PersonAvailability availability = PersonMembers.Check(member, _schema.Language);
+
+		if (availability == PersonAvailability.WrongLanguage)
+		{
+			Fail(
+				"T041",
+				WrongLanguageMessage(reference, name, PersonMembers.OnlyLanguageOf(member), true),
+				start
+			);
+		}
+		else if (availability == PersonAvailability.NoFixedForm)
+		{
+			Fail(
+				"T042",
+				$"\"{name}\" has no single fixed form in {_schema.Language.Name} ({_schema.Language.Code}), because it depends on the possessed noun. {ValidHere(reference, true)}",
+				start
+			);
+		}
+		else
+		{
+			reference.Member = member;
+		}
 	}
 
 	private void AddTransform(
@@ -272,7 +294,11 @@ internal sealed class SlotParser
 
 		if (!grammar.Supports(_schema.Language))
 		{
-			Fail("T041", WrongLanguageMessage(reference, grammar, first), start);
+			Fail(
+				"T041",
+				WrongLanguageMessage(reference, grammar.Name, grammar.OnlyLanguage, first),
+				start
+			);
 
 			return;
 		}
@@ -375,8 +401,13 @@ internal sealed class SlotParser
 		return $"{where}, but \"{name}\" only works on {works}. {ValidHere(reference, first)}";
 	}
 
-	private string WrongLanguageMessage(SlotRef reference, GrammarMember grammar, bool first) =>
-		$"\"{grammar.Name}\" is English-only, but this template's language is {_schema.Language.Name} ({_schema.Language.Code}). {ValidHere(reference, first)}";
+	private string WrongLanguageMessage(
+		SlotRef reference,
+		string name,
+		string? onlyLanguage,
+		bool first
+	) =>
+		$"\"{name}\" is {(onlyLanguage is null ? "not available" : $"{Languages.Get(onlyLanguage).Name}-only")}, but this template's language is {_schema.Language.Name} ({_schema.Language.Code}). {ValidHere(reference, first)}";
 
 	private string ValidHere(SlotRef reference, bool first) =>
 		$"Valid here: {string.Join(", ", TemplateMembers.Valid(_schema, reference.Slot, first))}";
@@ -404,15 +435,30 @@ internal sealed class SlotParser
 			return baseMessage;
 		}
 
-		SlotKind kind = first ? reference.Slot.Kind : SlotKind.Text;
-		string reason =
-			TemplateGrammar.TryFind(elsewhere, out GrammarMember? member)
-			&& member.Kinds.Contains(kind)
-			&& !member.Supports(_schema.Language)
-				? $"It is English-only, but this template's language is {_schema.Language.Name} ({_schema.Language.Code})."
-				: $"It does not work here: {{{reference.Slot.Name}}} is a {TemplateMembers.KindName(reference.Slot.Kind)} slot.";
+		return $"{baseMessage}. Did you mean \"{elsewhere}\"? {UnavailableReason(reference, elsewhere, first)} {ValidHere(reference, first)}";
+	}
 
-		return $"{baseMessage}. Did you mean \"{elsewhere}\"? {reason} {ValidHere(reference, first)}";
+	private string UnavailableReason(SlotRef reference, string member, bool first)
+	{
+		SlotKind kind = first ? reference.Slot.Kind : SlotKind.Text;
+		string? only = null;
+
+		if (
+			TemplateGrammar.TryFind(member, out GrammarMember? grammar)
+			&& grammar.Kinds.Contains(kind)
+			&& !grammar.Supports(_schema.Language)
+		)
+		{
+			only = grammar.OnlyLanguage;
+		}
+		else if (kind == SlotKind.Person && PersonMembers.TryFind(member, out PersonMember person))
+		{
+			only = PersonMembers.OnlyLanguageOf(person);
+		}
+
+		return only is null
+			? $"It does not work here: {{{reference.Slot.Name}}} is a {TemplateMembers.KindName(reference.Slot.Kind)} slot."
+			: $"It is {Languages.Get(only).Name}-only, but this template's language is {_schema.Language.Name} ({_schema.Language.Code}).";
 	}
 
 	private TransformArg ResolveArgument(int start, int end)

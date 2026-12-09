@@ -16,7 +16,7 @@ public sealed record TemplateTidy
 			CollapseCommas = false,
 			TightBrackets = false,
 			Trim = false,
-			CapitalizeFirst = false,
+			CapitalizeSentences = false,
 		};
 
 	/// <summary>Turns repeated spaces into one.</summary>
@@ -34,8 +34,12 @@ public sealed record TemplateTidy
 	/// <summary>Removes white space from both ends.</summary>
 	public bool Trim { get; init; } = true;
 
-	/// <summary>Makes the first letter of the text upper case.</summary>
-	public bool CapitalizeFirst { get; init; } = true;
+	/// <summary>
+	/// Makes the first letter of every sentence upper case, with the schema language's
+	/// <see cref="Auxil.Language.ILanguage.CapitalizeSentences" /> (which knows abbreviations such as "Mr."). Languages
+	/// without case, such as Japanese, are unchanged.
+	/// </summary>
+	public bool CapitalizeSentences { get; init; } = true;
 
 	internal bool IsOff =>
 		!CollapseSpaces
@@ -43,5 +47,5 @@ public sealed record TemplateTidy
 		&& !CollapseCommas
 		&& !TightBrackets
 		&& !Trim
-		&& !CapitalizeFirst;
+		&& !CapitalizeSentences;
 }

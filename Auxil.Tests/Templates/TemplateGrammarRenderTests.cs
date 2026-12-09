@@ -164,7 +164,13 @@ public sealed class TemplateGrammarRenderTests
 	[InlineData("de", "{n.ordinal}", "21.")]
 	[InlineData("fr", "{n.in_words}", "vingt-et-un")]
 	[InlineData("ru", "{n.ordinal}", "21-й")]
-	[InlineData("fr", "{target}, {target.subject}, {target.has}", "Maren, she, has")]
+	[InlineData(
+		"fr",
+		"{target}, {target.subject}, {target.object}, {target.reflexive}",
+		"Maren, elle, elle, se"
+	)]
+	[InlineData("ru", "{target.subject} {target.possessive} {target.reflexive}", "она её себя")]
+	[InlineData("ja", "{target.subject}{target.possessive}", "彼女彼女の")]
 	public void Render_OtherLanguages(string code, string text, string expected) =>
 		GrammarKit.Render(text, null, Languages.Get(code)).ShouldBe(expected);
 

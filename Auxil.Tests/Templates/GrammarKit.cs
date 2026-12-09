@@ -27,9 +27,7 @@ internal static class GrammarKit
 		];
 
 	internal static TemplateValues Values(TemplateSchema schema) =>
-		new TemplateValues(schema)
-			.Person("target", "Maren", Languages.English.Pronouns.She)
-			.Person("other", "Jory", Languages.English.Pronouns.He)
+		Pronouns(new TemplateValues(schema), schema.Language)
 			.Set("item", "old lantern")
 			.Set("wolf", "wolf")
 			.Set("tag", "tag")
@@ -37,6 +35,35 @@ internal static class GrammarKit
 			.Set("count", 3)
 			.Set("n", 21)
 			.Set("tie", "none");
+
+	internal static TemplateValues Pronouns(TemplateValues values, ILanguage language)
+	{
+		PronounCatalog? catalog = PersonMembers.CatalogOf(language);
+
+		return catalog is null
+			? values
+				.Person("target", "Maren", Languages.English.Pronouns.She)
+				.Person("other", "Jory", Languages.English.Pronouns.He)
+			: values.Person("target", "Maren", catalog.She).Person("other", "Jory", catalog.He);
+	}
+
+	internal static TemplateValues SetPerson(
+		TemplateValues values,
+		string slot,
+		string name,
+		bool masculine = true
+	)
+	{
+		PronounCatalog? catalog = PersonMembers.CatalogOf(values.Schema.Language);
+
+		return catalog is null
+			? values.Person(
+				slot,
+				name,
+				masculine ? Languages.English.Pronouns.He : Languages.English.Pronouns.She
+			)
+			: values.Person(slot, name, masculine ? catalog.He : catalog.She);
+	}
 
 	internal static string Render(
 		string text,
@@ -51,9 +78,13 @@ internal static class GrammarKit
 		return Template.Parse(text, schema).Render(values);
 	}
 
-	internal static string RenderTidy(string text, Action<TemplateValues>? change = null)
+	internal static string RenderTidy(
+		string text,
+		Action<TemplateValues>? change = null,
+		ILanguage? language = null
+	)
 	{
-		TemplateSchema schema = Schema().WithTidy(TemplateTidy.Default);
+		TemplateSchema schema = Schema(language).WithTidy(TemplateTidy.Default);
 		TemplateValues values = Values(schema);
 		change?.Invoke(values);
 

@@ -53,27 +53,32 @@ Quoted transform arguments are opaque: `{name.suffix("a|b")}` and `{name.suffix(
 
 Two rules about the escapes: `{{` and `}}` only mean a literal brace outside every `{ }` group, and `]]` only means a literal bracket outside every `[ ]` group. Inside a choice or an optional, a single `}` or `]` always closes. To start a choice option with a slot write a space, as in `{ {name}|you}`.
 
-Rendered text is tidied: repeated spaces collapse, there is no space before `, . ! ? ; :` or inside brackets and quotes, `,,` and `, .` collapse, the ends are trimmed and the first letter is capitalised.
+Rendered text is tidied: repeated spaces collapse, there is no space before `, . ! ? ; :` or inside brackets and quotes, `,,` and `, .` collapse, the ends are trimmed and every sentence starts with a capital letter, using the schema language's `CapitalizeSentences` (it knows abbreviations such as "Mr.", and languages without case are unchanged). `TemplateTidy.CapitalizeSentences` switches this off.
 
 ## Grammar
 
 A schema has a language (English unless you pass another to `new TemplateSchema(language)` or set `"language"` in JSON). Its grammar members need no declaration, and each works on certain slot kinds. They only work directly on the slot (`{n.in_words}`); after one member or transform the value is plain text, so `{n.in_words.with_article}` is fine but `{target.subject.object}` is not. `cap`, `upper`, `lower` and your own transforms work anywhere.
 
-Person slots (`.Person("hero")`, set with `values.Person("hero", "Maren", Languages.English.Pronouns.She)`; any language, the forms come from the `PronounSet`):
+Person slots (`.Person("hero")`) are set with `values.Person("hero", "Maren", Languages.English.Pronouns.She)` (a `PronounSet`) in an English schema and with `PronounForms` in every other language, such as `values.Person("hero", "Maren", Languages.French.Pronouns.She)`; the other way round is an `ArgumentException`:
 
 | Member | Renders (Maren, she) |
 | --- | --- |
 | `{hero}`, `{hero.name}` | Maren |
 | `{hero.subject}` `{hero.object}` `{hero.possessive}` `{hero.possessive_alone}` `{hero.reflexive}` | she, her, her, hers, herself |
-| `{hero.is}` `{hero.was}` `{hero.has}` | is, was, has |
+| `{hero.is}` `{hero.was}` `{hero.has}` (English) | is, was, has |
 | `{hero.owner}` (English) | Maren's |
+| `{hero.topic}` and the other particles (Korean) | 마렌은 |
 | `{hero.verb("look")}` (English) | looks (they: look) |
 
-Text slots (English): `with_article` ("an old lantern"), `plural` and `plural(count)` where the count is a number slot or a whole number ("wolves"; "wolf" when the count is 1), `owner` ("the smith's"), `title_case`, `verb("look")` ("looks": always third person singular, the text is not used).
+`name`, `subject`, `object` and `reflexive` exist in every language. `possessive` and `possessive_alone` exist where the language has them as one fixed word, which is a parse error (T042) where no pronoun set of the language has it: French and German `possessive` (it depends on the possessed noun; use the language's `Possessive` method in code), French, German and Greek `possessive_alone`. Where only some sets lack it (Korean `it` has no `possessive_alone`) the member renders as nothing for that set.
 
-Number slots: `in_words` ("twenty-one"), `ordinal` ("21st"; French "21e") and `ordinal_in_words` ("twenty-first") work in every language. English only: `roughly` ("a few"), `count("wolf")` ("3 wolves"), `count_in_words("wolf")` ("three wolves", 0 is "no wolves"), `time_ago` and `time_from_now` (the number is days: "three days ago", "tomorrow"), `verb("look")` ("looks" for 1, "look" otherwise). A number that is not whole stays in digits (`in_words` of 2.5 is "2.5") and an unset number or text renders as nothing, so rendering never throws.
+Text and one-of slots (English): `with_article` ("an old lantern"), `plural` and `plural(count)` where the count is a number slot or a whole number ("wolves"; "wolf" when the count is 1), `owner` ("the smith's"), `title_case`, `verb("look")` ("looks": always third person singular, the text is not used).
 
-A person, text or number member on the wrong kind of slot is T040, an English-only member in another language is T041, and an unknown name suggests the closest valid one:
+Korean templates: `topic` (은/는), `as_subject` (이/가), `as_object` (을/를), `and` and `with` (와/과), `direction` (으로/로), `or` (이나/나) and `and_informal` (이랑/랑) on text, one-of and person slots (on a person they attach to the name; `subject` and `object` are the pronouns, which is why the particles are `as_subject` and `as_object`). A word without a known sound gets the combined form, "none은(는)".
+
+Number slots: `in_words` ("twenty-one"), `ordinal` ("21st"; French "21e") and `ordinal_in_words` ("twenty-first") work in every language. English only: `roughly` ("a few") and `roughly("wolf")` ("a few wolves", "a couple of wolves", "no wolves"), `count("wolf")` ("3 wolves"), `count_in_words("wolf")` ("three wolves", 0 is "no wolves"), `time_ago` and `time_from_now` (the number is days: "three days ago", "tomorrow"), `verb("look")` ("looks" for 1, "look" otherwise). A number that is not whole stays in digits (`in_words` of 2.5 is "2.5") and an unset number or text renders as nothing, so rendering never throws.
+
+A member on the wrong kind of slot is T040, a member of another language ("is" or `plural` in French, `topic` in English) is T041, a person form the language has no fixed word for is T042, and an unknown name suggests the closest valid one:
 
 ```
 {hero} is a person slot, but "plural" only works on text slots. Valid here: name, subject, object, ..., cap, upper, lower, owner, verb("word")
@@ -120,7 +125,8 @@ Errors stop the template. Warnings (W) let it load.
 | T038 | template name already added |
 | T039 | snippets nested more than 64 levels deep, or expanding to more than 100000 parts |
 | T040 | a property, transform or grammar member used on the wrong kind of slot (`{hero.plural}`, `{item.in_words}`, `{n.with_article}`), with the valid ones listed |
-| T041 | an English-only grammar member in a template whose language is not English, with the valid ones listed |
+| T041 | a language-only member (English `plural`, `owner`, `verb`, `is`; Korean particles) in a template of another language, with the valid ones listed |
+| T042 | a person form the template's language has no fixed word for (French `possessive`, Greek `possessive_alone`), with the valid ones listed |
 
 ## Render check codes
 

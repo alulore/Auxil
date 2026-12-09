@@ -7,7 +7,7 @@ internal sealed class CheckDimension
 	private readonly SlotKind _kind;
 	private readonly string[] _texts;
 	private readonly double[] _numbers;
-	private readonly (string Name, PronounSet? Pronouns)[] _people;
+	private readonly PersonSample[] _people;
 
 	private CheckDimension(
 		DimKey key,
@@ -15,7 +15,7 @@ internal sealed class CheckDimension
 		SlotKind kind,
 		string[] texts,
 		double[] numbers,
-		(string Name, PronounSet? Pronouns)[] people
+		PersonSample[] people
 	)
 	{
 		Key = key;
@@ -45,7 +45,8 @@ internal sealed class CheckDimension
 		DimKey key,
 		IReadOnlyList<SlotInfo> slots,
 		TemplateProgram program,
-		string sample
+		string sample,
+		ILanguage language
 	)
 	{
 		SlotInfo slot = slots[key.Slot];
@@ -70,7 +71,7 @@ internal sealed class CheckDimension
 				slot.Kind,
 				[],
 				[],
-				SamplePeople(sample)
+				SamplePeople(sample, language)
 			),
 			_ => new CheckDimension(
 				key,
@@ -99,7 +100,12 @@ internal sealed class CheckDimension
 		}
 		else if (_kind == SlotKind.Person)
 		{
-			values.SetPersonById(Key.Slot, _people[index].Name, _people[index].Pronouns);
+			values.SetPersonById(
+				Key.Slot,
+				_people[index].Name,
+				_people[index].Set,
+				_people[index].Forms
+			);
 		}
 		else
 		{
@@ -116,20 +122,43 @@ internal sealed class CheckDimension
 			_ => $"{Label}=\"{_texts[index]}\"",
 		};
 
-	private static (string Name, PronounSet? Pronouns)[] SamplePeople(string sample)
+	private static PersonSample[] SamplePeople(string sample, ILanguage language)
 	{
-		EnglishPronouns pronouns = Languages.English.Pronouns;
+		PersonSample none = new(string.Empty, null, null, "not set");
 
-		return
-		[
-			(string.Empty, null),
-			(sample, pronouns.She),
-			(sample, pronouns.He),
-			(sample, pronouns.They),
-		];
+		if (language is English english)
+		{
+			EnglishPronouns pronouns = english.Pronouns;
+
+			return
+			[
+				none,
+				OfSet(sample, pronouns.She),
+				OfSet(sample, pronouns.He),
+				OfSet(sample, pronouns.They),
+			];
+		}
+
+		PronounCatalog? catalog = PersonMembers.CatalogOf(language);
+
+		return catalog is null
+			? [none]
+			:
+			[
+				none,
+				OfForms(sample, catalog.She),
+				OfForms(sample, catalog.He),
+				OfForms(sample, catalog.They),
+			];
 	}
 
-	private string PronounsLabel(int index) => _people[index].Pronouns?.Subject ?? "not set";
+	private static PersonSample OfSet(string name, PronounSet set) =>
+		new(name, set, null, set.Subject);
+
+	private static PersonSample OfForms(string name, PronounForms forms) =>
+		new(name, null, forms, forms.Subject);
+
+	private string PronounsLabel(int index) => _people[index].Label;
 
 	private static string PropertyName(SlotInfo slot, int property) =>
 		slot.Properties[Array.IndexOf(slot.PropertyIds, property)];

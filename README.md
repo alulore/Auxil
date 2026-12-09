@@ -87,11 +87,11 @@ IReadOnlyList<Vector2> trees = Scatter.Points(seed.Dice(), 500, 500, minDistance
 using Auxil.Language;
 using Auxil.Templates;
 
-TemplateSchema schema = new TemplateSchema()     // English; pass Languages.French and so on for another language
+TemplateSchema schema = new TemplateSchema()     // English; pass Languages.French and so on for another language (then Person takes that language's PronounForms)
     .Person("target").Text("item").Number("wolves", 0).Flag("tired").Number("mood", 0, 1);
 TemplateLibrary library = new(schema);
 library.Add("greet", "{Hello|Hi}[ {target}]. {if tired}You look worn out.{else if mood > 0.7}You look great!{else}How are you?{end}");
-library.Add("scene", "{target.subject} found {item.with_article} and {target.verb(\"keep\")} it. {wolves.count_in_words(\"wolf\").cap} {wolves.verb(\"howl\")} at {target.owner} door.");
+library.Add("scene", "{target.subject} found {item.with_article} and {target.verb(\"keep\")} it. {wolves.count_in_words(\"wolf\")} {wolves.verb(\"howl\")} at {target.owner} door.");
 library.Validate();                                    // every template error, at load time
 IReadOnlyList<TemplateCheckIssue> issues = TemplateCheck.Run(library);   // renders every input combination
 

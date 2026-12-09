@@ -16,9 +16,10 @@ internal sealed class GrammarMember
 
 	internal required GrammarApply Apply { get; init; }
 
-	internal bool EnglishOnly { get; init; } = true;
+	internal string? OnlyLanguage { get; init; } = "en";
 
-	internal bool Supports(ILanguage language) => !EnglishOnly || language is English;
+	internal bool Supports(ILanguage language) =>
+		OnlyLanguage is null || language.Code == OnlyLanguage;
 
 	internal TransformInfo Bind(ILanguage language, SlotKind kind, int argCount) =>
 		new(-1, Name, argCount, (value, args) => Apply(language, kind, null, value, args))

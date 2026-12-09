@@ -10,7 +10,7 @@ public sealed class TemplateGrammarErrorTests
 	[InlineData(
 		"{target.plural}",
 		"T040",
-		"{target} is a person slot, but \"plural\" only works on text slots."
+		"{target} is a person slot, but \"plural\" only works on text or one-of slots."
 	)]
 	[InlineData(
 		"{item.subject}",
@@ -26,14 +26,14 @@ public sealed class TemplateGrammarErrorTests
 	[InlineData(
 		"{n.with_article}",
 		"T040",
-		"{n} is a number slot, but \"with_article\" only works on text slots."
+		"{n} is a number slot, but \"with_article\" only works on text or one-of slots."
 	)]
 	[InlineData(
 		"{tie.in_words}",
 		"T040",
 		"{tie} is a one-of slot, but \"in_words\" only works on number slots."
 	)]
-	[InlineData("{n.owner}", "T040", "\"owner\" only works on text or person slots.")]
+	[InlineData("{n.owner}", "T040", "\"owner\" only works on text, one-of or person slots.")]
 	[InlineData(
 		"{target.subject.object}",
 		"T040",
@@ -131,7 +131,7 @@ public sealed class TemplateGrammarErrorTests
 
 	[Theory]
 	[InlineData("fr", "{n.in_words} {n.ordinal} {n.ordinal_in_words} {target.subject}")]
-	[InlineData("ru", "{n.in_words} {n.ordinal} {n.ordinal_in_words} {target.is}")]
+	[InlineData("ru", "{n.in_words} {n.ordinal} {n.ordinal_in_words} {target.reflexive}")]
 	[InlineData("ja", "{n.in_words.cap} {n.ordinal}")]
 	public void Parse_LanguageNeutralMembersWorkInEveryLanguage(string code, string text) =>
 		GrammarKit.Errors(text, Languages.Get(code)).ShouldBeEmpty();
