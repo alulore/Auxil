@@ -12,13 +12,13 @@ public static class OnDemandHpaChecks
 {
 	public static void MatchesOracle(WorldKind kind, int worlds)
 	{
-		for (int world = 0; world < worlds; world++)
+		for (int worldNumber = 0; worldNumber < worlds; worldNumber++)
 		{
-			ulong seed = (ulong)(world * 7919 + (int)kind * 31);
+			ulong seed = (ulong)(worldNumber * 7919 + (int)kind * 31);
 			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);
-			PathMap map = spec.BuildMap();
+			IPathWorld world = spec.Layers == 1 ? spec.BuildMap() : spec.BuildStack();
 			HpaStar engine = new(16, intraEdgeBudget: 0);
-			engine.Init(((IPathWorld)map).Grid);
+			engine.Init(world.Grid);
 			Dice dice = new Seed(seed).At("on demand").Dice();
 			for (int query = 0; query < 8; query++)
 			{

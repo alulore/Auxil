@@ -196,8 +196,15 @@ public sealed class PathfinderPoolTests
 		).Status.ShouldBe(PathStatus.NoPath);
 	}
 
-	[Fact]
-	public async Task ParallelQueries_OnEveryAlgorithm_AgreeWithTheSingleThreadedAnswer()
+	[Theory]
+	[InlineData(PathfinderAlgorithm.Default)]
+	[InlineData(PathfinderAlgorithm.BitboardAStar)]
+	[InlineData(PathfinderAlgorithm.JumpPointSearch)]
+	[InlineData(PathfinderAlgorithm.JpsPlus)]
+	[InlineData(PathfinderAlgorithm.HpaStar)]
+	public async Task ParallelQueries_GiveTheSingleThreadedRouteEveryTime(
+		PathfinderAlgorithm algorithm
+	)
 	{
 		PathMap map = PathMap.FromRows([
 			"..........",
@@ -209,36 +216,19 @@ public sealed class PathfinderPoolTests
 			".....#....",
 			"..........",
 		]);
-		PathfinderAlgorithm[] algorithms =
-		[
-			PathfinderAlgorithm.Default,
-			PathfinderAlgorithm.BitboardAStar,
-			PathfinderAlgorithm.JumpPointSearch,
-			PathfinderAlgorithm.JpsPlus,
-			PathfinderAlgorithm.HpaStar,
-		];
 		PathPoint start = new(0, 0);
 		PathPoint goal = new(9, 7);
+		using Pathfinder sequential = new(map, algorithm);
+		PathResult expected = sequential.FindPath(start, goal);
+		using PathfinderPool pool = new(map, algorithm, maxConcurrency: 4);
 
-		PathResult[][] results = await Task.WhenAll(
-			algorithms.Select(async algorithm =>
-			{
-				using PathfinderPool pool = new(map, algorithm, maxConcurrency: 4);
-				return await Task.WhenAll(
-					Enumerable
-						.Range(0, 40)
-						.Select(_ =>
-							pool.FindPathAsync(start, goal, TestContext.Current.CancellationToken)
-						)
-				);
-			})
+		PathResult[] results = await Task.WhenAll(
+			Enumerable
+				.Range(0, 60)
+				.Select(_ => pool.FindPathAsync(start, goal, TestContext.Current.CancellationToken))
 		);
 
-		results
-			.SelectMany(perAlgorithm => perAlgorithm)
-			.Select(result => string.Join(";", result.Points) + result.Cost)
-			.Distinct()
-			.Count()
-			.ShouldBeLessThanOrEqualTo(algorithms.Length);
+		results.ShouldAllBe(result => result.Cost == expected.Cost);
+		results.ShouldAllBe(result => result.Points.SequenceEqual(expected.Points));
 	}
 }

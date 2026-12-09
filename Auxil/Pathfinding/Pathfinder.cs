@@ -227,7 +227,8 @@ public sealed class Pathfinder : IDisposable
 	/// </code>
 	///
 	/// Starting a new search, or calling <see cref="TryFindPath"/> while a search is running,
-	/// abandons the previous one. Only the default algorithm advances in steps; the other
+	/// abandons the previous one: stepping it or reading its result afterwards throws
+	/// <see cref="InvalidOperationException"/>. Only the default algorithm advances in steps; the other
 	/// algorithms complete on the first call.
 	/// </summary>
 	/// <param name="start">Where the route begins.</param>

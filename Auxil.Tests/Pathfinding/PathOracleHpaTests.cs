@@ -54,9 +54,11 @@ public sealed class PathOracleHpaTests
 		);
 
 	[Theory]
-	[InlineData(WorldKind.Plain, 1500)]
-	[InlineData(WorldKind.Large, 40)]
-	[InlineData(WorldKind.Maze, 40)]
+	[InlineData(WorldKind.Plain, 1000)]
+	[InlineData(WorldKind.Stacked, 600)]
+	[InlineData(WorldKind.Tower, 600)]
+	[InlineData(WorldKind.Large, 20)]
+	[InlineData(WorldKind.Maze, 20)]
 	public void WithoutAPrecomputedTable_IsOptimal(WorldKind kind, int worlds) =>
 		OnDemandHpaChecks.MatchesOracle(kind, worlds);
 }

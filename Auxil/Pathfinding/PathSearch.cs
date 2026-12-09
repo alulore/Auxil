@@ -17,7 +17,9 @@ namespace Auxil.Pathfinding;
 ///
 /// Only the default algorithm advances in steps; the other algorithms run to completion on the
 /// first <see cref="Step"/> call. One <see cref="Pathfinder"/> handles one search at a time, so do
-/// not interleave a stepped search with other queries on the same instance.
+/// not interleave a stepped search with other queries on the same instance: a search that another
+/// <see cref="Pathfinder.TryFindPath"/> or <see cref="Pathfinder.BeginSearch"/> on that instance
+/// abandoned throws <see cref="InvalidOperationException"/> from <see cref="Step"/> and <see cref="GetResult"/>.
 /// </summary>
 public sealed class PathSearch
 {
