@@ -33,6 +33,17 @@ FairChance crit = new(0.1, dice);       // 10% overall, but long dry spells cann
 string line = lines.Next(); bool hit = crit.Roll();
 ```
 
+### Curves
+
+```csharp
+using Auxil.Maths;
+
+Curve grief = new(CurveShape.Smooth, (0, 1), (7, 1), (17, 0.6), (50, 0));
+double sorrow = grief.At(12);                                // 0.836, eases down between day 7 and 17
+double urgency = ScoreCurve.Logistic(0.6, 10).At(0.8);       // 0.881, a 0-1 utility score
+double wobble = ExactMath.Sin(1.0);                          // same bits on every machine
+```
+
 ### Noise
 
 ```csharp
