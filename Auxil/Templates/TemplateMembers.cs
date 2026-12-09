@@ -11,6 +11,7 @@ internal static class TemplateMembers
 			SlotKind.Number => "number",
 			SlotKind.OneOf => "one-of",
 			SlotKind.Person => "person",
+			SlotKind.Noun => "noun",
 			_ => "text",
 		};
 

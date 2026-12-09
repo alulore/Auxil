@@ -15,7 +15,7 @@ internal sealed class IdJsonConverter<T> : JsonConverter<Id<T>>
 	{
 		if (reader.TokenType != JsonTokenType.String)
 		{
-			throw new JsonException($"An id must be a string, not {reader.TokenType}.");
+			throw new JsonException($"an id must be text, but got {Describe(ref reader)}");
 		}
 
 		return Make(reader.GetString(), reader.TokenStartIndex);
@@ -52,6 +52,15 @@ internal sealed class IdJsonConverter<T> : JsonConverter<Id<T>>
 
 	private static string RequireKey(Id<T> value) =>
 		value.IsEmpty
-			? throw new JsonException($"An empty {Id<T>.Kind} id cannot be written.")
+			? throw new JsonException($"an empty {Id<T>.Kind} id cannot be written")
 			: value.Key;
+
+	private static string Describe(ref Utf8JsonReader reader) =>
+		reader.TokenType switch
+		{
+			JsonTokenType.StartObject => "an object",
+			JsonTokenType.StartArray => "a list",
+			JsonTokenType.Null => "null",
+			_ => System.Text.Encoding.UTF8.GetString(reader.ValueSpan),
+		};
 }

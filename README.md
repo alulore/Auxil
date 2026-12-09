@@ -69,7 +69,7 @@ using Auxil.Data;
 Id<Npc> maren = Id<Npc>.Parse("maren");        // an Id<Npc> is not an Id<Place>: mixing them does not compile
 maren.ToDisplayString();                       // "npc:maren"
 maren.Hash;                                    // 3038709278392442549, StableHash of the key, for seeding
-Id<Npc>.Problem("Maren");                      // "The id 'Maren' has the upper-case letter 'M' at position 0; ids are lower case, such as 'maren'."
+Id<Npc>.Problem("Maren");                      // "id 'Maren' must be lower case, such as 'maren'"
 
 Timeline<string> timeline = new();
 timeline.Add(8.0, "stall opens");
@@ -87,8 +87,9 @@ onDuty.Matches(tags);                          // false
 
 RegistryLoadResult<Npc> loaded = Registry<Npc>.Load("npcs");   // every .json file in the folder, one object or an array each
 Console.WriteLine(loaded);                     // every problem at once, with file:line:column:
-// The JSON property 'hom' could not be mapped to any .NET member contained in type 'Npc' (at $.hom) in npcs/bad.json:2:20
-// The id 'Ines' has the upper-case letter 'I' at position 0; ids are lower case, such as 'ines' (at $.id) in npcs/bad.json:3:11
+// unknown property 'hom' in npc in npcs/bad.json:2:20. Did you mean 'home'?
+// id 'Ines' must be lower case, such as 'ines' in npcs/bad.json:3:11
+// 'age' must be a whole number, but got "ten" in npcs/bad.json:4:25
 
 Registry<Place> places = Registry<Place>.Load("places").Registry;   // null when there were errors
 Registry<Npc> npcs = Registry<Npc>.Load("npcs").Registry;
@@ -142,6 +143,24 @@ string scene = library.Get("scene").Render(values);        // "She found an old 
 values.Person("target", "Sam", Languages.English.Pronouns.They).Set("wolves", 1);
 string again = library.Get("scene").Render(values);        // "They found an old lantern and keep it. One wolf howls at Sam's door."
 ```
+
+### Conditions
+
+```csharp
+using Auxil.Conditions;
+
+ConditionSchema schema = new ConditionSchema()
+    .Flag("busy").Number("hunger", 0, 1).OneOf("tie", "none", "friend", "lover")
+    .Function("knows", (values, args) => rumours.Contains(args[0].Text), ConditionArg.OneOf("rumour", "secret"));
+Condition rule = Condition.Parse("hunger>0.6 and not busy and knows(rumour)", schema);   // every mistake found here, with suggestions
+ConditionValues values = new ConditionValues(schema).Set("hunger", 0.7).Set("busy", false);
+bool hungry = rule.Check(values);        // true; and/or stop at the first clause that decides
+string normal = rule.ToString();         // "hunger > 0.6 and not busy and knows(rumour)"
+// rule.Names: hunger, busy, knows.  Also: tie in [friend, lover], tie not in [friend, lover], gold in [1, 5]
+// Condition.Parse("knowz(rumour)", schema) -> "condition:1: error R006: unknown function knowz. Did you mean knows?"
+```
+
+Template `{if}` conditions use the same engine, so `schema.Function(...)` and `in [...]` also work in `{if knows(rumour)}`.
 
 ### Language
 

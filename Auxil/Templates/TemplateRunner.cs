@@ -1,4 +1,5 @@
 using System.Text;
+using Auxil.Language;
 using Auxil.Randomness;
 
 namespace Auxil.Templates;
@@ -58,7 +59,7 @@ internal static class TemplateRunner
 
 		foreach (TransformCall call in reference.Calls)
 		{
-			string? changed = Apply(call, value, values, slot);
+			string? changed = Apply(call, value, values, reference);
 			value = changed ?? string.Empty;
 		}
 
@@ -71,11 +72,43 @@ internal static class TemplateRunner
 		TransformCall call,
 		string value,
 		TemplateValues values,
-		int slot
-	) =>
-		call.Transform.Person is PersonTransform person
-			? person(values.PronounsOf(slot), value, Arguments(call, values))
-			: call.Transform.Function(value, Arguments(call, values));
+		SlotRef reference
+	)
+	{
+		if (call.Transform.Grammar is not GrammarCall grammar)
+		{
+			return call.Transform.Function(value, Arguments(call, values));
+		}
+
+		int slot = reference.Slot.Id;
+		GrammarContext context = new(
+			values.PronounsOf(slot),
+			values.FormsOf(slot),
+			values.NounOf(slot),
+			ArgumentNoun(call, values)
+		);
+		string? changed = grammar(context, value, Arguments(call, values));
+
+		if (changed is null)
+		{
+			values.NoteGap($"{{{reference.Slot.Name}.{call.Transform.Name}}}");
+		}
+
+		return changed;
+	}
+
+	private static Noun? ArgumentNoun(TransformCall call, TemplateValues values)
+	{
+		foreach (TransformArg arg in call.Args)
+		{
+			if (arg.Slot >= 0 && values.NounOf(arg.Slot) is Noun noun)
+			{
+				return noun;
+			}
+		}
+
+		return null;
+	}
 
 	private static string[] Arguments(TransformCall call, TemplateValues values)
 	{

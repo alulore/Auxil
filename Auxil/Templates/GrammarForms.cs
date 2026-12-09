@@ -99,25 +99,6 @@ internal static class GrammarForms
 			: Languages.English.Roughly(count);
 	}
 
-	internal static string Counted(string value, ReadOnlySpan<string> args, bool inWords)
-	{
-		string noun = args[0];
-
-		if (value.Length == 0 || Blank(noun))
-		{
-			return value;
-		}
-
-		English english = Languages.English;
-
-		if (!TryWhole(value, out long count))
-		{
-			return $"{value} {english.Plural(noun)}";
-		}
-
-		return inWords ? english.CountInWords(count, noun) : english.Count(count, noun);
-	}
-
 	internal static string Time(string value, bool fromNow)
 	{
 		if (!TryFinite(value, out double days))

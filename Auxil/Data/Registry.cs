@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Auxil.Common;
+using Auxil.Common.Text;
 
 namespace Auxil.Data;
 
@@ -105,7 +106,7 @@ public sealed class Registry<T> : IRegistry
 			? definition
 			: throw new KeyNotFoundException(
 				$"There is no {Kind} '{id.Key}'."
-					+ (DidYouMean.Hint(id.Key, _keys) is { } hint ? $" {hint}" : string.Empty)
+					+ (Suggest.Hint(id.Key, _keys) is { } hint ? $" {hint}" : string.Empty)
 			);
 
 	/// <summary>Gets a definition if there is one.</summary>

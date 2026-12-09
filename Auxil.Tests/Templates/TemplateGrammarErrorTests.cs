@@ -10,7 +10,7 @@ public sealed class TemplateGrammarErrorTests
 	[InlineData(
 		"{target.plural}",
 		"T040",
-		"{target} is a person slot, but \"plural\" only works on text or one-of slots."
+		"{target} is a person slot, but \"plural\" only works on text, one-of or noun slots."
 	)]
 	[InlineData(
 		"{item.subject}",
@@ -26,7 +26,7 @@ public sealed class TemplateGrammarErrorTests
 	[InlineData(
 		"{n.with_article}",
 		"T040",
-		"{n} is a number slot, but \"with_article\" only works on text or one-of slots."
+		"{n} is a number slot, but \"with_article\" only works on text, one-of or noun slots."
 	)]
 	[InlineData(
 		"{tie.in_words}",
@@ -154,7 +154,7 @@ public sealed class TemplateGrammarErrorTests
 	[InlineData("{count.verb(\"\")}", "verb: the word must be a quoted word")]
 	[InlineData("{count.verb(\" \")}", "verb: the word must be a quoted word")]
 	[InlineData("{count.verb(n)}", "but n is a number")]
-	[InlineData("{count.count(2)}", "count: the word must be a quoted word")]
+	[InlineData("{count.count(2)}", "count: the noun must be a noun slot")]
 	public void Parse_BadGrammarArgumentIsT009(string text, string message)
 	{
 		TemplateError error = GrammarKit.Errors(text)[0];

@@ -39,4 +39,17 @@ internal static class RegistryJson
 				$"{typeof(T).Name} needs a readable property named 'id' of type Id<{typeof(T).Name}> to be loaded into a registry."
 			);
 	}
+
+	internal static DefinitionInfo Info<T>(JsonSerializerOptions options)
+		where T : notnull =>
+		new(
+			Id<T>.Kind,
+			typeof(T).FullName ?? typeof(T).Name,
+			[
+				.. options
+					.GetTypeInfo<T>()
+					.Properties.Select(property => property.Name)
+					.Order(StringComparer.Ordinal),
+			]
+		);
 }

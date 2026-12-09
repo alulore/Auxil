@@ -40,7 +40,7 @@ internal sealed class TemplateChecker
 				.Concat(program.Choices.Select(c => c.Starts.Length)),
 		];
 		_literalChars = [.. program.Texts.SelectMany(text => text)];
-		_values = new TemplateValues(template.Schema);
+		_values = new TemplateValues(template.Schema) { TrackGaps = true };
 		_forced = new int[program.Choices.Length];
 		_hits = new bool[program.Branches.Length];
 	}
@@ -101,6 +101,16 @@ internal sealed class TemplateChecker
 		foreach ((string code, string message) in CheckLint.Lint(output, _literalChars))
 		{
 			Record(code, message, Describe(digits), output);
+		}
+
+		foreach (string gap in _values.TakeGaps())
+		{
+			Record(
+				"C009",
+				$"{gap} renders nothing for a noun without the Gender or Plural its language needs",
+				Describe(digits),
+				output
+			);
 		}
 	}
 

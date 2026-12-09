@@ -43,21 +43,21 @@ public sealed class RegistryErrorTests
 	)]
 	[InlineData(
 		"{\n  \"id\": \"Maren\",\n  \"name\": \"M\"\n}",
-		"The id 'Maren' has the upper-case letter 'M' at position 0; ids are lower case, such as 'maren' (at $.id) in x.json:2:9"
+		"id 'Maren' must be lower case, such as 'maren' in x.json:2:9"
 	)]
-	[InlineData("{\n  \"id\": \"\"\n}", "An id cannot be empty (at $.id) in x.json:2:9")]
-	[InlineData("{\n  \"id\": 5\n}", "An id must be a string, not Number (at $.id) in x.json:2:9")]
+	[InlineData("{\n  \"id\": \"\"\n}", "an id cannot be empty in x.json:2:9")]
+	[InlineData("{\n  \"id\": 5\n}", "an id must be text, but got 5 in x.json:2:9")]
 	[InlineData(
 		"{\n  \"id\": \"a\",\n  \"agee\": 3\n}",
-		"The JSON property 'agee' could not be mapped to any .NET member contained in type 'Auxil.Tests.Data.RegPlace' (at $.agee) in x.json:3:3"
+		"unknown property 'agee' in place in x.json:3:3"
 	)]
 	[InlineData(
 		"{\n  \"id\": \"a\",\n  \"name\": 7\n}",
-		"The JSON value could not be converted to System.String (at $.name) in x.json:3:11"
+		"'name' must be text, but got 7 in x.json:3:11"
 	)]
 	[InlineData(
 		"{ \"id\": \"a\", \"name\": \"ñññ\", \"name\": 5 }",
-		"The JSON value could not be converted to System.String (at $.name) in x.json:1:37"
+		"'name' must be text, but got 5 in x.json:1:37"
 	)]
 	public void Load_DefinitionProblems_AreReportedAtTheValue(string content, string expected)
 	{
@@ -75,9 +75,7 @@ public sealed class RegistryErrorTests
 
 		folder
 			.ErrorTexts<RegNpc>()
-			.ShouldBe([
-				"The JSON value could not be converted to System.Int32 (at $.age) in x.json:3:23",
-			]);
+			.ShouldBe(["'age' must be a whole number, but got \"old\" in x.json:3:23"]);
 	}
 
 	[Fact]
@@ -91,9 +89,7 @@ public sealed class RegistryErrorTests
 
 		folder
 			.ErrorTexts<RegPlace>()
-			.ShouldBe([
-				"The id 'A' has the upper-case letter 'A' at position 0; ids are lower case, such as 'a' (at $.id) in x.json:2:9",
-			]);
+			.ShouldBe(["id 'A' must be lower case, such as 'a' in x.json:2:9"]);
 	}
 
 	[Fact]
@@ -179,5 +175,50 @@ public sealed class RegistryErrorTests
 		texts[0].ShouldStartWith("the file cannot be read: ");
 		texts[0].ShouldEndWith(" in a.json");
 		texts[1].ShouldContain("in b.json:1:9");
+	}
+
+	[Fact]
+	public void Load_MisspeltProperty_SuggestsTheClosestPropertyName()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("x.json", "{\n  \"id\": \"a\",\n  \"hom\": \"inn\"\n}");
+
+		folder
+			.ErrorTexts<RegNpc>()
+			.ShouldBe(["unknown property 'hom' in npc in x.json:3:3. Did you mean 'home'?"]);
+	}
+
+	[Fact]
+	public void Load_MissingRequiredProperties_AreNamedAtTheDefinition()
+	{
+		using RegistryFolder folder = new();
+		folder.Write(
+			"x.json",
+			"[\n  { \"id\": \"a\", \"name\": \"A\", \"weight\": 1 },\n  { \"id\": \"b\" }\n]"
+		);
+
+		folder.ErrorTexts<RegRequired>().ShouldBe(["missing 'name', 'weight' in x.json:3:3"]);
+	}
+
+	[Fact]
+	public void Load_FractionWhereAWholeNumberIsNeeded_AndTextWhereANumberIsNeeded()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("x.json", "{ \"id\": \"a\", \"name\": \"A\", \"weight\": \"heavy\" }");
+
+		folder
+			.ErrorTexts<RegRequired>()
+			.ShouldBe(["'weight' must be a number, but got \"heavy\" in x.json:1:37"]);
+	}
+
+	[Fact]
+	public void Load_ProblemInsideAList_KeepsThePathBecauseItAddsInformation()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("x.json", "{ \"id\": \"a\", \"haunts\": [\"inn\", 7] }");
+
+		folder
+			.ErrorTexts<RegNpc>()
+			.ShouldBe(["an id must be text, but got 7 (at $.haunts[1]) in x.json:1:32"]);
 	}
 }

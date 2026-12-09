@@ -1,3 +1,5 @@
+using Auxil.Conditions;
+
 namespace Auxil.Templates;
 
 internal sealed class TemplateProgram

@@ -1,4 +1,5 @@
 using Auxil.Common;
+using Auxil.Common.Text;
 
 namespace Auxil.Data;
 
@@ -92,7 +93,7 @@ public sealed class RegistrySet
 			: new RegistryError(
 				reference.Location,
 				message,
-				DidYouMean.Hint(reference.Key, target.Keys)
+				Suggest.Hint(reference.Key, target.Keys)
 			);
 	}
 }

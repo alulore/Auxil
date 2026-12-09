@@ -19,40 +19,34 @@ public sealed class IdTests
 	public void Parse_ValidKey_KeepsTheKey(string key) => Id<IdNpc>.Parse(key).Key.ShouldBe(key);
 
 	[Theory]
-	[InlineData("", "An id cannot be empty.")]
-	[InlineData(
-		"Maren",
-		"The id 'Maren' has the upper-case letter 'M' at position 0; ids are lower case, such as 'maren'."
-	)]
-	[InlineData("ma ren", "The id 'ma ren' has white space at position 2; use '-' or '_' instead.")]
-	[InlineData(" maren", "The id ' maren' has white space at position 0; use '-' or '_' instead.")]
+	[InlineData("", "an id cannot be empty")]
+	[InlineData("Maren", "id 'Maren' must be lower case, such as 'maren'")]
+	[InlineData("ma ren", "id 'ma ren' cannot contain white space; use '-' or '_'")]
+	[InlineData(" maren", "id ' maren' cannot contain white space; use '-' or '_'")]
 	[InlineData(
 		"-maren",
-		"The id '-maren' has '-' at position 0, but each part must start with a lower-case letter or a digit."
+		"id '-maren' must start each part with a lower-case letter or a digit, but has '-' at position 0"
 	)]
-	[InlineData(
-		"base//maren",
-		"The id 'base//maren' has an empty part before the '/' at position 5."
-	)]
-	[InlineData("/maren", "The id '/maren' has an empty part before the '/' at position 0.")]
-	[InlineData("maren/", "The id 'maren/' cannot end with '/'.")]
+	[InlineData("base//maren", "id 'base//maren' has an empty part at position 5")]
+	[InlineData("/maren", "id '/maren' has an empty part at position 0")]
+	[InlineData("maren/", "id 'maren/' cannot end with '/'")]
 	[InlineData(
 		"base/.maren",
-		"The id 'base/.maren' has '.' at position 5, but each part must start with a lower-case letter or a digit."
+		"id 'base/.maren' must start each part with a lower-case letter or a digit, but has '.' at position 5"
 	)]
 	[InlineData(
 		"npc:maren",
-		"The id 'npc:maren' has the character ':' at position 3; ids use lower-case letters, digits, '-', '_', '.' and '/'."
+		"id 'npc:maren' cannot contain ':'; use lower-case letters, digits, '-', '_', '.' and '/'"
 	)]
 	[InlineData(
 		"mär",
-		"The id 'mär' has the character 'ä' at position 1; ids use lower-case letters, digits, '-', '_', '.' and '/'."
+		"id 'mär' cannot contain 'ä'; use lower-case letters, digits, '-', '_', '.' and '/'"
 	)]
 	public void Parse_InvalidKey_SaysWhatIsWrong(string key, string message) =>
 		Should.Throw<FormatException>(() => Id<IdNpc>.Parse(key)).Message.ShouldBe(message);
 
 	[Fact]
-	public void Problem_Null_SaysSo() => Id<IdNpc>.Problem(null).ShouldBe("An id cannot be null.");
+	public void Problem_Null_SaysSo() => Id<IdNpc>.Problem(null).ShouldBe("an id cannot be null");
 
 	[Fact]
 	public void TryParse_ValidKey_ReturnsTheId()
@@ -197,7 +191,7 @@ public sealed class IdTests
 			Json.Deserialize<Id<IdNpc>>("\"Maren\"")
 		);
 
-		exception.Message.ShouldContain("upper-case letter 'M'");
+		exception.Message.ShouldContain("must be lower case");
 	}
 
 	[Fact]
@@ -212,7 +206,7 @@ public sealed class IdTests
 	public void Json_NumberInsteadOfString_Throws() =>
 		Should
 			.Throw<JsonException>(() => Json.Deserialize<Id<IdNpc>>("12"))
-			.Message.ShouldContain("must be a string");
+			.Message.ShouldContain("must be text");
 
 	[Fact]
 	public void Json_WritingTheEmptyId_Throws() =>

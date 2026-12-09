@@ -230,6 +230,14 @@ internal sealed class RegistryLoader<T>(string folder, RegistryOptions options)
 			offset = file.TokenStartBefore(span.Start + sliceMap.OffsetOf(line, bytePosition));
 		}
 
-		_errors.Add(new RegistryError(file.Locate(offset), JsonMessages.Clean(exception)));
+		JsonFriendlyMessage friendly = JsonFriendlyMessages.Describe(
+			exception,
+			file,
+			offset,
+			RegistryJson.Info<T>(_json)
+		);
+		long shownOffset = friendly.AtDefinitionStart ? span.Start : offset;
+
+		_errors.Add(new RegistryError(file.Locate(shownOffset), friendly.Message, friendly.Hint));
 	}
 }

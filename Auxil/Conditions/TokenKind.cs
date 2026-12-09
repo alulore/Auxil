@@ -1,4 +1,4 @@
-namespace Auxil.Templates;
+namespace Auxil.Conditions;
 
 internal enum TokenKind
 {
@@ -9,5 +9,8 @@ internal enum TokenKind
 	Compare,
 	Open,
 	Close,
+	OpenList,
+	CloseList,
+	Comma,
 	Bad,
 }

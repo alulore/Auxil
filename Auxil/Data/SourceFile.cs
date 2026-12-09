@@ -38,6 +38,28 @@ internal sealed class SourceFile
 		return before < 0 ? 0 : starts[before];
 	}
 
+	internal string DescribeValueAt(long offset, int maxLength)
+	{
+		Utf8JsonReader reader = new(Bytes.Span[(int)offset..], JsonFileScan.ReaderOptions);
+
+		if (!reader.Read())
+		{
+			return "nothing";
+		}
+
+		return reader.TokenType switch
+		{
+			JsonTokenType.String => Shorten(reader.GetString() ?? string.Empty, maxLength),
+			JsonTokenType.StartObject => "an object",
+			JsonTokenType.StartArray => "a list",
+			JsonTokenType.Null => "null",
+			_ => System.Text.Encoding.UTF8.GetString(reader.ValueSpan),
+		};
+	}
+
+	private static string Shorten(string text, int maxLength) =>
+		text.Length <= maxLength ? $"\"{text}\"" : $"\"{text[..maxLength]}...\"";
+
 	private static int[] ReadTokenStarts(ReadOnlyMemory<byte> bytes)
 	{
 		List<int> starts = [];

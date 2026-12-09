@@ -1,4 +1,4 @@
-namespace Auxil.Templates;
+namespace Auxil.Conditions;
 
 internal enum CompareOp
 {

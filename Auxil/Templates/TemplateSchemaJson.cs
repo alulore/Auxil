@@ -87,9 +87,12 @@ internal static class TemplateSchemaJson
 			case "person":
 				schema.Person(name);
 				break;
+			case "noun":
+				schema.Noun(name);
+				break;
 			default:
 				throw new JsonException(
-					$"{name}: unknown type \"{type}\"; use text, flag, number, person or oneOf."
+					$"{name}: unknown type \"{type}\"; use text, flag, number, person, noun or oneOf."
 				);
 		}
 	}

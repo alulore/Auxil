@@ -11,6 +11,7 @@ internal static class GrammarKit
 		new TemplateSchema(language)
 			.Person("target")
 			.Person("other")
+			.Noun("noun")
 			.Text("item")
 			.Text("wolf")
 			.Text("tag", "obj")
@@ -28,6 +29,7 @@ internal static class GrammarKit
 
 	internal static TemplateValues Values(TemplateSchema schema) =>
 		Pronouns(new TemplateValues(schema), schema.Language)
+			.Noun("noun", NounFor(schema.Language))
 			.Set("item", "old lantern")
 			.Set("wolf", "wolf")
 			.Set("tag", "tag")
@@ -35,6 +37,16 @@ internal static class GrammarKit
 			.Set("count", 3)
 			.Set("n", 21)
 			.Set("tie", "none");
+
+	internal static Noun NounFor(ILanguage language) =>
+		language switch
+		{
+			French => new Noun("loup", Gender.Masculine),
+			German => new Noun("Wolf", Gender.Masculine, "Wölfe"),
+			Japanese => new Noun("猫", Counter: "匹"),
+			Chinese => new Noun("猫", Counter: "只"),
+			_ => new Noun("wolf"),
+		};
 
 	internal static TemplateValues Pronouns(TemplateValues values, ILanguage language)
 	{

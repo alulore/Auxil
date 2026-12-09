@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Auxil.Templates;
+namespace Auxil.Conditions;
 
 internal static class ExpressionTokenizer
 {
@@ -44,12 +44,15 @@ internal static class ExpressionTokenizer
 		{
 			'(' => new Token(TokenKind.Open, pos, pos + 1, "(", 0),
 			')' => new Token(TokenKind.Close, pos, pos + 1, ")", 0),
+			'[' => new Token(TokenKind.OpenList, pos, pos + 1, "[", 0),
+			']' => new Token(TokenKind.CloseList, pos, pos + 1, "]", 0),
+			',' => new Token(TokenKind.Comma, pos, pos + 1, ",", 0),
 			'"' => ReadString(text, pos, end),
 			'=' or '!' or '<' or '>' => ReadCompare(text, pos, end),
 			_ when char.IsAsciiDigit(c)
 					|| (c == '-' && pos + 1 < end && char.IsAsciiDigit(text[pos + 1])) =>
 				ReadNumber(text, pos, end),
-			_ when TemplateSyntax.IsIdentifierStart(c) => ReadWord(text, pos, end),
+			_ when ConditionSyntax.IsIdentifierStart(c) => ReadWord(text, pos, end),
 			_ => new Token(TokenKind.Bad, pos, pos + 1, c.ToString(), 0),
 		};
 	}
@@ -118,7 +121,7 @@ internal static class ExpressionTokenizer
 	{
 		int i = pos;
 
-		while (i < end && TemplateSyntax.IsIdentifierPart(text[i]))
+		while (i < end && ConditionSyntax.IsIdentifierPart(text[i]))
 		{
 			i++;
 		}

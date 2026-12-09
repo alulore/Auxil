@@ -18,5 +18,5 @@ internal sealed class TransformInfo
 
 	internal TemplateTransform Function { get; }
 
-	internal PersonTransform? Person { get; init; }
+	internal GrammarCall? Grammar { get; init; }
 }

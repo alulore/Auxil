@@ -1,4 +1,4 @@
-namespace Auxil.Templates;
+namespace Auxil.Conditions;
 
 internal enum ExprKind
 {
@@ -11,4 +11,7 @@ internal enum ExprKind
 	NumberToSlot,
 	TextToLiteral,
 	TextToSlot,
+	NumberIn,
+	TextIn,
+	Call,
 }

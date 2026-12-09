@@ -7,7 +7,7 @@ internal static class JsonMessages
 {
 	private static readonly string[] Suffixes = [" Path:", " LineNumber:"];
 
-	internal static string Clean(JsonException exception)
+	internal static string Clean(JsonException exception, bool withPath = true)
 	{
 		string message = exception.Message;
 
@@ -19,6 +19,11 @@ internal static class JsonMessages
 
 		message = message.TrimEnd().TrimEnd('.');
 
-		return exception.Path is null or "$" ? message : $"{message} (at {exception.Path})";
+		return
+			!withPath
+			|| exception.Path is null
+			|| !exception.Path.Contains('[', StringComparison.Ordinal)
+			? message
+			: $"{message} (at {exception.Path})";
 	}
 }

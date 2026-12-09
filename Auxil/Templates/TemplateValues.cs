@@ -1,3 +1,5 @@
+using Auxil.Common.Text;
+using Auxil.Conditions;
 using Auxil.Language;
 
 namespace Auxil.Templates;
@@ -8,7 +10,7 @@ namespace Auxil.Templates;
 /// one instance by setting new values; it is not thread-safe.
 /// </summary>
 [PublicAPI]
-public sealed class TemplateValues
+public sealed class TemplateValues : IValueSource
 {
 	private readonly string?[] _texts;
 	private readonly double[] _numbers;
@@ -16,6 +18,8 @@ public sealed class TemplateValues
 	private readonly string?[] _properties;
 	private readonly PronounSet?[] _people;
 	private readonly PronounForms?[] _forms;
+	private readonly Noun?[] _nouns;
+	private readonly List<string> _gaps = [];
 
 	/// <summary>Creates empty values for a schema. Nothing is set yet.</summary>
 	/// <param name="schema">The schema the values follow.</param>
@@ -30,11 +34,14 @@ public sealed class TemplateValues
 		_properties = new string?[schema.PropertyCount];
 		_people = new PronounSet?[schema.SlotList.Count];
 		_forms = new PronounForms?[schema.SlotList.Count];
+		_nouns = new Noun?[schema.SlotList.Count];
 		Clear();
 	}
 
 	/// <summary>The schema the values follow.</summary>
 	public TemplateSchema Schema { get; }
+
+	internal bool TrackGaps { get; set; }
 
 	/// <summary>Sets a text slot, or picks the value of a one-of slot.</summary>
 	/// <param name="name">The slot name.</param>
@@ -158,6 +165,32 @@ public sealed class TemplateValues
 		return this;
 	}
 
+	/// <summary>
+	/// Sets a noun slot: the noun with the facts its language needs, such as the Gender and Plural of a French or
+	/// German noun or the Counter of a Japanese one.
+	/// </summary>
+	/// <param name="name">The slot name.</param>
+	/// <param name="noun">The noun. Its text is what <c>{name}</c> shows.</param>
+	public TemplateValues Noun(string name, Noun noun)
+	{
+		ArgumentNullException.ThrowIfNull(noun);
+
+		SlotInfo slot = Find(name);
+
+		if (slot.Kind != SlotKind.Noun)
+		{
+			throw new ArgumentException(
+				$"{name} is {slot.Describe()}, not a noun; Noun sets noun slots only.",
+				nameof(name)
+			);
+		}
+
+		_texts[slot.Id] = noun.Text ?? string.Empty;
+		_nouns[slot.Id] = noun;
+
+		return this;
+	}
+
 	/// <summary>Sets a property of a text slot, such as the <c>obj</c> in {target.obj}.</summary>
 	/// <param name="name">The slot name.</param>
 	/// <param name="property">The property name.</param>
@@ -194,6 +227,8 @@ public sealed class TemplateValues
 		Array.Clear(_properties);
 		Array.Clear(_people);
 		Array.Clear(_forms);
+		Array.Clear(_nouns);
+		_gaps.Clear();
 		Array.Fill(_numbers, double.NaN);
 
 		return this;
@@ -206,6 +241,26 @@ public sealed class TemplateValues
 		_texts[slot] = name;
 		_people[slot] = pronouns;
 		_forms[slot] = forms;
+	}
+
+	internal PronounForms? FormsOf(int slot) => _forms[slot];
+
+	internal Noun? NounOf(int slot) => _nouns[slot];
+
+	internal void NoteGap(string member)
+	{
+		if (TrackGaps)
+		{
+			_gaps.Add(member);
+		}
+	}
+
+	internal IReadOnlyList<string> TakeGaps()
+	{
+		string[] gaps = [.. _gaps.Distinct()];
+		_gaps.Clear();
+
+		return gaps;
 	}
 
 	internal PronounSet? PronounsOf(int slot) => _people[slot];
@@ -227,11 +282,39 @@ public sealed class TemplateValues
 			: string.Empty;
 	}
 
+	internal void SetNounById(int slot, Noun? noun)
+	{
+		_texts[slot] = noun?.Text ?? string.Empty;
+		_nouns[slot] = noun;
+	}
+
 	internal void SetNumberById(int slot, double value) => _numbers[slot] = value;
 
 	internal void SetFlagById(int slot, bool value) => _flags[slot] = value;
 
 	internal void SetPropertyById(int property, string value) => _properties[property] = value;
+
+	/// <inheritdoc />
+	public bool GetFlag(string name) => _flags[Typed(name, SlotKind.Flag, "a flag").Id];
+
+	/// <inheritdoc />
+	public double GetNumber(string name) => _numbers[Typed(name, SlotKind.Number, "a number").Id];
+
+	/// <inheritdoc />
+	public string GetText(string name)
+	{
+		SlotInfo slot = Find(name);
+
+		return slot.Kind is SlotKind.Text or SlotKind.OneOf
+			? Text(slot.Id)
+			: throw WrongType(slot, "text", nameof(name));
+	}
+
+	bool IValueSource.FlagAt(int slot) => _flags[slot];
+
+	double IValueSource.NumberAt(int slot) => _numbers[slot];
+
+	string IValueSource.TextAt(int slot) => Text(slot);
 
 	internal bool Flag(int slot) => _flags[slot];
 
@@ -264,7 +347,9 @@ public sealed class TemplateValues
 	private static ArgumentException WrongType(SlotInfo slot, string given, string parameter) =>
 		new(
 			slot.Kind == SlotKind.Person
-				? $"{slot.Name} is a person; set it with Person(name, personName, pronouns), not as {given}."
+					? $"{slot.Name} is a person; set it with Person(name, personName, pronouns), not as {given}."
+				: slot.Kind == SlotKind.Noun
+					? $"{slot.Name} is a noun; set it with Noun(name, noun), not as {given}."
 				: $"{slot.Name} is {slot.Describe()}; it cannot be set to {given}.",
 			parameter
 		);
@@ -279,6 +364,13 @@ public sealed class TemplateValues
 				$"{name} is {slot.Describe()}, not a person; Person sets person slots only.",
 				nameof(name)
 			);
+	}
+
+	private SlotInfo Typed(string name, SlotKind kind, string expected)
+	{
+		SlotInfo slot = Find(name);
+
+		return slot.Kind == kind ? slot : throw WrongType(slot, expected, nameof(name));
 	}
 
 	private SlotInfo Find(string name)

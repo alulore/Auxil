@@ -1,6 +1,4 @@
-using Auxil.Common.Text;
-
-namespace Auxil.Templates;
+namespace Auxil.Common.Text;
 
 internal static class Suggest
 {
@@ -14,5 +12,12 @@ internal static class Suggest
 			.FirstOrDefault();
 
 		return best is not null && best.ScorePercentage >= MIN_PERCENT ? best.Text : null;
+	}
+
+	internal static string? Hint(string word, IEnumerable<string> candidates)
+	{
+		string? closest = Closest(word, candidates);
+
+		return closest is null ? null : $"Did you mean '{closest}'?";
 	}
 }
