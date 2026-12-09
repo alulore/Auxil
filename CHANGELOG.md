@@ -2,6 +2,12 @@
 
 All notable changes to Auxil are documented here.
 
+## Unreleased
+
+### Added
+
+- `Auxil.Randomness`: deterministic seeded randomness that gives the same numbers on every platform. A `Seed` can be keyed with `At(...)` so each thing gets its own repeatable rolls, and a `Dice` rolls ranges, chances, bell curves, picks, weighted picks and shuffles, and can be saved and loaded.
+
 ## 0.4.0 - 2026-12-07
 
 ### Breaking changes

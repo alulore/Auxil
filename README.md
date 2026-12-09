@@ -16,6 +16,18 @@ using Auxil.Extensions;
 
 string title = "hello world".ToPascalCase();
 int wordCount = "hello world".CountWords();
+```
+
+### Randomness
+
+```csharp
+using Auxil.Randomness;
+
+Seed seed = Seed.From("Porthkennack").At("maren", "storm", 12);
+int damage = seed.Range(1, 7);          // same result on every platform
+Dice dice = seed.Dice();                // a stream of rolls
+double height = dice.Bell(170, 8);      // bell curve, never beyond 6 spreads
+```
 
 ## Installation
 
