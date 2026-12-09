@@ -129,4 +129,14 @@ public sealed class JsonExtensionsTest
 
 		node.Get("", 42).ShouldBe(42);
 	}
+
+	[Fact]
+	public void Get_ParsesStringNumbersWithTheInvariantCulture() => CultureScope.Run("tr-TR", () =>
+		{
+			JsonNode? node = Parse("""{"d":"1.5","i":"1234","b":"true"}""");
+
+			node.Get<double>("d").ShouldBe(1.5);
+			node.Get<int>("i").ShouldBe(1234);
+			node.Get<bool>("b").ShouldBeTrue();
+		});
 }

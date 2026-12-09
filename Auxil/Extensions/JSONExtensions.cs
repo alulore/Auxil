@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace Auxil.Extensions;
@@ -66,13 +67,19 @@ public static class JsonExtensions
 			return true;
 		}
 
-		if (typeof(T) == typeof(int) && int.TryParse(text, out int parsedInt))
+		if (
+			typeof(T) == typeof(int)
+			&& int.TryParse(text, CultureInfo.InvariantCulture, out int parsedInt)
+		)
 		{
 			value = (T)(object)parsedInt;
 			return true;
 		}
 
-		if (typeof(T) == typeof(double) && double.TryParse(text, out double parsedDouble))
+		if (
+			typeof(T) == typeof(double)
+			&& double.TryParse(text, CultureInfo.InvariantCulture, out double parsedDouble)
+		)
 		{
 			value = (T)(object)parsedDouble;
 			return true;

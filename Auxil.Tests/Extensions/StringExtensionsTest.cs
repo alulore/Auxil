@@ -286,6 +286,10 @@ public sealed class StringExtensionsTest
 	[InlineData("hello\nworld", 6, true, "world")]
 	[InlineData("a\r\nb", 1, true, "\r\nb")]
 	[InlineData("a\r\nb", 2, true, "b")]
+	[InlineData("\U0001F642\U0001F642", 1, true, "\U0001F642")]
+	[InlineData("e\u0301x", 1, true, "x")]
+	[InlineData("a\U0001F468\u200D\U0001F469b", 2, true, "b")]
+	[InlineData("a\U0001F642b", 2, false, "b")]
 	public void RemoveLeft(string text, int count, bool treatNewLineAsSingle, string expected) =>
 		text.RemoveLeft(count, treatNewLineAsSingle).ShouldBe(expected);
 
@@ -301,6 +305,10 @@ public sealed class StringExtensionsTest
 	[InlineData("hello\r\nworld", 5, true, "hello\r\n")]
 	[InlineData("a\r\nb", 2, true, "a")]
 	[InlineData("a\r\nb", 1, true, "a\r\n")]
+	[InlineData("\U0001F642\U0001F642", 1, true, "\U0001F642")]
+	[InlineData("xe\u0301", 1, true, "x")]
+	[InlineData("b\U0001F468\u200D\U0001F469a", 2, true, "b")]
+	[InlineData("b\U0001F642a", 2, false, "b")]
 	public void RemoveRight(string text, int count, bool treatNewLineAsSingle, string expected) =>
 		text.RemoveRight(count, treatNewLineAsSingle).ShouldBe(expected);
 

@@ -122,6 +122,9 @@ public sealed class StringBuilderExtensionsTest
 	[InlineData("a\nbc", 2, "a\n")]
 	[InlineData("a\rbc", 2, "a\r")]
 	[InlineData("", 1, "")]
+	[InlineData("ab\U0001F642", 1, "ab")]
+	[InlineData("abe\u0301", 1, "ab")]
+	[InlineData("a\U0001F468\u200D\U0001F469", 2, "")]
 	public void RemoveLast_CountsLineBreaksOnlyInTheRemovedPart(
 		string text,
 		int count,

@@ -56,7 +56,10 @@ public sealed class FuzzySearch
 	{
 		int score = Score(processedText, ProcessWord(searchWord, options), options);
 		int maxScore =
-			options.WordStartScore + options.WordEndScore + options.LengthScore + searchWord.Length;
+			options.WordStartScore
+			+ options.WordEndScore
+			+ options.LengthScore
+			+ GraphemeText.Count(searchWord);
 
 		return new FuzzySearchResult
 		{
@@ -79,20 +82,24 @@ public sealed class FuzzySearch
 		}
 
 		int score = 0;
-		int lengthDifference = Math.Abs(textToSearch.Length - searchWord.Length);
+		int textLength = GraphemeText.Count(textToSearch);
+		int wordLength = GraphemeText.Count(searchWord);
+		int lengthDifference = Math.Abs(textLength - wordLength);
 		int lengthScore = Math.Max(0, options.LengthScore - lengthDifference);
 
-		if (textToSearch.Length <= 3)
+		if (textLength <= 3)
 		{
-			score += textToSearch[0] == searchWord[0] ? options.WordStartScore : 0;
-			score += textToSearch[^1] == searchWord[^1] ? options.WordEndScore : 0;
+			score += textToSearch.Left() == searchWord.Left() ? options.WordStartScore : 0;
+			score += textToSearch.Right() == searchWord.Right() ? options.WordEndScore : 0;
 		}
 		else
 		{
-			int compareLength = Math.Min(2, searchWord.Length);
+			int compareLength = Math.Min(2, wordLength);
 
-			score += textToSearch[..2] == searchWord[..compareLength] ? options.WordStartScore : 0;
-			score += textToSearch[^2..] == searchWord[^compareLength..] ? options.WordEndScore : 0;
+			score +=
+				textToSearch.Left(2) == searchWord.Left(compareLength) ? options.WordStartScore : 0;
+			score +=
+				textToSearch.Right(2) == searchWord.Right(compareLength) ? options.WordEndScore : 0;
 		}
 
 		int lcsLength = textToSearch.LongestCommonSubsequenceLength(searchWord);

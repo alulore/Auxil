@@ -313,6 +313,11 @@ public static class StringExtensions
 				return string.Empty;
 			}
 
+			if (GraphemeText.IsOneCharPerGrapheme(text))
+			{
+				return count >= text.Length ? text : text[..count];
+			}
+
 			int[] starts = StringInfo.ParseCombiningCharacters(text);
 
 			return count >= starts.Length ? text : text[..starts[count]];
@@ -360,7 +365,7 @@ public static class StringExtensions
 			return sb.ToString().Normalize(NormalizationForm.FormC);
 		}
 
-		/// <summary>Removes characters from the left, treating a CRLF pair as a single character when requested.</summary>
+		/// <summary>Removes user-visible characters (grapheme clusters) from the left, never splitting an emoji or an accented letter, treating a CRLF pair as a single character when requested.</summary>
 		/// <param name="count">The number of characters to remove.</param>
 		/// <param name="treatNewLineAsSingle">Whether a CRLF pair counts as a single character.</param>
 		public string RemoveLeft(int count = 1, bool treatNewLineAsSingle = true)
@@ -372,33 +377,10 @@ public static class StringExtensions
 				return text;
 			}
 
-			ReadOnlySpan<char> span = text.AsSpan();
-			int index = 0;
-			int removed = 0;
-
-			while (index < span.Length && removed < count)
-			{
-				if (
-					treatNewLineAsSingle
-					&& span[index] == '\r'
-					&& index + 1 < span.Length
-					&& span[index + 1] == '\n'
-				)
-				{
-					index += 2;
-				}
-				else
-				{
-					index++;
-				}
-
-				removed++;
-			}
-
-			return span[index..].ToString();
+			return text[TextCuts.LeftCutLength(text, count, treatNewLineAsSingle)..];
 		}
 
-		/// <summary>Removes characters from the right, treating a CRLF pair as a single character when requested.</summary>
+		/// <summary>Removes user-visible characters (grapheme clusters) from the right, never splitting an emoji or an accented letter, treating a CRLF pair as a single character when requested.</summary>
 		/// <param name="count">The number of characters to remove.</param>
 		/// <param name="treatNewLineAsSingle">Whether a CRLF pair counts as a single character.</param>
 		public string RemoveRight(int count = 1, bool treatNewLineAsSingle = true)
@@ -420,6 +402,11 @@ public static class StringExtensions
 			if (count <= 0 || text.IsNullOrEmpty())
 			{
 				return string.Empty;
+			}
+
+			if (GraphemeText.IsOneCharPerGrapheme(text))
+			{
+				return count >= text.Length ? text : text[^count..];
 			}
 
 			int[] starts = StringInfo.ParseCombiningCharacters(text);

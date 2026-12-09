@@ -15,6 +15,9 @@ All notable changes to Auxil are documented here.
 - `RemoveSuffix()` only removes a suffix the text ends with. `"foo.txt.bak".RemoveSuffix(".txt")` is now `foo.txt.bak` (was `foo`).
 - `AllIndexesOf("")` throws `ArgumentException` (it threw an unclear error before).
 - `Left()`, `Right()` and `CountCharacters()` count grapheme clusters (what a reader sees as one character) instead of UTF-16 units: `"🙂🙂".Left(1)` is `🙂`, `"é".CountCharacters()` is 1, and `\r\n` is one character.
+- `RemoveLeft()`, `RemoveRight()` and `StringBuilder.RemoveLast()` also count grapheme clusters, so they never leave half an emoji or a loose combining mark. With `treatNewLineAsSingle: false` a CRLF pair still counts as two.
+- `FuzzySearch` compares word starts and ends and sizes its max score in grapheme clusters, so scores match the grapheme-based common subsequence length.
+- Reading a string as a number in `JsonExtensions.Get<T>()` (`int`, `double`) uses `CultureInfo.InvariantCulture`, so `"1.5"` is 1.5 under tr-TR.
 - `LongestCommonSubsequence()` compares grapheme clusters, so it no longer returns half an emoji.
 - `IsAllUpper` and `IsAllLower` are `false` when the text has no cased letter (`"123"`, `""`, `"   "`). `IsAlphanumeric()` is `false` for the empty text.
 - `EndLineCount()` also counts a lone `\r`.

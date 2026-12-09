@@ -6,7 +6,6 @@ namespace Auxil.Extensions;
 internal static class Subsequences
 {
 	private const int MULTI_CHAR_ID_BASE = 0x10000;
-	private const char FIRST_COMBINING_CHAR = '̀';
 
 	/// <summary>Returns the length of the longest common subsequence, in graphemes, using two rows of memory.</summary>
 	/// <param name="first">The first text.</param>
@@ -60,7 +59,7 @@ internal static class Subsequences
 		List<string> multiCharGraphemes
 	)
 	{
-		if (IsOneCharPerGrapheme(text))
+		if (GraphemeText.IsOneCharPerGrapheme(text))
 		{
 			int[] chars = new int[text.Length];
 
@@ -96,22 +95,6 @@ internal static class Subsequences
 		}
 
 		return [.. encoded];
-	}
-
-	private static bool IsOneCharPerGrapheme(string text)
-	{
-		for (int i = 0; i < text.Length; i++)
-		{
-			bool startsLineBreakPair =
-				text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n';
-
-			if (text[i] >= FIRST_COMBINING_CHAR || startsLineBreakPair)
-			{
-				return false;
-			}
-		}
-
-		return true;
 	}
 
 	private static int[] LastRow(ReadOnlySpan<int> a, ReadOnlySpan<int> b, bool reverse)

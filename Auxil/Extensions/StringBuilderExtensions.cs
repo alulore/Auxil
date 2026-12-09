@@ -24,7 +24,7 @@ public static class StringBuilderExtensions
 			NewLineCharacter newLineCharacter = NewLineCharacter.LineFeed
 		) => sb.Append(value).Append(Utilities.NewLine.GetCharacterByType(newLineCharacter));
 
-		/// <summary>Removes the last characters, treating a CRLF pair as a single character when requested.</summary>
+		/// <summary>Removes the last user-visible characters (grapheme clusters), treating a CRLF pair as a single character when requested.</summary>
 		/// <param name="count">The number of characters to remove.</param>
 		/// <param name="treatEndCharacterAsOne">Whether a trailing CRLF pair counts as a single character.</param>
 		public StringBuilder RemoveLast(int count = 1, bool treatEndCharacterAsOne = true)
@@ -34,10 +34,7 @@ public static class StringBuilderExtensions
 				return sb;
 			}
 
-			int tailLength = (int)Math.Min(sb.Length, 2L * count);
-			string tail = sb.ToString(sb.Length - tailLength, tailLength);
-
-			sb.Length -= TextCuts.RightCutLength(tail, count, treatEndCharacterAsOne);
+			sb.Length -= TextCuts.RightCutLength(sb.ToString(), count, treatEndCharacterAsOne);
 
 			return sb;
 		}
