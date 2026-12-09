@@ -1,36 +1,41 @@
 namespace Auxil.Tests.Collections;
 
-/// <summary>A slow but obviously right timeline, to compare the real one against.</summary>
+/// <summary>A plainly correct timeline built on a sorted set, to compare the real one against.</summary>
 internal sealed class TimelineOracle
 {
-	private readonly List<(double Time, long Sequence, int Item)> _entries = [];
+	private readonly SortedSet<(double Time, long Sequence, int Item)> _entries = [];
+	private readonly Dictionary<long, (double Time, long Sequence, int Item)> _bySequence = [];
 	private long _nextSequence;
 
 	public int Count => _entries.Count;
 
-	public double? NextTime => _entries.Count == 0 ? null : _entries.Min(entry => entry.Time);
+	public double? NextTime => _entries.Count == 0 ? null : _entries.Min.Time;
 
 	public long Add(double time, int item)
 	{
-		_entries.Add((time, _nextSequence, item));
+		(double, long, int) entry = (time, _nextSequence, item);
+		_entries.Add(entry);
+		_bySequence[_nextSequence] = entry;
 
 		return _nextSequence++;
 	}
 
 	public bool Cancel(long sequence) =>
-		_entries.RemoveAll(entry => entry.Sequence == sequence) > 0;
+		_bySequence.Remove(sequence, out (double Time, long Sequence, int Item) entry)
+		&& _entries.Remove(entry);
 
 	public List<int> TakeDue(double now)
 	{
-		List<(double Time, long Sequence, int Item)> due =
-		[
-			.. _entries
-				.Where(entry => entry.Time <= now)
-				.OrderBy(entry => entry.Time)
-				.ThenBy(entry => entry.Sequence),
-		];
-		_entries.RemoveAll(entry => entry.Time <= now);
+		List<int> due = [];
 
-		return [.. due.Select(entry => entry.Item)];
+		while (_entries.Count > 0 && _entries.Min.Time <= now)
+		{
+			(double Time, long Sequence, int Item) first = _entries.Min;
+			_entries.Remove(first);
+			_bySequence.Remove(first.Sequence);
+			due.Add(first.Item);
+		}
+
+		return due;
 	}
 }
