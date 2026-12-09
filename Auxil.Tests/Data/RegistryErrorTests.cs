@@ -1,0 +1,146 @@
+using System.Text;
+using Auxil.Data;
+
+namespace Auxil.Tests.Data;
+
+/// <summary>Tests that each kind of data problem is reported with the exact file, line and column.</summary>
+public sealed class RegistryErrorTests
+{
+	[Theory]
+	[InlineData(
+		"{\n  \"id\": \"a\",\n  \"name\": \n}",
+		"invalid JSON: '}' is an invalid start of a value in x.json:4:1"
+	)]
+	[InlineData(
+		"{\n  \"id\": \"a\"",
+		"invalid JSON: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed in x.json:2:12"
+	)]
+	[InlineData("", "the file is empty; expected an object or an array of objects in x.json:1:1")]
+	[InlineData(
+		"  \n  42",
+		"the file must hold an object or an array of objects, found a number in x.json:2:3"
+	)]
+	[InlineData(
+		"[\n  { \"id\": \"a\" },\n  5,\n  [1]\n]",
+		"expected an object, found a number in x.json:3:3\nexpected an object, found an array in x.json:4:3"
+	)]
+	[InlineData(
+		"{ \"id\": \"a\" } {",
+		"invalid JSON: '{' is invalid after a single JSON value. Expected end of data in x.json:1:15"
+	)]
+	public void Load_FileShapeProblems_AreReportedAtTheProblem(string content, string expected)
+	{
+		using RegistryFolder folder = new();
+		folder.Write("x.json", content);
+
+		string.Join("\n", folder.ErrorTexts<RegPlace>()).ShouldBe(expected);
+	}
+
+	[Theory]
+	[InlineData(
+		"[\n  { \"id\": \"a\" },\n  { \"name\": \"B\" }\n]",
+		"a place needs an \"id\" in x.json:3:3. Add an \"id\" property with a lower-case key such as \"maren\"."
+	)]
+	[InlineData(
+		"{\n  \"id\": \"Maren\",\n  \"name\": \"M\"\n}",
+		"The id 'Maren' has the upper-case letter 'M' at position 0; ids are lower case, such as 'maren' (at $.id) in x.json:2:9"
+	)]
+	[InlineData("{\n  \"id\": \"\"\n}", "An id cannot be empty (at $.id) in x.json:2:9")]
+	[InlineData("{\n  \"id\": 5\n}", "An id must be a string, not Number (at $.id) in x.json:2:9")]
+	[InlineData(
+		"{\n  \"id\": \"a\",\n  \"agee\": 3\n}",
+		"The JSON property 'agee' could not be mapped to any .NET member contained in type 'Auxil.Tests.Data.RegPlace' (at $.agee) in x.json:3:3"
+	)]
+	[InlineData(
+		"{\n  \"id\": \"a\",\n  \"name\": 7\n}",
+		"The JSON value could not be converted to System.String (at $.name) in x.json:3:11"
+	)]
+	[InlineData(
+		"{ \"id\": \"a\", \"name\": \"ñññ\", \"name\": 5 }",
+		"The JSON value could not be converted to System.String (at $.name) in x.json:1:37"
+	)]
+	public void Load_DefinitionProblems_AreReportedAtTheValue(string content, string expected)
+	{
+		using RegistryFolder folder = new();
+		folder.Write("x.json", content);
+
+		string.Join("\n", folder.ErrorTexts<RegPlace>()).ShouldBe(expected);
+	}
+
+	[Fact]
+	public void Load_WrongTypeInsideAnArrayElement_IsReportedAtTheElementsValue()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("x.json", "[\n  { \"id\": \"a\" },\n  { \"id\": \"b\", \"age\": \"old\" }\n]");
+
+		folder
+			.ErrorTexts<RegNpc>()
+			.ShouldBe([
+				"The JSON value could not be converted to System.Int32 (at $.age) in x.json:3:23",
+			]);
+	}
+
+	[Fact]
+	public void Load_BomAndWindowsLineEndings_DoNotShiftPositions()
+	{
+		using RegistryFolder folder = new();
+		folder.WriteBytes(
+			"x.json",
+			[0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("{\r\n  \"id\": \"A\"\r\n}")]
+		);
+
+		folder
+			.ErrorTexts<RegPlace>()
+			.ShouldBe([
+				"The id 'A' has the upper-case letter 'A' at position 0; ids are lower case, such as 'a' (at $.id) in x.json:2:9",
+			]);
+	}
+
+	[Fact]
+	public void Load_DuplicateIdsAcrossFilesAndInOneFile_NameBothLocations()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("a.json", "[\n  { \"id\": \"x\" },\n  { \"id\": \"y\" }\n]");
+		folder.Write("b.json", "[ { \"id\": \"y\" },\n    { \"id\": \"z\" }, { \"id\": \"z\" } ]");
+
+		folder
+			.ErrorTexts<RegPlace>()
+			.ShouldBe([
+				"duplicate place id 'y' in b.json:1:3. First defined in a.json:3:3.",
+				"duplicate place id 'z' in b.json:2:20. First defined in b.json:2:5.",
+			]);
+	}
+
+	[Fact]
+	public void Load_ManyProblemsInManyFiles_AreAllCollectedInFileOrder()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("b.json", "{ \"id\": \"A\" }");
+		folder.Write("a.json", "{\n  \"id\": \"ok\",\n  \"nope\": 1\n}");
+		folder.Write("c.json", "[");
+
+		RegistryLoadResult<RegPlace> result = folder.Load<RegPlace>();
+
+		result.IsSuccess.ShouldBeFalse();
+		result.Registry.ShouldBeNull();
+		result
+			.Errors.Select(error => error.Location)
+			.Select(location =>
+				$"{location.File[(folder.Display.Length + 1)..]}:{location.Line}:{location.Column}"
+			)
+			.ShouldBe(["a.json:3:3", "b.json:1:9", "c.json:1:2"]);
+	}
+
+	[Fact]
+	public void Load_FolderThatDoesNotExist_IsAnError()
+	{
+		using RegistryFolder folder = new();
+		string missing = Path.Combine(folder.Root, "nowhere");
+
+		RegistryLoadResult<RegPlace> result = Registry<RegPlace>.Load(missing);
+
+		result
+			.Errors.Select(error => error.ToString())
+			.ShouldBe([$"the folder does not exist in {missing.Replace('\\', '/')}"]);
+	}
+}
