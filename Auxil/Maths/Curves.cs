@@ -19,10 +19,6 @@ public static class Curves
 	public static double InverseLerp(double a, double b, double value) =>
 		a == b ? 0.0 : (value - a) / (b - a);
 
-	/// <inheritdoc cref="InverseLerp(double, double, double)" />
-	public static float InverseLerp(float a, float b, float value) =>
-		(float)InverseLerp((double)a, b, value);
-
 	/// <summary>
 	/// Moves <paramref name="value" /> from the range <paramref name="fromMin" /> to <paramref name="fromMax" />
 	/// into the range <paramref name="toMin" /> to <paramref name="toMax" />, keeping its relative position.
@@ -41,15 +37,6 @@ public static class Curves
 		double toMin,
 		double toMax
 	) => toMin + ((toMax - toMin) * InverseLerp(fromMin, fromMax, value));
-
-	/// <inheritdoc cref="Remap(double, double, double, double, double)" />
-	public static float Remap(
-		float value,
-		float fromMin,
-		float fromMax,
-		float toMin,
-		float toMax
-	) => (float)Remap((double)value, fromMin, fromMax, toMin, toMax);
 
 	/// <summary>
 	/// Like <see cref="Remap(double, double, double, double, double)" /> but a value outside the first range
@@ -78,15 +65,6 @@ public static class Curves
 		return t >= 1.0 ? toMax : toMin + ((toMax - toMin) * t);
 	}
 
-	/// <inheritdoc cref="RemapClamped(double, double, double, double, double)" />
-	public static float RemapClamped(
-		float value,
-		float fromMin,
-		float fromMax,
-		float toMin,
-		float toMax
-	) => (float)RemapClamped((double)value, fromMin, fromMax, toMin, toMax);
-
 	/// <summary>
 	/// The classic smooth step: 0 at or below <paramref name="edge0" />, 1 at or above <paramref name="edge1" />,
 	/// and <c>3t² − 2t³</c> between, with a flat start and end. Equal edges give a hard step at the edge.
@@ -100,10 +78,6 @@ public static class Curves
 		return t * t * (3.0 - (2.0 * t));
 	}
 
-	/// <inheritdoc cref="SmoothStep(double, double, double)" />
-	public static float SmoothStep(float edge0, float edge1, float x) =>
-		(float)SmoothStep((double)edge0, edge1, x);
-
 	/// <summary>
 	/// Ken Perlin's smoother step: like <see cref="SmoothStep(double, double, double)" /> but
 	/// <c>6t⁵ − 15t⁴ + 10t³</c>, which also has a flat start and end in the second derivative.
@@ -116,10 +90,6 @@ public static class Curves
 		double t = StepProgress(edge0, edge1, x);
 		return t * t * t * ((t * ((6.0 * t) - 15.0)) + 10.0);
 	}
-
-	/// <inheritdoc cref="SmootherStep(double, double, double)" />
-	public static float SmootherStep(float edge0, float edge1, float x) =>
-		(float)SmootherStep((double)edge0, edge1, x);
 
 	private static double StepProgress(double edge0, double edge1, double x)
 	{

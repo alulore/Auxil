@@ -25,8 +25,9 @@ namespace Auxil.Maths;
 /// <c>Atan2</c> the usual signed zero and infinity rules.
 /// </para>
 /// <para>
-/// Changing any constant changes saved results, so treat the output as saved data. Each function has a
-/// <c>float</c> overload that computes in double and rounds once.
+/// Changing any constant changes saved results, so treat the output as saved data. There are only
+/// <c>double</c> overloads, like <c>System.Math</c>: a <c>float</c> overload would be chosen for a plain integer
+/// argument such as <c>Sin(1)</c> and silently lose precision.
 /// </para>
 /// </remarks>
 [PublicAPI]
@@ -38,9 +39,6 @@ public static partial class ExactMath
 	/// <summary>The square root. <c>Math.Sqrt</c> is exactly rounded by IEEE 754, so it is already the same everywhere.</summary>
 	/// <param name="x">The number.</param>
 	public static double Sqrt(double x) => Math.Sqrt(x);
-
-	/// <inheritdoc cref="Sqrt(double)" />
-	public static float Sqrt(float x) => (float)Math.Sqrt(x);
 
 	private static double PowerOfTwo(int exponent) =>
 		BitConverter.Int64BitsToDouble((long)(exponent + 1023) << 52);

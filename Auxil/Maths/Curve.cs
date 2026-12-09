@@ -96,9 +96,6 @@ public sealed class Curve
 		};
 	}
 
-	/// <inheritdoc cref="At(double)" />
-	public float At(float x) => (float)At((double)x);
-
 	/// <summary>Reads a curve from JSON such as <c>{ "shape": "smooth", "points": [[0, 1], [7, 1], [17, 0.6], [50, 0]] }</c>.</summary>
 	/// <param name="json">The JSON text.</param>
 	/// <exception cref="FormatException">The text is not valid curve JSON. The message says what is wrong.</exception>

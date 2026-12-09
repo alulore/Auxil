@@ -90,9 +90,6 @@ public sealed class ScoreCurveTests
 			.ParamName.ShouldBe("x");
 
 	[Fact]
-	public void At_HasAFloatOverload() => ScoreCurve.Linear().At(0.5f).ShouldBe(0.5f);
-
-	[Fact]
 	public void Inverted_FlipsTheScoreAndFlipsBack()
 	{
 		ScoreCurve logistic = ScoreCurve.Logistic(0.6, 10);

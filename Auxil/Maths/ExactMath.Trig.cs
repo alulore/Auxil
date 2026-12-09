@@ -79,9 +79,6 @@ public static partial class ExactMath
 		};
 	}
 
-	/// <inheritdoc cref="Sin(double)" />
-	public static float Sin(float x) => (float)Sin((double)x);
-
 	/// <summary>
 	/// The cosine of <paramref name="x" /> in radians. Accurate to about 1 ulp for every finite argument,
 	/// including huge ones (arguments above about 1e15 use a slower exact reduction), identical on every machine.
@@ -110,9 +107,6 @@ public static partial class ExactMath
 		};
 	}
 
-	/// <inheritdoc cref="Cos(double)" />
-	public static float Cos(float x) => (float)Cos((double)x);
-
 	/// <summary>
 	/// The tangent of <paramref name="x" /> in radians. Accurate to about 2 ulp for every finite argument,
 	/// including huge ones (arguments above about 1e15 use a slower exact reduction), identical on every machine.
@@ -137,9 +131,6 @@ public static partial class ExactMath
 			? Divide(sine, sineLow, cosine, cosineLow)
 			: Divide(-cosine, -cosineLow, sine, sineLow);
 	}
-
-	/// <inheritdoc cref="Tan(double)" />
-	public static float Tan(float x) => (float)Tan((double)x);
 
 	private static bool IsFinite(double x) => !double.IsNaN(x) && !double.IsInfinity(x);
 

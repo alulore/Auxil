@@ -65,15 +65,6 @@ public sealed class FadeTests
 		double expected
 	) => Fade.Linear(value, duration, elapsed).ShouldBe(expected);
 
-	[Fact]
-	public void FloatOverloads_AgreeWithDouble()
-	{
-		Fade.HalfLife(1f, 30f, 30f).ShouldBe(0.5f);
-		Fade.Factor(10f, 10f).ShouldBe(0.5f);
-		Fade.Toward(0f, 10f, 5f, 5f).ShouldBe(5f);
-		Fade.Linear(10f, 5f, 2.5f).ShouldBe(5f);
-	}
-
 	[Theory]
 	[InlineData(0.0)]
 	[InlineData(-1.0)]

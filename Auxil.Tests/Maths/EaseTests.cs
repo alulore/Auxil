@@ -38,8 +38,6 @@ public sealed class EaseTests
 	{
 		Ease.Apply(kind, 0.0).ShouldBe(0.0);
 		Ease.Apply(kind, 1.0).ShouldBe(1.0);
-		Ease.Apply(kind, 0f).ShouldBe(0f);
-		Ease.Apply(kind, 1f).ShouldBe(1f);
 	}
 
 	[Theory]
@@ -169,15 +167,6 @@ public sealed class EaseTests
 		Ease.OutQuad(2.0).ShouldBe(0.0);
 		Ease.OutCirc(2.0).ShouldBe(0.0);
 		double.IsNaN(Ease.InCirc(2.0)).ShouldBeTrue();
-	}
-
-	[Fact]
-	public void FloatOverloads_AgreeWithDouble()
-	{
-		Ease.InOutCubic(0.3f).ShouldBe((float)Ease.InOutCubic(0.3f));
-		Ease.OutElastic(0.3f).ShouldBe((float)Ease.OutElastic(0.3f));
-		Ease.Linear(0.25f).ShouldBe(0.25f);
-		Ease.Apply(EaseKind.OutQuad, 0.5f).ShouldBe(0.75f);
 	}
 
 	private static double WorstSymmetryError(Func<double, double> ease)

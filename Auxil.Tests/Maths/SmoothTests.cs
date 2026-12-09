@@ -87,18 +87,6 @@ public sealed class SmoothTests
 	}
 
 	[Fact]
-	public void Damp_Float_ConvergesAndKeepsItsVelocity()
-	{
-		float velocity = 0f;
-		float value = 0f;
-
-		value = StepFloat(value, ref velocity, 600);
-
-		value.ShouldBe(10f, 1e-4f);
-		velocity.ShouldBe(0f, 1e-3f);
-	}
-
-	[Fact]
 	public void Damp_Vector2_ConvergesWithoutOvershooting()
 	{
 		Vector2 value = new(0, 0);
@@ -164,7 +152,6 @@ public sealed class SmoothTests
 	{
 		Smooth.Toward(0.0, 10.0, 2.0, 2.0).ShouldBe(5.0);
 		Smooth.Toward(0.0, 10.0, 2.0, 4.0).ShouldBe(7.5);
-		Smooth.Toward(1f, 3f, 1f, 1f).ShouldBe(2f);
 	}
 
 	[Fact]
@@ -254,18 +241,6 @@ public sealed class SmoothTests
 		}
 
 		return worst;
-	}
-
-	private static float StepFloat(float value, ref float velocity, int count)
-	{
-		float current = value;
-
-		for (int i = 0; i < count; i++)
-		{
-			current = Smooth.Damp(current, 10f, ref velocity, 0.5f, 1f / 60f);
-		}
-
-		return current;
 	}
 
 	private static (Vector2 Value, float WorstPast) StepVector2(

@@ -73,9 +73,6 @@ public static partial class ExactMath
 		return Math.CopySign(result, x);
 	}
 
-	/// <inheritdoc cref="Atan(double)" />
-	public static float Atan(float x) => (float)Atan((double)x);
-
 	/// <summary>
 	/// The angle in radians, from -π to π, between the positive x axis and the point
 	/// (<paramref name="x" />, <paramref name="y" />). Accurate to about 1 ulp and identical on every machine.
@@ -114,9 +111,6 @@ public static partial class ExactMath
 		double result = x > 0.0 ? FromEast(steep, high, low) : FromWest(steep, high, low);
 		return Math.CopySign(result, y);
 	}
-
-	/// <inheritdoc cref="Atan2(double, double)" />
-	public static float Atan2(float y, float x) => (float)Atan2((double)y, (double)x);
 
 	private static double FromEast(bool steep, double high, double low)
 	{

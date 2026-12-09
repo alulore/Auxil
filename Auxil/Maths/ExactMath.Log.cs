@@ -68,9 +68,6 @@ public static partial class ExactMath
 		return high + low;
 	}
 
-	/// <inheritdoc cref="Log(double)" />
-	public static float Log(float x) => (float)Log((double)x);
-
 	/// <summary>
 	/// The base 2 logarithm of <paramref name="x" />. Exact for powers of two, otherwise accurate to about
 	/// 0.5 ulp, identical on every machine.
@@ -88,9 +85,6 @@ public static partial class ExactMath
 		error += (high * LOG2E_LOW) + (low * LOG2E_HIGH);
 		return product + error;
 	}
-
-	/// <inheritdoc cref="Log2(double)" />
-	public static float Log2(float x) => (float)Log2((double)x);
 
 	private static bool IsLoggable(double x, out double special)
 	{

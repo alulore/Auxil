@@ -22,10 +22,6 @@ public static class Fade
 		return ExactMath.Exp2(-(elapsed / halfLife));
 	}
 
-	/// <inheritdoc cref="Factor(double, double)" />
-	public static float Factor(float halfLife, float elapsed) =>
-		(float)Factor((double)halfLife, elapsed);
-
 	/// <summary>
 	/// <paramref name="value" /> after <paramref name="elapsed" /> time of halving every
 	/// <paramref name="halfLife" />: <c>value × 2^(−elapsed / halfLife)</c>. <c>HalfLife(1, 30, 30)</c> is exactly 0.5.
@@ -35,10 +31,6 @@ public static class Fade
 	/// <param name="elapsed">The time passed. Finite and at least 0.</param>
 	public static double HalfLife(double value, double halfLife, double elapsed) =>
 		value * Factor(halfLife, elapsed);
-
-	/// <inheritdoc cref="HalfLife(double, double, double)" />
-	public static float HalfLife(float value, float halfLife, float elapsed) =>
-		(float)HalfLife((double)value, halfLife, elapsed);
 
 	/// <summary>
 	/// Moves <paramref name="current" /> toward <paramref name="target" /> by exponential approach: after one
@@ -56,10 +48,6 @@ public static class Fade
 		return remaining == 0.0 ? target : current + ((target - current) * (1.0 - remaining));
 	}
 
-	/// <inheritdoc cref="Toward(double, double, double, double)" />
-	public static float Toward(float current, float target, float halfLife, float elapsed) =>
-		(float)Toward((double)current, target, halfLife, elapsed);
-
 	/// <summary>
 	/// <paramref name="value" /> falling in a straight line to 0 over <paramref name="duration" />, then staying 0.
 	/// </summary>
@@ -72,10 +60,6 @@ public static class Fade
 		RequireNotNegative(elapsed, nameof(elapsed));
 		return elapsed >= duration ? 0.0 : value * (1.0 - (elapsed / duration));
 	}
-
-	/// <inheritdoc cref="Linear(double, double, double)" />
-	public static float Linear(float value, float duration, float elapsed) =>
-		(float)Linear((double)value, duration, elapsed);
 
 	private static void RequirePositive(double value, string name)
 	{

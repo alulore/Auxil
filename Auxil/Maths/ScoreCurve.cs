@@ -114,9 +114,6 @@ public sealed class ScoreCurve
 		return _inverted ? 1.0 - score : score;
 	}
 
-	/// <inheritdoc cref="At(double)" />
-	public float At(float x) => (float)At((double)x);
-
 	/// <summary>The same curve with the score flipped to <c>1 − score</c>. Inverting twice gives the original back.</summary>
 	public ScoreCurve Inverted() => new(_kind, _first, _second, _curve, !_inverted);
 

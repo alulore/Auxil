@@ -54,22 +54,6 @@ public static class Smooth
 		return output;
 	}
 
-	/// <inheritdoc cref="Damp(double, double, ref double, double, double, double)" />
-	public static float Damp(
-		float current,
-		float target,
-		ref float velocity,
-		float smoothTime,
-		float deltaTime,
-		float maxSpeed = float.PositiveInfinity
-	)
-	{
-		double speed = velocity;
-		float result = (float)Damp(current, target, ref speed, smoothTime, deltaTime, maxSpeed);
-		velocity = (float)speed;
-		return result;
-	}
-
 	/// <summary>
 	/// Moves a point toward <paramref name="target" /> with a critically damped spring, like
 	/// <see cref="Damp(double, double, ref double, double, double, double)" />. <paramref name="maxSpeed" /> limits
@@ -193,10 +177,6 @@ public static class Smooth
 	public static double Toward(double current, double target, double halfLife, double deltaTime) =>
 		Fade.Toward(current, target, halfLife, deltaTime);
 
-	/// <inheritdoc cref="Toward(double, double, double, double)" />
-	public static float Toward(float current, float target, float halfLife, float deltaTime) =>
-		Fade.Toward(current, target, halfLife, deltaTime);
-
 	/// <summary>Moves a point toward <paramref name="target" /> by exponential approach, see <see cref="Toward(double, double, double, double)" />.</summary>
 	/// <param name="current">The point now.</param>
 	/// <param name="target">The point it approaches.</param>
@@ -209,8 +189,8 @@ public static class Smooth
 		float deltaTime
 	) =>
 		new(
-			Fade.Toward(current.X, target.X, halfLife, deltaTime),
-			Fade.Toward(current.Y, target.Y, halfLife, deltaTime)
+			(float)Fade.Toward(current.X, target.X, halfLife, deltaTime),
+			(float)Fade.Toward(current.Y, target.Y, halfLife, deltaTime)
 		);
 
 	/// <summary>Moves a point toward <paramref name="target" /> by exponential approach, see <see cref="Toward(double, double, double, double)" />.</summary>
@@ -225,9 +205,9 @@ public static class Smooth
 		float deltaTime
 	) =>
 		new(
-			Fade.Toward(current.X, target.X, halfLife, deltaTime),
-			Fade.Toward(current.Y, target.Y, halfLife, deltaTime),
-			Fade.Toward(current.Z, target.Z, halfLife, deltaTime)
+			(float)Fade.Toward(current.X, target.X, halfLife, deltaTime),
+			(float)Fade.Toward(current.Y, target.Y, halfLife, deltaTime),
+			(float)Fade.Toward(current.Z, target.Z, halfLife, deltaTime)
 		);
 
 	private static double Offset(

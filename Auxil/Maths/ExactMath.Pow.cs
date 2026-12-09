@@ -66,9 +66,6 @@ public static partial class ExactMath
 		return negative && odd ? -result : result;
 	}
 
-	/// <inheritdoc cref="Pow(double, double)" />
-	public static float Pow(float x, float y) => (float)Pow((double)x, (double)y);
-
 	private static double SignedPowLimit(bool overflow, bool negative)
 	{
 		double magnitude = overflow ? double.PositiveInfinity : 0.0;

@@ -49,9 +49,6 @@ public static partial class ExactMath
 		return x < EXP_UNDERFLOW ? 0.0 : ExpOfParts(x, 0.0);
 	}
 
-	/// <inheritdoc cref="Exp(double)" />
-	public static float Exp(float x) => (float)Exp((double)x);
-
 	/// <summary>
 	/// 2 raised to <paramref name="x" />. Exact for whole numbers and accurate to better than 1 ulp
 	/// otherwise, identical on every machine.
@@ -81,9 +78,6 @@ public static partial class ExactMath
 		high = DoubleDouble.FastTwoSum(high, error, out double low);
 		return ScaleExact(ExpOfReduced(high, low), (int)whole);
 	}
-
-	/// <inheritdoc cref="Exp2(double)" />
-	public static float Exp2(float x) => (float)Exp2((double)x);
 
 	private static double ExpOfParts(double high, double low)
 	{

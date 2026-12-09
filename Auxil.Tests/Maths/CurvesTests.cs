@@ -98,14 +98,4 @@ public sealed class CurvesTests
 		Curves.SmoothStep(5.0, 5.0, 5.0).ShouldBe(1.0);
 		Curves.SmootherStep(5.0, 5.0, 6.0).ShouldBe(1.0);
 	}
-
-	[Fact]
-	public void FloatOverloads_AgreeWithDouble()
-	{
-		Curves.InverseLerp(0f, 10f, 5f).ShouldBe(0.5f);
-		Curves.Remap(5f, 0f, 10f, 0f, 100f).ShouldBe(50f);
-		Curves.RemapClamped(15f, 0f, 10f, 0f, 100f).ShouldBe(100f);
-		Curves.SmoothStep(0f, 1f, 0.5f).ShouldBe(0.5f);
-		Curves.SmootherStep(0f, 1f, 0.25f).ShouldBe(0.103515625f);
-	}
 }

@@ -333,23 +333,6 @@ public sealed class ExactMathTests
 			(2.0, -1075.0)
 		);
 
-	[Fact]
-	public void FloatOverloads_RoundTheDoubleResultOnce()
-	{
-		ExactMath.Exp(1f).ShouldBe(MathF.E);
-		ExactMath.Exp2(0.5f).ShouldBe((float)Math.Sqrt(2.0));
-		ExactMath.Log(2f).ShouldBe((float)Math.Log(2.0));
-		ExactMath.Log2(8f).ShouldBe(3f);
-		ExactMath.Sin(1f).ShouldBe((float)ExactMath.Sin(1.0));
-		ExactMath.Cos(1f).ShouldBe((float)ExactMath.Cos(1.0));
-		ExactMath.Tan(1f).ShouldBe((float)ExactMath.Tan(1.0));
-		ExactMath.Atan(1f).ShouldBe(MathF.PI / 4);
-		ExactMath.Atan2(1f, -1f).ShouldBe(3 * MathF.PI / 4);
-		ExactMath.Pow(2f, 10f).ShouldBe(1024f);
-		ExactMath.Sqrt(2f).ShouldBe(MathF.Sqrt(2f));
-		ExactMath.Sqrt(2.0).ShouldBe(Math.Sqrt(2.0));
-	}
-
 	private static void AssertAtan2MatchesMath(params (double Y, double X)[] pairs)
 	{
 		foreach ((double y, double x) in pairs)

@@ -132,9 +132,6 @@ public sealed class CurveTests
 		double.IsNaN(Grief(CurveShape.Linear).At(double.NaN)).ShouldBeTrue();
 
 	[Fact]
-	public void At_HasAFloatOverload() => Grief(CurveShape.Linear).At(12f).ShouldBe(0.8f);
-
-	[Fact]
 	public void Constructor_RejectsNoPoints() =>
 		Should
 			.Throw<ArgumentException>(() => new Curve(CurveShape.Linear, []))
