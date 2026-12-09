@@ -2,7 +2,7 @@ namespace Auxil.Language;
 
 /// <summary>Korean: plural rules, lists, number spelling and capitalization from CLDR. Get it from <see cref="Languages" />.</summary>
 [PublicAPI]
-public sealed class Korean : LanguageBase
+public sealed partial class Korean : LanguageBase
 {
 	internal Korean()
 		: base(

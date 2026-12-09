@@ -33,6 +33,23 @@ public interface ILanguage
 	/// <param name="count">The count.</param>
 	PluralCategory PluralOf(long count);
 
+	/// <summary>
+	/// The form of a noun for a count, by the language's cardinal plural category (see <see cref="PluralOf(long)" />).
+	/// A category the forms do not set uses <see cref="PluralForms.Other" />. Russian: 1 "волк", 2 "волка", 5 "волков".
+	/// The number itself is not written.
+	/// </summary>
+	/// <param name="count">The count. Negative counts use their absolute value.</param>
+	/// <param name="forms">The forms of the noun.</param>
+	string ByCount(long count, PluralForms forms);
+
+	/// <summary>
+	/// The form of a noun for a decimal count, by <see cref="PluralOf(decimal)" />: in Russian 1.5 is Other, so it
+	/// takes the form of "волка".
+	/// </summary>
+	/// <param name="count">The count, with its trailing zeros as written.</param>
+	/// <param name="forms">The forms of the noun.</param>
+	string ByCount(decimal count, PluralForms forms);
+
 	/// <summary>The CLDR ordinal plural category of a number, such as Few for 3 in English.</summary>
 	/// <param name="number">The number. Negative numbers use their absolute value.</param>
 	PluralCategory OrdinalPluralOf(long number);

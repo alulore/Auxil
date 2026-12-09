@@ -82,6 +82,20 @@ public abstract class LanguageBase : ILanguage
 	}
 
 	/// <inheritdoc />
+	public string ByCount(long count, PluralForms forms)
+	{
+		ArgumentNullException.ThrowIfNull(forms);
+		return forms.Of(PluralOf(count));
+	}
+
+	/// <inheritdoc />
+	public string ByCount(decimal count, PluralForms forms)
+	{
+		ArgumentNullException.ThrowIfNull(forms);
+		return forms.Of(PluralOf(count));
+	}
+
+	/// <inheritdoc />
 	public PluralCategory OrdinalPluralOf(long number)
 	{
 		PluralOperands operands = PluralOperands.From(number);

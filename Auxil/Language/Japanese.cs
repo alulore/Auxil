@@ -2,7 +2,7 @@ namespace Auxil.Language;
 
 /// <summary>Japanese: plural rules, lists, number spelling and capitalization from CLDR. Get it from <see cref="Languages" />.</summary>
 [PublicAPI]
-public sealed class Japanese : LanguageBase
+public sealed partial class Japanese : LanguageBase
 {
 	internal Japanese()
 		: base(

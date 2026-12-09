@@ -2,7 +2,7 @@ namespace Auxil.Language;
 
 /// <summary>German: plural rules, lists, number spelling and capitalization from CLDR. Get it from <see cref="Languages" />.</summary>
 [PublicAPI]
-public sealed class German : LanguageBase
+public sealed partial class German : LanguageBase
 {
 	internal German()
 		: base(
