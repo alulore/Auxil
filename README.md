@@ -80,4 +80,4 @@ dotnet test Auxil.sln
 
 [MIT License](https://github.com/alulore/Auxil/blob/production/LICENSE)
 
-Language data comes from the [Unicode CLDR](https://cldr.unicode.org) under the Unicode License v3. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Language data comes from the [Unicode CLDR](https://cldr.unicode.org) and the [Unicode Character Database](https://www.unicode.org/ucd/), under the Unicode License v3. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
