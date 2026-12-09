@@ -41,6 +41,24 @@ double unit = StableHash.ToUnit(mood);  // 0.6630664895376075, always below 1
 string id = StableHash.ToShortId(mood);  // "n6zbkd", no i, l, o or u
 ```
 
+### Collections
+
+```csharp
+using Auxil.Collections;
+
+RecentList<string> said = new(3);                  // remembers the last 3, newest first
+said.Add("Hello"); said.Add("Hi"); said.Add("Hey"); said.Add("Hello");   // Hello moves to the front
+double fresh = said.Freshness("Hey");              // 0.667: 1 for the newest, 0 if forgotten
+
+Cooldowns<string> story = new();
+story.Start("maren-lighthouse", now: 10, duration: 3);                   // times are yours: days, seconds, turns
+bool ready = story.IsReady("maren-lighthouse", 11.5);                    // false, 1.5 left
+
+Charges potions = new(max: 3, rechargeTime: 1, now: 0);
+potions.TryUse(0, 3);                              // all three used at day 0
+int count = potions.Available(2.5);                // 2, and the next one is 0.5 days away
+```
+
 ### Curves
 
 ```csharp
