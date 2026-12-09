@@ -6,4 +6,5 @@ internal enum SlotKind
 	Flag,
 	Number,
 	OneOf,
+	Person,
 }

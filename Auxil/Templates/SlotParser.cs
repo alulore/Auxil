@@ -151,18 +151,25 @@ internal sealed class SlotParser
 			return;
 		}
 
+		bool first = index == 0;
 		int property =
-			index == 0 && reference.Slot.Kind == SlotKind.Text
-				? reference.Slot.FindProperty(name)
-				: -1;
+			first && reference.Slot.Kind == SlotKind.Text ? reference.Slot.FindProperty(name) : -1;
 
 		if (property >= 0)
 		{
 			AddProperty(reference, property, name, hasArgs, start);
 		}
+		else if (
+			first
+			&& reference.Slot.Kind == SlotKind.Person
+			&& PersonMembers.TryFind(name, out PersonMember member)
+		)
+		{
+			AddMember(reference, member, name, hasArgs, start);
+		}
 		else
 		{
-			AddTransform(reference, name, args, start);
+			AddTransform(reference, name, args, start, first);
 		}
 	}
 
@@ -178,28 +185,60 @@ internal sealed class SlotParser
 		reference.Property = property;
 	}
 
-	private void AddTransform(
+	private void AddMember(
 		SlotRef reference,
+		PersonMember member,
 		string name,
-		List<(int Start, int End)> args,
+		bool hasArgs,
 		int start
 	)
 	{
-		if (!_schema.TryGetTransform(name, out TransformInfo? transform))
+		if (hasArgs)
 		{
-			Fail("T006", UnknownMemberMessage(reference, name), start);
+			Fail("T007", $"{name} is a property and takes no arguments", start);
 
 			return;
 		}
 
-		if (transform.ArgCount != args.Count)
-		{
-			Fail(
-				"T008",
-				$"transform {name} takes {transform.ArgCount} argument{(transform.ArgCount == 1 ? string.Empty : "s")} but got {args.Count}",
-				start
-			);
+		reference.Member = member;
+	}
 
+	private void AddTransform(
+		SlotRef reference,
+		string name,
+		List<(int Start, int End)> args,
+		int start,
+		bool first
+	)
+	{
+		if (_schema.TryGetTransform(name, out TransformInfo? declared))
+		{
+			AddCall(reference, declared, args, declared.ArgCount, start);
+		}
+		else if (TemplateGrammar.TryFind(name, out GrammarMember? grammar))
+		{
+			AddGrammar(reference, grammar, args, start, first);
+		}
+		else if (PersonMembers.TryFind(name, out _))
+		{
+			Fail("T040", WrongKindMessage(reference, name, [SlotKind.Person], first), start);
+		}
+		else
+		{
+			Fail("T006", UnknownMemberMessage(reference, name, first), start);
+		}
+	}
+
+	private void AddCall(
+		SlotRef reference,
+		TransformInfo transform,
+		List<(int Start, int End)> args,
+		int minArgs,
+		int start
+	)
+	{
+		if (!ArityFits(transform.Name, minArgs, transform.ArgCount, args.Count, start))
+		{
 			return;
 		}
 
@@ -214,17 +253,155 @@ internal sealed class SlotParser
 		}
 	}
 
-	private string UnknownMemberMessage(SlotRef reference, string name)
+	private void AddGrammar(
+		SlotRef reference,
+		GrammarMember grammar,
+		List<(int Start, int End)> args,
+		int start,
+		bool first
+	)
 	{
-		IEnumerable<string> properties =
-			reference.Calls.Count == 0 && reference.Property < 0 ? reference.Slot.Properties : [];
+		SlotKind kind = first ? reference.Slot.Kind : SlotKind.Text;
+
+		if (!grammar.Kinds.Contains(kind))
+		{
+			Fail("T040", WrongKindMessage(reference, grammar.Name, grammar.Kinds, first), start);
+
+			return;
+		}
+
+		if (!grammar.Supports(_schema.Language))
+		{
+			Fail("T041", WrongLanguageMessage(reference, grammar, first), start);
+
+			return;
+		}
+
+		if (!ArityFits(grammar.Name, grammar.MinArgs, grammar.Args.Length, args.Count, start))
+		{
+			return;
+		}
+
+		TransformInfo bound = grammar.Bind(_schema.Language, kind, args.Count);
+		AddCall(reference, bound, args, args.Count, start);
+
+		if (!_failed)
+		{
+			CheckGrammarArguments(grammar, reference.Calls[^1].Args, args);
+		}
+	}
+
+	private bool ArityFits(string name, int min, int max, int given, int start)
+	{
+		if (given >= min && given <= max)
+		{
+			return true;
+		}
+
+		string expected = min == max ? Plural(min) : $"{min} or {max} arguments";
+		Fail("T008", $"transform {name} takes {expected} but got {given}", start);
+
+		return false;
+	}
+
+	private static string Plural(int count) =>
+		$"{count} argument{(count == 1 ? string.Empty : "s")}";
+
+	private void CheckGrammarArguments(
+		GrammarMember grammar,
+		TransformArg[] resolved,
+		List<(int Start, int End)> ranges
+	)
+	{
+		for (int i = 0; i < resolved.Length && !_failed; i++)
+		{
+			string raw = _text[ranges[i].Start..ranges[i].End].Trim();
+			string? problem =
+				grammar.Args[i] == GrammarArg.Count
+					? CountProblem(resolved[i], raw)
+					: WordProblem(resolved[i], raw);
+
+			if (problem is not null)
+			{
+				Fail("T009", $"{grammar.Name}: {problem}", ranges[i].Start);
+			}
+		}
+	}
+
+	private string? CountProblem(TransformArg arg, string raw)
+	{
+		if (arg.Slot >= 0)
+		{
+			SlotInfo slot = _schema.SlotList[arg.Slot];
+
+			return slot.Kind == SlotKind.Number
+				? null
+				: $"the count must be a number slot or a whole number, but {slot.Name} is {slot.Describe()}";
+		}
+
+		return raw[0] != '"' && GrammarForms.TryWhole(arg.Literal, out _)
+			? null
+			: $"the count must be a number slot or a whole number, not {raw}";
+	}
+
+	private string? WordProblem(TransformArg arg, string raw)
+	{
+		if (arg.Slot >= 0)
+		{
+			SlotInfo slot = _schema.SlotList[arg.Slot];
+
+			return slot.Kind is SlotKind.Number
+				? $"the word must be a quoted word such as \"look\" or a text slot, but {slot.Name} is {slot.Describe()}"
+				: null;
+		}
+
+		return raw[0] == '"' && !GrammarForms.Blank(arg.Literal)
+			? null
+			: $"the word must be a quoted word such as \"look\" or a text slot, not {raw}";
+	}
+
+	private string WrongKindMessage(
+		SlotRef reference,
+		string name,
+		IEnumerable<SlotKind> kinds,
+		bool first
+	)
+	{
+		string works = TemplateMembers.KindList(kinds);
+		string where = first
+			? $"{{{reference.Slot.Name}}} is a {TemplateMembers.KindName(reference.Slot.Kind)} slot"
+			: "after a property or transform the value is text";
+
+		return $"{where}, but \"{name}\" only works on {works}. {ValidHere(reference, first)}";
+	}
+
+	private string WrongLanguageMessage(SlotRef reference, GrammarMember grammar, bool first) =>
+		$"\"{grammar.Name}\" is English-only, but this template's language is {_schema.Language.Name} ({_schema.Language.Code}). {ValidHere(reference, first)}";
+
+	private string ValidHere(SlotRef reference, bool first) =>
+		$"Valid here: {string.Join(", ", TemplateMembers.Valid(_schema, reference.Slot, first))}";
+
+	private string UnknownMemberMessage(SlotRef reference, string name, bool first)
+	{
+		string baseMessage = $"{{{reference.Slot.Name}}} has no property or transform \"{name}\"";
 		string? close = Suggest.Closest(
 			name,
-			properties.Concat(_schema.TransformList.Select(item => item.Name))
+			TemplateMembers
+				.Valid(_schema, reference.Slot, first)
+				.Select(TemplateMembers.NameOf)
+				.Distinct()
 		);
-		string baseMessage = $"{{{reference.Slot.Name}}} has no property or transform \"{name}\"";
 
-		return close is null ? baseMessage : $"{baseMessage}. Did you mean \"{close}\"?";
+		if (close is not null)
+		{
+			return $"{baseMessage}. Did you mean \"{close}\"?";
+		}
+
+		string? elsewhere = Suggest.Closest(name, TemplateMembers.Known(_schema, reference.Slot));
+
+		return elsewhere is null
+			? baseMessage
+			: $"{baseMessage}. Did you mean \"{elsewhere}\"? It does not work here: {{{reference.Slot.Name}}} is a {TemplateMembers.KindName(reference.Slot.Kind)} slot. {ValidHere(reference, first)}";
 	}
 
 	private TransformArg ResolveArgument(int start, int end)

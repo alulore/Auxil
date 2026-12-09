@@ -13,18 +13,21 @@ dotnet run tools/templates/check.cs -- tools/templates/sample/schema.json tools/
 
 ```json
 {
+	"language": "en",
 	"slots": [
 		{ "name": "name", "type": "text" },
 		{ "name": "target", "type": "text", "properties": ["obj", "poss"] },
 		{ "name": "tired", "type": "flag" },
 		{ "name": "mood", "type": "number", "min": 0, "max": 1 },
-		{ "name": "tie", "type": "oneOf", "values": ["none", "friend", "lover"] }
+		{ "name": "tie", "type": "oneOf", "values": ["none", "friend", "lover"] },
+		{ "name": "hero", "type": "person" }
 	]
 }
 ```
 
-- `type` is `text`, `flag`, `number` or `oneOf`. `properties` is only for `text`, `min` and `max` (both optional) only for `number`, and `values` (at least one) only for `oneOf`. Any other key is an error.
-- Only the built-in transforms `cap`, `upper` and `lower` exist in JSON schemas. Transforms with code (`TemplateSchema.Transform`) need the C# API.
+- `type` is `text`, `flag`, `number`, `person` or `oneOf`. `properties` is only for `text`, `min` and `max` (both optional) only for `number`, and `values` (at least one) only for `oneOf`. A `person` slot takes no other key. Any other key is an error.
+- `language` (optional, default `en`) is a language code: `en`, `fr`, `de`, `ru`, `el`, `ja`, `ko` or `zh` (a region such as `de-AT` is ignored). Every template parsed with the schema is checked for that language.
+- Only the built-in transforms `cap`, `upper` and `lower` and the grammar members below exist in JSON schemas. Transforms with code (`TemplateSchema.Transform`) need the C# API. Grammar names (`plural`, `count`, `owner`, `verb` and so on) cannot be reused as a property or transform name.
 - `TemplateSchema.FromJson` throws `JsonException` for bad JSON or an invalid schema, and `ArgumentException` for name clashes such as a duplicate slot or a reserved word.
 
 ## Templates JSON
@@ -37,6 +40,7 @@ An object of `"name": "text"`. A name starts with a letter or `_` and may contai
 | --- | --- |
 | `{name}`, `{name.prop}`, `{name.prop.cap}` | a slot, a property of it, then transforms |
 | `{name.transform(arg)}` | a transform with arguments: a slot name, a number or `"quoted text"` |
+| `{hero.subject}`, `{hero.verb("look")}` | the grammar members of a person, text or number slot, see below |
 | `{Grand\|Lovely\|Fine}` | a choice; options may hold slots, optionals and other choices |
 | `[ and {name}]` | shown only when every slot inside, nested ones too, has a value |
 | `{if expr}..{else if expr}..{else}..{end}` | conditions, nestable |
@@ -51,6 +55,30 @@ Two rules about the escapes: `{{` and `}}` only mean a literal brace outside eve
 
 Rendered text is tidied: repeated spaces collapse, there is no space before `, . ! ? ; :` or inside brackets and quotes, `,,` and `, .` collapse, the ends are trimmed and the first letter is capitalised.
 
+## Grammar
+
+A schema has a language (English unless you pass another to `new TemplateSchema(language)` or set `"language"` in JSON). Its grammar members need no declaration, and each works on certain slot kinds. They only work directly on the slot (`{n.in_words}`); after one member or transform the value is plain text, so `{n.in_words.with_article}` is fine but `{target.subject.object}` is not. `cap`, `upper`, `lower` and your own transforms work anywhere.
+
+Person slots (`.Person("hero")`, set with `values.Person("hero", "Maren", Languages.English.Pronouns.She)`; any language, the forms come from the `PronounSet`):
+
+| Member | Renders (Maren, she) |
+| --- | --- |
+| `{hero}`, `{hero.name}` | Maren |
+| `{hero.subject}` `{hero.object}` `{hero.possessive}` `{hero.possessive_alone}` `{hero.reflexive}` | she, her, her, hers, herself |
+| `{hero.is}` `{hero.was}` `{hero.has}` | is, was, has |
+| `{hero.owner}` (English) | Maren's |
+| `{hero.verb("look")}` (English) | looks (they: look) |
+
+Text slots (English): `with_article` ("an old lantern"), `plural` and `plural(count)` where the count is a number slot or a whole number ("wolves"; "wolf" when the count is 1), `owner` ("the smith's"), `title_case`, `verb("look")` ("looks": always third person singular, the text is not used).
+
+Number slots: `in_words` ("twenty-one"), `ordinal` ("21st"; French "21e") and `ordinal_in_words` ("twenty-first") work in every language. English only: `roughly` ("a few"), `count("wolf")` ("3 wolves"), `count_in_words("wolf")` ("three wolves", 0 is "no wolves"), `time_ago` and `time_from_now` (the number is days: "three days ago", "tomorrow"), `verb("look")` ("looks" for 1, "look" otherwise). A number that is not whole stays in digits (`in_words` of 2.5 is "2.5") and an unset number or text renders as nothing, so rendering never throws.
+
+A person, text or number member on the wrong kind of slot is T040, an English-only member in another language is T041, and an unknown name suggests the closest valid one:
+
+```
+{hero} is a person slot, but "plural" only works on text slots. Valid here: name, subject, object, ..., cap, upper, lower, owner, verb("word")
+```
+
 ## Error codes
 
 Errors stop the template. Warnings (W) let it load.
@@ -64,8 +92,8 @@ Errors stop the template. Warnings (W) let it load.
 | T005 | unknown slot (with a suggestion) |
 | T006 | unknown property or transform (with a suggestion) |
 | T007 | malformed slot, such as `{}`, `{name.}` or `{end foo}` |
-| T008 | wrong number of transform arguments |
-| T009 | bad transform argument |
+| T008 | wrong number of transform arguments (`verb` without a verb, `plural(a, b)`) |
+| T009 | bad transform argument, including a `plural` count that is not a number slot or whole number and a `verb` or `count` word that is not a quoted word or text slot |
 | T010 | a flag used as text |
 | T012 | empty option in a choice |
 | T013 | an optional with no slot inside |
@@ -91,10 +119,12 @@ Errors stop the template. Warnings (W) let it load.
 | T037 | invalid template name |
 | T038 | template name already added |
 | T039 | snippets nested more than 64 levels deep, or expanding to more than 100000 parts |
+| T040 | a property, transform or grammar member used on the wrong kind of slot (`{hero.plural}`, `{item.in_words}`, `{n.with_article}`), with the valid ones listed |
+| T041 | an English-only grammar member in a template whose language is not English, with the valid ones listed |
 
 ## Render check codes
 
-`TemplateCheck` renders every template with every combination of flags, one-of values, number thresholds (min, max and each literal used, plus and minus 0.001), text samples (`Sample`, empty and each quoted value compared with) and choice options, then looks at the output. Beyond 4096 combinations per template it samples 4096 with a fixed seed.
+`TemplateCheck` renders every template with every combination of flags, one-of values, a person (not set, and `Sample` with she, he and they), number thresholds (min, max and each literal used, plus and minus 0.001), text samples (`Sample`, empty and each quoted value compared with) and choice options, then looks at the output. Beyond 4096 combinations per template it samples 4096 with a fixed seed.
 
 | Code | Meaning |
 | --- | --- |

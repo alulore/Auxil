@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Auxil.Language;
 
 namespace Auxil.Templates;
 
@@ -6,14 +7,16 @@ internal static class TemplateSchemaJson
 {
 	internal static TemplateSchema Read(JsonElement root)
 	{
-		TemplateSchema schema = new();
-
 		if (root.ValueKind != JsonValueKind.Object)
 		{
 			throw new JsonException("The schema must be a JSON object with a \"slots\" array.");
 		}
 
-		foreach (JsonProperty property in root.EnumerateObject())
+		TemplateSchema schema = new(ReadLanguage(root));
+
+		foreach (
+			JsonProperty property in root.EnumerateObject().Where(item => item.Name != "language")
+		)
 		{
 			ReadTopLevel(schema, property);
 		}
@@ -21,12 +24,32 @@ internal static class TemplateSchemaJson
 		return schema;
 	}
 
+	private static ILanguage ReadLanguage(JsonElement root)
+	{
+		if (!root.TryGetProperty("language", out JsonElement value))
+		{
+			return Languages.English;
+		}
+
+		if (
+			value.ValueKind == JsonValueKind.String
+			&& Languages.TryGet(value.GetString(), out ILanguage? language)
+		)
+		{
+			return language;
+		}
+
+		throw new JsonException(
+			$"\"language\" must be one of: {string.Join(", ", Languages.All.Select(item => item.Code))}."
+		);
+	}
+
 	private static void ReadTopLevel(TemplateSchema schema, JsonProperty property)
 	{
 		if (property.Name != "slots" || property.Value.ValueKind != JsonValueKind.Array)
 		{
 			throw new JsonException(
-				$"Unexpected \"{property.Name}\" in the schema; only a \"slots\" array is allowed."
+				$"Unexpected \"{property.Name}\" in the schema; only a \"slots\" array and a \"language\" are allowed."
 			);
 		}
 
@@ -61,9 +84,12 @@ internal static class TemplateSchemaJson
 			case "oneOf":
 				schema.OneOf(name, ReadStrings(slot, "values"));
 				break;
+			case "person":
+				schema.Person(name);
+				break;
 			default:
 				throw new JsonException(
-					$"{name}: unknown type \"{type}\"; use text, flag, number or oneOf."
+					$"{name}: unknown type \"{type}\"; use text, flag, number, person or oneOf."
 				);
 		}
 	}

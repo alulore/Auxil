@@ -8,5 +8,6 @@
 	"snippet_typo": "Hi {>wlecome}",
 	"cycle_a": "a {>cycle_b}",
 	"cycle_b": "b {>cycle_a}",
-	"nap": "{if tired}[{name} ]yawns.{end}"
+	"nap": "{if tired}[{name} ]yawns.{end}",
+	"grammar": "{hero.plural} {name.subjet} {item.in_words} {item.plural(item)} {hero.verb}"
 }

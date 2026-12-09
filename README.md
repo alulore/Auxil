@@ -84,17 +84,25 @@ IReadOnlyList<Vector2> trees = Scatter.Points(seed.Dice(), 500, 500, minDistance
 ### Templates
 
 ```csharp
+using Auxil.Language;
 using Auxil.Templates;
 
-TemplateSchema schema = new TemplateSchema()
-    .Text("target").Flag("tired").Number("mood", 0, 1);
+TemplateSchema schema = new TemplateSchema()     // English; pass Languages.French and so on for another language
+    .Person("target").Text("item").Number("wolves", 0).Flag("tired").Number("mood", 0, 1);
 TemplateLibrary library = new(schema);
 library.Add("greet", "{Hello|Hi}[ {target}]. {if tired}You look worn out.{else if mood > 0.7}You look great!{else}How are you?{end}");
+library.Add("scene", "{target.subject} found {item.with_article} and {target.verb(\"keep\")} it. {wolves.count_in_words(\"wolf\").cap} {wolves.verb(\"howl\")} at {target.owner} door.");
 library.Validate();                                    // every template error, at load time
 IReadOnlyList<TemplateCheckIssue> issues = TemplateCheck.Run(library);   // renders every input combination
 
-TemplateValues values = new TemplateValues(schema).Set("target", "Maren").Set("tired", false).Set("mood", 0.8);
-string line = library.Get("greet").Render(values, dice);                      // e.g. "Hi Maren. You look great!"
+TemplateValues values = new TemplateValues(schema)
+    .Person("target", "Maren", Languages.English.Pronouns.She)
+    .Set("item", "old lantern").Set("wolves", 3).Set("tired", false).Set("mood", 0.8);
+string line = library.Get("greet").Render(values, dice);   // e.g. "Hi Maren. You look great!"
+string scene = library.Get("scene").Render(values);        // "She found an old lantern and keeps it. Three wolves howl at Maren's door."
+
+values.Person("target", "Sam", Languages.English.Pronouns.They).Set("wolves", 1);
+string again = library.Get("scene").Render(values);        // "They found an old lantern and keep it. One wolf howls at Sam's door."
 ```
 
 ## Installation

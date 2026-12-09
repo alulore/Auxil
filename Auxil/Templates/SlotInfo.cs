@@ -51,6 +51,7 @@ internal sealed class SlotInfo
 		{
 			SlotKind.Flag => "a flag",
 			SlotKind.Number => "a number",
+			SlotKind.Person => "a person",
 			SlotKind.OneOf => $"one of: {string.Join(", ", Values)}",
 			_ => "text",
 		};

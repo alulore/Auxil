@@ -1,3 +1,5 @@
+using Auxil.Language;
+
 namespace Auxil.Templates;
 
 /// <summary>
@@ -12,6 +14,7 @@ public sealed class TemplateValues
 	private readonly double[] _numbers;
 	private readonly bool[] _flags;
 	private readonly string?[] _properties;
+	private readonly PronounSet?[] _people;
 
 	/// <summary>Creates empty values for a schema. Nothing is set yet.</summary>
 	/// <param name="schema">The schema the values follow.</param>
@@ -24,6 +27,7 @@ public sealed class TemplateValues
 		_numbers = new double[schema.SlotList.Count];
 		_flags = new bool[schema.SlotList.Count];
 		_properties = new string?[schema.PropertyCount];
+		_people = new PronounSet?[schema.SlotList.Count];
 		Clear();
 	}
 
@@ -100,6 +104,30 @@ public sealed class TemplateValues
 		return this;
 	}
 
+	/// <summary>Sets a person slot: the name and the pronouns its forms and verbs follow.</summary>
+	/// <param name="name">The slot name.</param>
+	/// <param name="personName">The person's name, such as "Maren".</param>
+	/// <param name="pronouns">The pronoun set, such as <c>Languages.English.Pronouns.She</c>.</param>
+	public TemplateValues Person(string name, string personName, PronounSet pronouns)
+	{
+		ArgumentNullException.ThrowIfNull(personName);
+		ArgumentNullException.ThrowIfNull(pronouns);
+
+		SlotInfo slot = Find(name);
+
+		if (slot.Kind != SlotKind.Person)
+		{
+			throw new ArgumentException(
+				$"{name} is {slot.Describe()}, not a person; Person sets person slots only.",
+				nameof(name)
+			);
+		}
+
+		SetPersonById(slot.Id, personName, pronouns);
+
+		return this;
+	}
+
 	/// <summary>Sets a property of a text slot, such as the <c>obj</c> in {target.obj}.</summary>
 	/// <param name="name">The slot name.</param>
 	/// <param name="property">The property name.</param>
@@ -134,12 +162,26 @@ public sealed class TemplateValues
 		Array.Clear(_texts);
 		Array.Clear(_flags);
 		Array.Clear(_properties);
+		Array.Clear(_people);
 		Array.Fill(_numbers, double.NaN);
 
 		return this;
 	}
 
 	internal void SetTextById(int slot, string value) => _texts[slot] = value;
+
+	internal void SetPersonById(int slot, string name, PronounSet? pronouns)
+	{
+		_texts[slot] = name;
+		_people[slot] = pronouns;
+	}
+
+	internal PronounSet? PronounsOf(int slot) => _people[slot];
+
+	internal string PersonForm(int slot, PersonMember member) =>
+		member == PersonMember.Name ? Text(slot)
+		: _people[slot] is PronounSet pronouns ? PersonMembers.Form(member, pronouns)
+		: string.Empty;
 
 	internal void SetNumberById(int slot, double value) => _numbers[slot] = value;
 
@@ -176,7 +218,12 @@ public sealed class TemplateValues
 		limit is double value ? TemplateSyntax.FormatNumber(value) : "any";
 
 	private static ArgumentException WrongType(SlotInfo slot, string given, string parameter) =>
-		new($"{slot.Name} is {slot.Describe()}; it cannot be set to {given}.", parameter);
+		new(
+			slot.Kind == SlotKind.Person
+				? $"{slot.Name} is a person; set it with Person(name, personName, pronouns), not as {given}."
+				: $"{slot.Name} is {slot.Describe()}; it cannot be set to {given}.",
+			parameter
+		);
 
 	private SlotInfo Find(string name)
 	{

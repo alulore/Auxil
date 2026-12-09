@@ -50,11 +50,15 @@ internal static class TemplateRunner
 	)
 	{
 		SlotRef reference = program.Refs[op.A];
-		string value = values.Display(reference.Slot.Id, reference.Property);
+		int slot = reference.Slot.Id;
+		string value =
+			reference.Member == PersonMember.None
+				? values.Display(slot, reference.Property)
+				: values.PersonForm(slot, reference.Member);
 
 		foreach (TransformCall call in reference.Calls)
 		{
-			string? changed = call.Transform.Function(value, Arguments(call, values));
+			string? changed = Apply(call, value, values, slot);
 			value = changed ?? string.Empty;
 		}
 
@@ -62,6 +66,16 @@ internal static class TemplateRunner
 
 		return pc + 1;
 	}
+
+	private static string? Apply(
+		TransformCall call,
+		string value,
+		TemplateValues values,
+		int slot
+	) =>
+		call.Transform.Person is PersonTransform person
+			? person(values.PronounsOf(slot), value, Arguments(call, values))
+			: call.Transform.Function(value, Arguments(call, values));
 
 	private static string[] Arguments(TransformCall call, TemplateValues values)
 	{

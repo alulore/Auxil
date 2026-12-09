@@ -17,4 +17,6 @@ internal sealed class TransformInfo
 	internal int ArgCount { get; }
 
 	internal TemplateTransform Function { get; }
+
+	internal PersonTransform? Person { get; init; }
 }

@@ -1,12 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using Auxil.Language;
 
 namespace Auxil.Templates;
 
 /// <summary>
 /// The names a template may use: text slots with properties, flags, numbers, one-of values and
 /// transforms. Build it once with the fluent methods, then share it between templates and values.
-/// The transforms <c>cap</c>, <c>upper</c> and <c>lower</c> are always declared.
+/// The transforms <c>cap</c>, <c>upper</c> and <c>lower</c> are always declared, and the grammar
+/// transforms of the schema's <see cref="Language" /> (<c>with_article</c>, <c>plural</c>,
+/// <c>in_words</c> and so on) need no declaration; their names cannot be used for a property or a transform of your own.
 /// </summary>
 [PublicAPI]
 public sealed class TemplateSchema
@@ -18,12 +21,20 @@ public sealed class TemplateSchema
 	private readonly HashSet<string> _propertyNames = [];
 
 	/// <summary>Creates a schema that only knows the built-in transforms.</summary>
-	public TemplateSchema()
+	/// <param name="language">The language of the templates parsed with this schema, English when null.</param>
+	public TemplateSchema(ILanguage? language = null)
 	{
+		Language = language ?? Languages.English;
 		AddTransform("cap", 0, static (value, _) => TemplateTransforms.Capitalize(value));
 		AddTransform("upper", 0, static (value, _) => value.ToUpperInvariant());
 		AddTransform("lower", 0, static (value, _) => value.ToLowerInvariant());
 	}
+
+	/// <summary>
+	/// The language of every template parsed with this schema. It decides which grammar transforms a template may
+	/// use: the number transforms work in every language, the others (articles, plurals, verbs) only in English.
+	/// </summary>
+	public ILanguage Language { get; }
 
 	/// <summary>The clean-ups applied to every template parsed with this schema.</summary>
 	public TemplateTidy Tidy { get; private set; } = TemplateTidy.Default;
@@ -37,8 +48,9 @@ public sealed class TemplateSchema
 	/// <summary>
 	/// Reads a schema from JSON: <c>{ "slots": [ { "name": "target", "type": "text", "properties":
 	/// ["obj"] }, { "name": "tired", "type": "flag" }, { "name": "mood", "type": "number", "min": 0,
-	/// "max": 1 }, { "name": "tie", "type": "oneOf", "values": ["none", "lover"] } ] }</c>. Only the
-	/// built-in transforms are available. Throws <see cref="JsonException" /> for bad JSON or an invalid schema, and <see cref="ArgumentException" /> for a name clash.
+	/// "max": 1 }, { "name": "tie", "type": "oneOf", "values": ["none", "lover"] }, { "name": "hero", "type": "person" } ] }</c>.
+	/// A top-level <c>"language": "fr"</c> sets the <see cref="Language" /> (English when missing). Only the
+	/// built-in and grammar transforms are available. Throws <see cref="JsonException" /> for bad JSON or an invalid schema, and <see cref="ArgumentException" /> for a name clash.
 	/// </summary>
 	/// <param name="json">The schema text.</param>
 	public static TemplateSchema FromJson(string json)
@@ -82,6 +94,22 @@ public sealed class TemplateSchema
 
 		return AddSlot(
 			new SlotInfo(_slotList.Count, name, SlotKind.Text, copy, ids, null, null, [])
+		);
+	}
+
+	/// <summary>
+	/// Declares a person slot: a name with a <see cref="PronounSet" />, set with <see cref="TemplateValues.Person" />.
+	/// <c>{name}</c> is the name and <c>{name.subject}</c>, <c>object</c>, <c>possessive</c>, <c>possessive_alone</c>,
+	/// <c>reflexive</c>, <c>is</c>, <c>was</c> and <c>has</c> are the pronoun forms. English schemas also have
+	/// <c>{name.owner}</c> ("Maren's") and <c>{name.verb("look")}</c> ("looks" or "look", agreeing with the pronoun).
+	/// </summary>
+	/// <param name="name">The slot name.</param>
+	public TemplateSchema Person(string name)
+	{
+		CheckSlotName(name);
+
+		return AddSlot(
+			new SlotInfo(_slotList.Count, name, SlotKind.Person, [], [], null, null, [])
 		);
 	}
 
@@ -174,6 +202,14 @@ public sealed class TemplateSchema
 			throw new ArgumentException($"The transform {name} is already declared.", nameof(name));
 		}
 
+		if (TemplateGrammar.IsMember(name))
+		{
+			throw new ArgumentException(
+				$"{name} is a built-in grammar transform and cannot be declared again.",
+				nameof(name)
+			);
+		}
+
 		if (_propertyNames.Contains(name))
 		{
 			throw new ArgumentException(
@@ -242,7 +278,7 @@ public sealed class TemplateSchema
 				);
 			}
 
-			if (_transforms.ContainsKey(property))
+			if (_transforms.ContainsKey(property) || TemplateGrammar.IsMember(property))
 			{
 				throw new ArgumentException(
 					$"{slot}.{property} is also a transform; a property and a transform cannot share a name.",
