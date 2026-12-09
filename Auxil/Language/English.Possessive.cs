@@ -23,7 +23,7 @@ public sealed partial class English
 	{
 		string text = EnglishText.Require(noun, nameof(noun));
 		bool endsInS = text[^1] is 's' or 'S';
-		string lastWord = text[(text.LastIndexOf(' ') + 1)..];
+		string lastWord = text[(text.LastIndexOf(' ', StringComparison.Ordinal) + 1)..];
 		bool shouting =
 			text.Length >= 2
 			&& char.IsUpper(text[^1])
