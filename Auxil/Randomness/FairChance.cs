@@ -10,22 +10,25 @@ namespace Auxil.Randomness;
 [PublicAPI]
 public sealed class FairChance
 {
-	private const int BISECTION_STEPS = 100;
+	/// <summary>The smallest chance allowed. For rarer events use <see cref="Dice.Chance" />.</summary>
+	public const double MIN_CHANCE = 0.001;
+
+	private const int BISECTION_STEPS = 64;
 
 	private readonly Dice _dice;
 	private readonly double _increment;
 
 	/// <summary>Creates a fair chance.</summary>
-	/// <param name="chance">The long-run hit rate, above 0 and up to 1. Very small chances need a long set-up.</param>
+	/// <param name="chance">The long-run hit rate, from <see cref="MIN_CHANCE" /> up to 1.</param>
 	/// <param name="dice">The dice to roll with. The object does not own it.</param>
 	public FairChance(double chance, Dice dice)
 	{
-		if (double.IsNaN(chance) || chance <= 0 || chance > 1)
+		if (double.IsNaN(chance) || chance < MIN_CHANCE || chance > 1)
 		{
 			throw new ArgumentOutOfRangeException(
 				nameof(chance),
 				chance,
-				"The chance must be above 0 and at most 1."
+				"The chance must be from MIN_CHANCE to 1. For rarer events use Dice.Chance."
 			);
 		}
 

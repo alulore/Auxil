@@ -78,11 +78,20 @@ public sealed class FairChanceTests
 
 	[Theory]
 	[InlineData(0.0)]
+	[InlineData(0.0009)]
 	[InlineData(-0.5)]
 	[InlineData(1.5)]
 	[InlineData(double.NaN)]
 	public void Constructor_WithInvalidChance_Throws(double chance) =>
 		Should.Throw<ArgumentOutOfRangeException>(() => new FairChance(chance, new Seed(1).Dice()));
+
+	[Fact]
+	public void Constructor_WithMinChance_Works()
+	{
+		FairChance fair = new(FairChance.MIN_CHANCE, new Seed(1).Dice());
+
+		fair.MaxMisses.ShouldBeGreaterThan(0);
+	}
 
 	[Fact]
 	public void SaveRestoreAndReset_HandleTheMisses()
