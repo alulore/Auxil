@@ -1061,11 +1061,23 @@ static class SegmentGenerator
 				.Select(e => e.GetString()!)
 				.ToArray()
 			: [];
+		string ignoreFile = Path.Combine(
+			Path.GetDirectoryName(supplement)!,
+			"abbreviations-ignore.json"
+		);
+		string[] ignored = File.Exists(ignoreFile)
+			? JsonDocument
+				.Parse(File.ReadAllText(ignoreFile))
+				.RootElement.GetProperty("words")
+				.EnumerateArray()
+				.Select(e => e.GetString()!)
+				.ToArray()
+			: [];
 		string path = Path.Combine(directory, "suppressions.json");
 
 		if (!File.Exists(path))
 		{
-			return added.Distinct().Order(StringComparer.Ordinal).ToArray();
+			return added.Except(ignored).Distinct().Order(StringComparer.Ordinal).ToArray();
 		}
 
 		using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
@@ -1078,13 +1090,14 @@ static class SegmentGenerator
 			|| !sentenceBreak.TryGetProperty("standard", out JsonElement standard)
 		)
 		{
-			return added.Distinct().Order(StringComparer.Ordinal).ToArray();
+			return added.Except(ignored).Distinct().Order(StringComparer.Ordinal).ToArray();
 		}
 
 		return standard
 			.EnumerateArray()
 			.Select(e => e.GetProperty("suppression").GetString()!)
 			.Concat(added)
+			.Except(ignored)
 			.Distinct()
 			.Order(StringComparer.Ordinal)
 			.ToArray();

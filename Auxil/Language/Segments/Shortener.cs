@@ -5,7 +5,7 @@ namespace Auxil.Language.Segments;
 
 /// <summary>
 /// Shortens text to a number of graphemes. The cut is at the last word boundary that fits, where a boundary has
-/// to be a UAX #29 word boundary and a grapheme boundary, so no emoji, flag or combining mark is ever split.
+/// to be a UAX #29 word boundary outside a tailored word (so "well-known" is never cut at the hyphen) and a grapheme boundary, so no emoji, flag or combining mark is ever split.
 /// Languages whose words are single characters (Japanese, Chinese) cut at any grapheme.
 /// </summary>
 internal static class Shortener
@@ -59,6 +59,9 @@ internal static class Shortener
 	{
 		WordBreakEnumerator words = new(text);
 		int wordEnd = words.MoveNext() ? words.End : text.Length;
+		WordRangeEnumerator joined = new(text);
+		int joinedStart = 0;
+		int joinedEnd = 0;
 		int index = 0;
 		int word = 0;
 
@@ -71,7 +74,14 @@ internal static class Shortener
 				wordEnd = words.End;
 			}
 
-			if (language.WordsAreCharacters || wordEnd == index)
+			while (joinedEnd < index && joined.MoveNext())
+			{
+				(joinedStart, joinedEnd) = (joined.Current.Start.Value, joined.Current.End.Value);
+			}
+
+			bool insideWord = joinedStart < index && index < joinedEnd;
+
+			if (language.WordsAreCharacters || (wordEnd == index && !insideWord))
 			{
 				word = index;
 			}

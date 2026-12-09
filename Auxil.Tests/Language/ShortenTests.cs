@@ -30,6 +30,10 @@ public sealed class ShortenTests
 		Languages.English.Shorten(text, maxLength).ShouldBeSameAs(text);
 
 	[Fact]
+	public void Shorten_NeverCutsAHyphenatedWord() =>
+		Languages.English.Shorten("I met a well-known man", 14).ShouldBe("I met a…");
+
+	[Fact]
 	public void Shorten_UsesACustomEllipsis() =>
 		Languages.English.Shorten("Hello wonderful world", 10, "...").ShouldBe("Hello...");
 

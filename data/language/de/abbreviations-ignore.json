@@ -1,0 +1,5 @@
+{
+  "language": "de",
+  "note": "CLDR German sentence break suppressions that are ordinary words, so a break after them is real. Single capital initials other than I stay.",
+  "words": ["Alt.", "Art.", "Best.", "Dir.", "Do.", "I.", "Port.", "So.", "Test.", "am."]
+}

@@ -22,8 +22,9 @@ public sealed class CapitalizeSentencesTests
 	[InlineData("   ", "   ")]
 	[InlineData("  indented. text", "  Indented. Text")]
 	[InlineData("wait... what", "Wait... What")]
-	[InlineData("pears etc. and more", "Pears etc. And more")]
-	[InlineData("at 5 p.m. on friday", "At 5 p.m. On friday")]
+	[InlineData("pears etc. and more", "Pears etc. and more")]
+	[InlineData("at 5 p.m. on friday", "At 5 p.m. on friday")]
+	[InlineData("go. now. so did i. then", "Go. Now. So did i. Then")]
 	public void CapitalizeSentences_CapitalizesEnglish(string text, string expected) =>
 		Languages.English.CapitalizeSentences(text).ShouldBe(expected);
 
