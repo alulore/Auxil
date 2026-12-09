@@ -1,0 +1,13 @@
+# CLDR data
+
+Source: <https://github.com/unicode-org/cldr-json>, release 49.0.0, downloaded 2026-12-09.
+Licence: Unicode License v3 (see `LICENSE` here, and `THIRD-PARTY-NOTICES.md` at the repo root).
+
+Files kept for the languages Auxil supports (en, fr, de, ru, el, ja, ko, zh):
+- `supplemental/plurals.json`, `supplemental/ordinals.json`: plural and ordinal categories
+- `main/<lang>/listPatterns.json`: "A, B and C" style list formats
+- `main/<lang>/numbers.json`: number symbols and formats
+- `rbnf/<lang>*.json|txt`: rule-based number spelling ("twenty-one", "twenty-first")
+
+The language code is generated from these files at build time; the build never downloads anything.
+To update: download the same paths from a newer cldr-json release, bump the version here and in THIRD-PARTY-NOTICES.md, and re-run the tests.
