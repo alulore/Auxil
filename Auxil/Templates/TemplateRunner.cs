@@ -1,0 +1,144 @@
+using System.Text;
+using Auxil.Randomness;
+
+namespace Auxil.Templates;
+
+internal static class TemplateRunner
+{
+	internal static void Run(
+		TemplateProgram program,
+		TemplateValues values,
+		StringBuilder builder,
+		Dice? dice,
+		BagSet<string, int>? bags,
+		int[]? forced,
+		bool[]? hits
+	)
+	{
+		Op[] ops = program.Ops;
+		int pc = 0;
+
+		while (pc < ops.Length)
+		{
+			Op op = ops[pc];
+			pc = op.Code switch
+			{
+				OpCode.Text => AppendText(program, op, builder, pc),
+				OpCode.Slot => AppendSlot(program, op, values, builder, pc),
+				OpCode.Jump => op.A,
+				OpCode.IfNot => Branch(program, op, values, hits, pc),
+				OpCode.Mark => Mark(hits, op.A, pc),
+				OpCode.Choice => Pick(program.Choices[op.A], op.A, dice, bags, forced),
+				_ => AllFilled(program.Optionals[op.A], values) ? pc + 1 : op.B,
+			};
+		}
+	}
+
+	private static int AppendText(TemplateProgram program, Op op, StringBuilder builder, int pc)
+	{
+		builder.Append(program.Texts[op.A]);
+
+		return pc + 1;
+	}
+
+	private static int AppendSlot(
+		TemplateProgram program,
+		Op op,
+		TemplateValues values,
+		StringBuilder builder,
+		int pc
+	)
+	{
+		SlotRef reference = program.Refs[op.A];
+		string value = values.Display(reference.Slot.Id, reference.Property);
+
+		foreach (TransformCall call in reference.Calls)
+		{
+			value = call.Transform.Function(value, Arguments(call, values));
+		}
+
+		builder.Append(value);
+
+		return pc + 1;
+	}
+
+	private static string[] Arguments(TransformCall call, TemplateValues values)
+	{
+		if (call.Args.Length == 0)
+		{
+			return [];
+		}
+
+		string[] args = new string[call.Args.Length];
+
+		for (int i = 0; i < args.Length; i++)
+		{
+			TransformArg arg = call.Args[i];
+			args[i] = arg.Slot >= 0 ? values.Display(arg.Slot, -1) : arg.Literal;
+		}
+
+		return args;
+	}
+
+	private static int Branch(
+		TemplateProgram program,
+		Op op,
+		TemplateValues values,
+		bool[]? hits,
+		int pc
+	)
+	{
+		if (!program.Exprs[op.A].Eval(values))
+		{
+			return op.B;
+		}
+
+		return Mark(hits, op.C, pc);
+	}
+
+	private static int Mark(bool[]? hits, int branch, int pc)
+	{
+		hits?[branch] = true;
+
+		return pc + 1;
+	}
+
+	private static int Pick(
+		ChoiceInfo choice,
+		int index,
+		Dice? dice,
+		BagSet<string, int>? bags,
+		int[]? forced
+	)
+	{
+		int option;
+
+		if (forced is not null)
+		{
+			option = forced[index];
+		}
+		else if (bags is not null)
+		{
+			option = bags.Next(choice.Key, choice.Candidates);
+		}
+		else
+		{
+			option = dice?.Range(0, choice.Starts.Length) ?? 0;
+		}
+
+		return choice.Starts[option];
+	}
+
+	private static bool AllFilled(DimKey[] keys, TemplateValues values)
+	{
+		foreach (DimKey key in keys)
+		{
+			if (!values.IsFilled(key))
+			{
+				return false;
+			}
+		}
+
+		return true;
+	}
+}
