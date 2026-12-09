@@ -33,6 +33,14 @@ FairChance crit = new(0.1, dice);       // 10% overall, but long dry spells cann
 string line = lines.Next(); bool hit = crit.Roll();
 ```
 
+`StableHash` keys a roll to a thing without keeping a `Dice`:
+
+```csharp
+ulong mood = StableHash.Of(seed.Value, "maren", "mood", 12);  // 12231417836353257660 on every machine
+double unit = StableHash.ToUnit(mood);  // 0.6630664895376075, always below 1
+string id = StableHash.ToShortId(mood);  // "n6zbkd", no i, l, o or u
+```
+
 ### Curves
 
 ```csharp

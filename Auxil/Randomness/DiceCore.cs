@@ -20,7 +20,9 @@ internal struct DiceCore
 
 	internal ulong NextBits() => Mix.Draw(Seed, Position++);
 
-	internal double NextDouble() => (NextBits() >> 11) * DOUBLE_SCALE;
+	internal static double ToUnit(ulong bits) => (bits >> 11) * DOUBLE_SCALE;
+
+	internal double NextDouble() => ToUnit(NextBits());
 
 	internal float NextFloat() => (NextBits() >> 40) * FLOAT_SCALE;
 

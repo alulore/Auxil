@@ -90,6 +90,44 @@ public sealed class CrossLanguageTests
 		"keyedRange.2=243",
 		"keyedRange.3=-391",
 		"keyedRange.4=-286",
+		"hash.text.Maren=9056709099791345978",
+		"hash.text.empty=17665956581633026203",
+		"hash.number.42=7760072293395518107",
+		"hash.number.neg1=7905036713375737238",
+		"hash.two.Maren_mood=17468865964943906413",
+		"hash.two.mood_Maren=515884628392442113",
+		"hash.three.Maren_mood_calm=12194900557163029404",
+		"hash.seedText.7_Maren=3440532712093620270",
+		"hash.seedTextTwo.7_Maren_mood=14021340383591710976",
+		"hash.seedTextNumber.7_Maren_12=391754952755317501",
+		"hash.seedTextTextNumber.7_Maren_mood_12=16031826998986848212",
+		"hash.combine.1_2=3209279177834883575",
+		"hash.combine.2_1=629860853125232786",
+		"hash.unit53.zero=0",
+		"hash.pick7.zero=6",
+		"hash.shortId1.zero=0",
+		"hash.shortId6.zero=000000",
+		"hash.shortId13.zero=0000000000000",
+		"hash.unit53.max=9007199254740991",
+		"hash.pick7.max=6",
+		"hash.shortId1.max=z",
+		"hash.shortId6.max=zzzzzz",
+		"hash.shortId13.max=zzzzzzzzzzzzy",
+		"hash.unit53.Maren=4422221240132493",
+		"hash.pick7.Maren=1",
+		"hash.shortId1.Maren=f",
+		"hash.shortId6.Maren=fpqy9w",
+		"hash.shortId13.Maren=fpqy9w8q3hmkm",
+		"hash.unit53.Bram=3818483848671650",
+		"hash.pick7.Bram=6",
+		"hash.shortId1.Bram=d",
+		"hash.shortId6.Bram=dj3j0t",
+		"hash.shortId13.Bram=dj3j0trbhma3j",
+		"hash.unit53.Isolde=426165402851236",
+		"hash.pick7.Isolde=1",
+		"hash.shortId1.Isolde=1",
+		"hash.shortId6.Isolde=1gec5t",
+		"hash.shortId13.Isolde=1gec5twyqmgh8",
 	];
 
 	[Fact]
@@ -133,7 +171,46 @@ public sealed class CrossLanguageTests
 		lines.AddRange(
 			Enumerable.Range(0, 5).Select(i => $"keyedRange.{i}={keyed.Range(-1000, 1000)}")
 		);
+		lines.AddRange(HashLines());
 
 		return lines;
 	}
+
+	private static List<string> HashLines()
+	{
+		ulong maren = StableHash.Of("Maren");
+		List<string> lines =
+		[
+			$"hash.text.Maren={maren}",
+			$"hash.text.empty={StableHash.Of("")}",
+			$"hash.number.42={StableHash.Of(42)}",
+			$"hash.number.neg1={StableHash.Of(-1)}",
+			$"hash.two.Maren_mood={StableHash.Of("Maren", "mood")}",
+			$"hash.two.mood_Maren={StableHash.Of("mood", "Maren")}",
+			$"hash.three.Maren_mood_calm={StableHash.Of("Maren", "mood", "calm")}",
+			$"hash.seedText.7_Maren={StableHash.Of(7UL, "Maren")}",
+			$"hash.seedTextTwo.7_Maren_mood={StableHash.Of(7UL, "Maren", "mood")}",
+			$"hash.seedTextNumber.7_Maren_12={StableHash.Of(7UL, "Maren", 12)}",
+			$"hash.seedTextTextNumber.7_Maren_mood_12={StableHash.Of(7UL, "Maren", "mood", 12)}",
+			$"hash.combine.1_2={StableHash.Combine(1UL, 2UL)}",
+			$"hash.combine.2_1={StableHash.Combine(2UL, 1UL)}",
+		];
+
+		lines.AddRange(HashSampleLines("zero", 0UL));
+		lines.AddRange(HashSampleLines("max", ulong.MaxValue));
+		lines.AddRange(HashSampleLines("Maren", maren));
+		lines.AddRange(HashSampleLines("Bram", StableHash.Of("Bram")));
+		lines.AddRange(HashSampleLines("Isolde", StableHash.Of("Isolde")));
+
+		return lines;
+	}
+
+	private static string[] HashSampleLines(string name, ulong hash) =>
+		[
+			$"hash.unit53.{name}={(long)(StableHash.ToUnit(hash) * 9007199254740992.0)}",
+			$"hash.pick7.{name}={StableHash.Pick(Enumerable.Range(0, 7).ToArray(), hash)}",
+			$"hash.shortId1.{name}={StableHash.ToShortId(hash, 1)}",
+			$"hash.shortId6.{name}={StableHash.ToShortId(hash)}",
+			$"hash.shortId13.{name}={StableHash.ToShortId(hash, 13)}",
+		];
 }

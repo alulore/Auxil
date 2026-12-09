@@ -101,4 +101,46 @@ for (let i = 0; i < 20; i++) {
 const keyed = new Dice(at(porth, "maren", 12n));
 for (let i = 0; i < 5; i++) add(`keyedRange.${i}`, keyed.range(-1000n, 1000n));
 
+// StableHash: Of, Combine, ToUnit (scaled by 2^53), Pick (a fresh Dice on the hash) and ToShortId.
+const ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz";
+const shortId = (h: bigint, length: number): string => {
+	let id = "";
+	for (let i = 0; i < length; i++) {
+		const shift = 59 - 5 * i;
+		const bits = shift >= 0 ? h >> BigInt(shift) : h << BigInt(-shift);
+		id += ALPHABET[Number(bits & 31n)];
+	}
+	return id;
+};
+const pick = (h: bigint, count: number): bigint => new Dice(h).range(0n, BigInt(count));
+
+add("hash.text.Maren", hashText("Maren"));
+add("hash.text.empty", hashText(""));
+add("hash.number.42", partOfNumber(42n));
+add("hash.number.neg1", partOfNumber(-1n));
+add("hash.two.Maren_mood", combine(hashText("Maren"), hashText("mood")));
+add("hash.two.mood_Maren", combine(hashText("mood"), hashText("Maren")));
+add("hash.three.Maren_mood_calm", at(hashText("Maren"), "mood", "calm"));
+add("hash.seedText.7_Maren", at(7n, "Maren"));
+add("hash.seedTextTwo.7_Maren_mood", at(7n, "Maren", "mood"));
+add("hash.seedTextNumber.7_Maren_12", at(7n, "Maren", 12n));
+add("hash.seedTextTextNumber.7_Maren_mood_12", at(7n, "Maren", "mood", 12n));
+add("hash.combine.1_2", combine(1n, 2n));
+add("hash.combine.2_1", combine(2n, 1n));
+
+const hashSamples: [string, bigint][] = [
+	["zero", 0n],
+	["max", MASK],
+	["Maren", hashText("Maren")],
+	["Bram", hashText("Bram")],
+	["Isolde", hashText("Isolde")],
+];
+for (const [name, h] of hashSamples) {
+	add(`hash.unit53.${name}`, h >> 11n);
+	add(`hash.pick7.${name}`, pick(h, 7));
+	add(`hash.shortId1.${name}`, shortId(h, 1));
+	add(`hash.shortId6.${name}`, shortId(h, 6));
+	add(`hash.shortId13.${name}`, shortId(h, 13));
+}
+
 console.log(lines.join("\n"));
