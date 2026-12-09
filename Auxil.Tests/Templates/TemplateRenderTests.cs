@@ -107,6 +107,15 @@ public sealed class TemplateRenderTests
 	}
 
 	[Fact]
+	public void Render_NullFromAUserTransformIsEmptyText()
+	{
+		TemplateSchema schema = new TemplateSchema().Text("w").Transform("nothing", ReturnsNull);
+		TemplateValues values = new TemplateValues(schema).Set("w", "x");
+
+		Template.Parse("a{w.nothing}b", schema).Render(values).ShouldBe("Ab");
+	}
+
+	[Fact]
 	public void Render_UserTransformRuns()
 	{
 		TemplateSchema schema = new TemplateSchema()
@@ -158,6 +167,11 @@ public sealed class TemplateRenderTests
 
 		template.Warnings.Select(warning => warning.Code).ShouldBe(["T028"]);
 	}
+
+	private static string ReturnsNull(string value, ReadOnlySpan<string> args) =>
+#pragma warning disable CS8603 // returning null is exactly what the test feeds the engine
+		default;
+#pragma warning restore CS8603
 
 	private static string WithCulture(string name, Func<string> action)
 	{

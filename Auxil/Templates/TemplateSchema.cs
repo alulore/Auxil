@@ -150,14 +150,14 @@ public sealed class TemplateSchema
 
 	/// <summary>Declares a transform that takes no arguments.</summary>
 	/// <param name="name">The transform name, used as {slot.name}.</param>
-	/// <param name="function">What the transform does.</param>
+	/// <param name="function">What the transform does. A null result is treated as empty text; an exception it throws is not caught and reaches the caller of Render.</param>
 	public TemplateSchema Transform(string name, TemplateTransform function) =>
 		Transform(name, 0, function);
 
 	/// <summary>Declares a transform with a fixed number of arguments, used as {slot.name(arg)}.</summary>
 	/// <param name="name">The transform name.</param>
 	/// <param name="argCount">How many arguments every use must give.</param>
-	/// <param name="function">What the transform does.</param>
+	/// <param name="function">What the transform does. A null result is treated as empty text; an exception it throws is not caught and reaches the caller of Render.</param>
 	public TemplateSchema Transform(string name, int argCount, TemplateTransform function)
 	{
 		ArgumentNullException.ThrowIfNull(name);

@@ -1,6 +1,6 @@
 # Template tools
 
-- `dotnet run tools/templates/check.cs -- <schema.json> <templates.json> [--strict]` loads a schema and a set of templates the way the game would, prints every error, warning and render issue, and exits 1 on any error. `--strict` also exits 1 on warnings and render issues. Exit 2 means the arguments were wrong.
+- `dotnet run tools/templates/check.cs -- <schema.json> <templates.json> [--strict] [--empty-slots]` loads a schema and a set of templates the way the game would, prints every error, warning and render issue, and exits 1 on any error. `--strict` also exits 1 on warnings and render issues, and `--empty-slots` turns on the C008 check. Exit 2 means the arguments were wrong.
 - `dotnet run -c Release tools/templates/bench.cs` times rendering (use Release, Debug numbers mean nothing).
 - `sample/` holds a working schema and templates (`schema.json`, `templates.json`, exits 0) and a deliberately broken set (`broken.json`, exits 1) that shows most of the codes below.
 
@@ -105,4 +105,4 @@ Errors stop the template. Warnings (W) let it load.
 | C005 | the output starts with a lowercase letter |
 | C006 | a repeated word, such as "the the" |
 | C007 | an `{if}`, `{else if}` or `{else}` branch no combination reaches (not reported when sampling) |
-| C008 | a text slot that may be empty but is not inside `[ ]` |
+| C008 | a text slot that may be empty but is not inside `[ ]` (off by default; `--empty-slots` or `ReportEmptySlots`) |

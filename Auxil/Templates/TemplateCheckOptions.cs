@@ -16,6 +16,6 @@ public sealed record TemplateCheckOptions
 	/// <summary>The text used for text slots that have a value.</summary>
 	public string SampleText { get; init; } = "Sample";
 
-	/// <summary>Reports text slots that can be empty but are not inside an optional.</summary>
-	public bool ReportEmptySlots { get; init; } = true;
+	/// <summary>Reports text slots that can be empty but are not inside an optional (C008). Off by default.</summary>
+	public bool ReportEmptySlots { get; init; }
 }

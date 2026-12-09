@@ -9,7 +9,7 @@ bool strict = args.Contains("--strict");
 if (files.Length != 2)
 {
 	Console.Error.WriteLine(
-		"usage: dotnet run tools/templates/check.cs -- <schema.json> <templates.json> [--strict]"
+		"usage: dotnet run tools/templates/check.cs -- <schema.json> <templates.json> [--strict] [--empty-slots]"
 	);
 
 	return 2;
@@ -44,7 +44,10 @@ foreach ((string name, string text) in templates)
 }
 
 IReadOnlyList<TemplateError> problems = library.Validate();
-IReadOnlyList<TemplateCheckIssue> issues = TemplateCheck.Run(library);
+IReadOnlyList<TemplateCheckIssue> issues = TemplateCheck.Run(
+	library,
+	new TemplateCheckOptions { ReportEmptySlots = args.Contains("--empty-slots") }
+);
 
 foreach (TemplateError problem in problems)
 {

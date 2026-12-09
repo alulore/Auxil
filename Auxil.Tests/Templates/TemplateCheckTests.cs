@@ -174,7 +174,10 @@ public sealed class TemplateCheckTests
 		TemplateLibrary library = new(TemplateKit.Schema());
 		library.Add("hi", "Hello {name}, meet {target.obj}[ and {target}]");
 
-		IReadOnlyList<TemplateCheckIssue> issues = TemplateCheck.Run(library);
+		IReadOnlyList<TemplateCheckIssue> issues = TemplateCheck.Run(
+			library,
+			new TemplateCheckOptions { ReportEmptySlots = true }
+		);
 
 		issues
 			.Select(issue => (issue.Code, issue.Input))

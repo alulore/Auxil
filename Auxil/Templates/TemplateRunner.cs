@@ -54,7 +54,8 @@ internal static class TemplateRunner
 
 		foreach (TransformCall call in reference.Calls)
 		{
-			value = call.Transform.Function(value, Arguments(call, values));
+			string? changed = call.Transform.Function(value, Arguments(call, values));
+			value = changed ?? string.Empty;
 		}
 
 		builder.Append(value);
