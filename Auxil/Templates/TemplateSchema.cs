@@ -33,7 +33,9 @@ public sealed class TemplateSchema
 
 	/// <summary>
 	/// The language of every template parsed with this schema. It decides which grammar transforms a template may
-	/// use: the number transforms work in every language, the others (articles, plurals, verbs) only in English.
+	/// use: <c>in_words</c>, <c>ordinal</c> and <c>ordinal_in_words</c> work in every language; <c>count</c> and
+	/// <c>count_in_words</c> in English, French, German, Japanese and Chinese; articles and plurals of noun slots and
+	/// <c>possessive_of</c> in English, French and German; the particles in Korean; the rest only in English.
 	/// </summary>
 	public ILanguage Language { get; }
 

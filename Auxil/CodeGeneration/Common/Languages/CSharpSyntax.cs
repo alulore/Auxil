@@ -3,7 +3,7 @@ using Auxil.CodeGeneration.Common.Syntax;
 namespace Auxil.CodeGeneration.Common.Languages;
 
 /// <summary>
-/// C# language profile: brace blocks, // comments, /// XML doc comments,
+/// C# language profile: brace blocks, // comments, /// XML doc comments in a summary element,
 /// semicolons, type-first parameters, return-type-before-name methods,
 /// namespaces, where-clause generics, full modifier support.
 /// </summary>
@@ -18,7 +18,7 @@ public static class CSharpSyntax
 			BlockOpen = " {",
 			BlockClose = "}",
 			LineCommentPrefix = "//",
-			DocComment = DocCommentTokens.LinePrefixStyle("/// "),
+			DocComment = new DocCommentTokens("/// <summary>", "/// ", "/// </summary>"),
 			StatementTerminator = ";",
 			ParameterStyle = ParameterStyle.TypeFirst,
 			ReturnTypeStyle = ReturnTypeStyle.BeforeName,

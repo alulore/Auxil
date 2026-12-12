@@ -33,7 +33,7 @@ public abstract class DeclarationScope<TLanguage, TScope, TParent> : ScopeBase<T
 	}
 
 	/// <summary>Sets the documentation comment rendered above the declaration.</summary>
-	/// <param name="text">The documentation text; may span multiple lines.</param>
+	/// <param name="text">The documentation text; may span multiple lines. C# wraps it in a <c>&lt;summary&gt;</c> element.</param>
 	public TScope Doc(string text)
 	{
 		Declaration.DocComment = new CodeComment { Text = text, IsDocumentation = true };

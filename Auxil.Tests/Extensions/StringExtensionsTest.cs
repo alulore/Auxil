@@ -93,7 +93,19 @@ public sealed class StringExtensionsTest
 					RemoveEmptyEntries = true,
 					IncludeAcronyms = true,
 				},
-				["Split", "with", "acronyms", "ABCT", "and"]
+				["Split", "with", "acronyms", "ABC", "Tand"]
+			},
+			{
+				"helloABCWorld",
+				[' '],
+				new ContextualStringSplitOptions { IncludeAcronyms = true },
+				["hello", "ABC", "World"]
+			},
+			{
+				"helloAWorld",
+				[' '],
+				new ContextualStringSplitOptions { IncludeAcronyms = true },
+				["hello", "A", "World"]
 			},
 			{
 				"Split with ABC123DEF",

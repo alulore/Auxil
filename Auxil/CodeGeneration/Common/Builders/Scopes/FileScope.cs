@@ -42,7 +42,7 @@ public sealed class FileScope<TLanguage> : IScope
 	}
 
 	/// <summary>Sets the file's documentation comment.</summary>
-	/// <param name="text">The documentation text; may span multiple lines.</param>
+	/// <param name="text">The documentation text; may span multiple lines. C# wraps it in a <c>&lt;summary&gt;</c> element.</param>
 	public FileScope<TLanguage> Doc(string text)
 	{
 		FileNode.DocComment = new CodeComment { Text = text, IsDocumentation = true };

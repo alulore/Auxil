@@ -165,6 +165,20 @@ public sealed class TemplateLibraryTests
 			.ShouldNotContain("the schema slot mood is not used by any template");
 	}
 
+	[Theory]
+	[InlineData("{if tie in [friend, lover]}close{end}", "tie")]
+	[InlineData("{if tie not in [friend, lover]}far{end}", "tie")]
+	[InlineData("{if level in [1, 3]}odd{end}", "level")]
+	public void Validate_SlotUsedOnlyInAnInListIsUsed(string text, string slot)
+	{
+		TemplateLibrary library = Library(("main", text));
+
+		library
+			.Validate()
+			.Select(error => error.Message)
+			.ShouldNotContain($"the schema slot {slot} is not used by any template");
+	}
+
 	[Fact]
 	public void Get_UnknownNameThrowsWithSuggestion()
 	{

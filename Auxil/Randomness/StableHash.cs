@@ -2,8 +2,8 @@ namespace Auxil.Randomness;
 
 /// <summary>
 /// Hashes text and numbers to a 64-bit value that is the same on every run, machine and .NET version,
-/// unlike <see cref="string.GetHashCode()" />. Use it to key a roll to a thing, such as an NPC's mood
-/// on a given day: <c>StableHash.Of(worldSeed, "Maren", "mood", day)</c>. It is well mixed but not
+/// unlike <see cref="string.GetHashCode()" />. Use it to key a roll to a thing, such as which variant
+/// a user sees on a given day: <c>StableHash.Of(seed, "user-42", "variant", day)</c>. It is well mixed but not
 /// cryptographic: never use it for secrets or passwords.
 /// </summary>
 /// <remarks>
@@ -106,7 +106,7 @@ public static class StableHash
 		return items[new DiceCore(hash).RangeInt(0, items.Count)];
 	}
 
-	/// <summary>Picks an item by the hash of a key, such as an NPC name.</summary>
+	/// <summary>Picks an item by the hash of a key, such as a user name.</summary>
 	/// <typeparam name="T">The item type.</typeparam>
 	/// <param name="items">The items, which must not be empty.</param>
 	/// <param name="key">The text to hash.</param>

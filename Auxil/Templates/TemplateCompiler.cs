@@ -370,7 +370,7 @@ internal sealed class TemplateCompiler
 
 		switch (expr.Kind)
 		{
-			case ExprKind.Flag:
+			case ExprKind.Flag or ExprKind.NumberIn or ExprKind.TextIn:
 				AddDim(new DimKey(expr.Slot, -1));
 				break;
 			case ExprKind.NumberToLiteral:

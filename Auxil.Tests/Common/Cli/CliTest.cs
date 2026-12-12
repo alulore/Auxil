@@ -73,6 +73,30 @@ public sealed class CliTest
 	}
 
 	[Fact]
+	public void Execute_CapturesEachLineOnceWithNoEmptyLineForTheEndOfAStream()
+	{
+		CliResult result = Echo("hello").Execute();
+
+		result.Output.ShouldBe("hello\n");
+		result.ErrorOutput.ShouldBeEmpty();
+	}
+
+	[Fact]
+	public void Execute_RaisesEventsOnlyForLinesTheProcessWrote()
+	{
+		CliCommand cli = Echo("hello");
+		List<string> lines = [];
+		List<string> errorLines = [];
+		cli.OutputReceived += (_, e) => lines.Add(e.Line);
+		cli.ErrorOutputReceived += (_, e) => errorLines.Add(e.Line);
+
+		cli.Execute();
+
+		lines.ShouldBe(["hello"]);
+		errorLines.ShouldBeEmpty();
+	}
+
+	[Fact]
 	public void SetArguments_WithParamsUsesArgumentList()
 	{
 		CliResult result = new CliCommand().Call("dotnet").SetArguments("--version").Execute();

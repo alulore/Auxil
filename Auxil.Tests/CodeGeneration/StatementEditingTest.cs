@@ -132,6 +132,76 @@ public sealed class StatementEditingTest
 	}
 
 	[Fact]
+	public void ReplacementKeepsTheIdForLaterEdits()
+	{
+		CodeBuilder<GDScript> code = new();
+		code.File("test.gd")
+			.Method("go")
+			.Body(b => b.Line("single()", id: "s"))
+			.EndMethod()
+			.EndFile();
+
+		code.ReplaceStatement("s", b => b.Line("first()").Line("second()"));
+		code.InsertBefore("s", b => b.Line("before()"));
+		code.Remove("s");
+
+		const string expected = """
+			func go():
+			    before()
+			    second()
+			""";
+
+		code.Render().Trim().ShouldBe(expected);
+	}
+
+	[Fact]
+	public void ReplacementWithItsOwnIdKeepsThatId()
+	{
+		CodeBuilder<GDScript> code = new();
+		code.File("test.gd")
+			.Method("go")
+			.Body(b => b.Line("single()", id: "s"))
+			.EndMethod()
+			.EndFile();
+
+		code.ReplaceStatement("s", b => b.Line("first()", id: "new"));
+
+		Should
+			.Throw<CodeBuilderException>(() => code.Remove("s"))
+			.Message.ShouldBe("No statement with id 's' found.");
+		code.InsertBefore("new", b => b.Line("before()"));
+
+		const string expected = """
+			func go():
+			    before()
+			    first()
+			""";
+
+		code.Render().Trim().ShouldBe(expected);
+	}
+
+	[Fact]
+	public void ReplacementThatPassesTheIdOnALaterStatementKeepsItThere()
+	{
+		CodeBuilder<GDScript> code = new();
+		code.File("test.gd")
+			.Method("go")
+			.Body(b => b.Line("single()", id: "s"))
+			.EndMethod()
+			.EndFile();
+
+		code.ReplaceStatement("s", b => b.Line("pre()").Line("main()", id: "s"));
+		code.Remove("s");
+
+		const string expected = """
+			func go():
+			    pre()
+			""";
+
+		code.Render().Trim().ShouldBe(expected);
+	}
+
+	[Fact]
 	public void NotFoundThrows()
 	{
 		CodeBuilder<GDScript> code = new();

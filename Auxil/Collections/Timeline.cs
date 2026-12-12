@@ -1,8 +1,8 @@
 namespace Auxil.Collections;
 
 /// <summary>
-/// Items scheduled for a time, handed out in time order when they are due, such as "Maren's market
-/// stall opens at 8.0" or "the storm arrives on day 12". Times are plain numbers that you pass in, in any
+/// Items scheduled for a time, handed out in time order when they are due, such as "the shop opens
+/// at 8.0" or "the report is due on day 12". Times are plain numbers that you pass in, in any
 /// unit (days, seconds, turns) as long as every call uses the same one; nothing here reads a clock.
 /// </summary>
 /// <remarks>

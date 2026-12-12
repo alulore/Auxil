@@ -31,4 +31,6 @@ internal sealed class Operand
 
 	internal static Operand OfText(string text, int start) =>
 		new(OperandKind.Text, start) { Text = text };
+
+	internal static Operand OfUnknown(int start) => new(OperandKind.Unknown, start);
 }

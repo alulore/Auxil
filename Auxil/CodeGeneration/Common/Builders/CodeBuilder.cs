@@ -52,7 +52,9 @@ public sealed class CodeBuilder<TLanguage>
 	/// <summary>
 	/// Replaces the statement with the given Id by one or more new
 	/// statements. The replacement may be of a different kind than the
-	/// original (e.g. replace a raw line with an If statement).
+	/// original (e.g. replace a raw line with an If statement). Unless a
+	/// new statement already carries the id, the first one takes it over,
+	/// so later edits by the same id still find it.
 	/// </summary>
 	public CodeBuilder<TLanguage> ReplaceStatement(
 		string id,
@@ -66,7 +68,14 @@ public sealed class CodeBuilder<TLanguage>
 
 		BodyBuilder<TLanguage> bodyBuilder = new([]);
 		configure(bodyBuilder);
+
 		parent.InsertRange(index, bodyBuilder.Statements);
+
+		if (bodyBuilder.Statements is [{ Id: null } first, ..] && FindStatementParent(id) is null)
+		{
+			first.Id = id;
+		}
+
 		return this;
 	}
 

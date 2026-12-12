@@ -3,7 +3,7 @@ namespace Auxil.Language;
 public sealed partial class English
 {
 	/// <summary>
-	/// The possessive of a noun or name: "Maren's", "James's" or, with
+	/// The possessive of a noun or name: "Sarah's", "James's" or, with
 	/// <see cref="PossessiveStyle.ApostropheOnlyAfterS" />, "James'". The apostrophe is the plain <c>'</c>. An all-caps
 	/// word gets <c>'S</c>, except an acronym (two to five capitals, as in <see cref="Plural" />): "NASA's". Leading and trailing white space is removed.
 	/// Pronouns are not handled here: use <see cref="Pronouns" /> (<see cref="PronounSet.Possessive" />).
@@ -12,7 +12,7 @@ public sealed partial class English
 	/// <param name="style">How a singular noun that ends in s is written.</param>
 	/// <param name="plural">
 	/// The noun is a plural. The method does not guess it. A plural ending in s takes only an apostrophe
-	/// ("wolves'", "Joneses'") and any other plural takes 's ("children's", "people's").
+	/// ("teachers'", "Joneses'") and any other plural takes 's ("children's", "people's").
 	/// </param>
 	/// <exception cref="ArgumentException">The noun is empty or white space.</exception>
 	public string Possessive(

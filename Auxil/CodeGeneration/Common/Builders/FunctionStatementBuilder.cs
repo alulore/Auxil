@@ -20,7 +20,7 @@ public sealed class FunctionStatementBuilder<TLanguage>
 	}
 
 	/// <summary>Sets the documentation comment rendered above the function.</summary>
-	/// <param name="text">The documentation text; may span multiple lines.</param>
+	/// <param name="text">The documentation text; may span multiple lines. C# wraps it in a <c>&lt;summary&gt;</c> element.</param>
 	public FunctionStatementBuilder<TLanguage> Doc(string text)
 	{
 		_function.DocComment = new CodeComment { Text = text, IsDocumentation = true };

@@ -1,7 +1,7 @@
 namespace Auxil.Common;
 
 /// <summary>
-/// A fixed rule about which tags must, may and must not be present, such as "a guard who is not asleep".
+/// A fixed rule about which tags must, may and must not be present, such as "an open issue that is not blocked".
 /// Build it once with <see cref="TagQuery.Create{T}" /> and check it as often as you like with
 /// <see cref="Matches(Tags{T})" />, which does not allocate. It never changes after it is built, so it can be
 /// shared freely.

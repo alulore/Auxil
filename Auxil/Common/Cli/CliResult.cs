@@ -7,10 +7,10 @@ public sealed record CliResult
 	/// <summary>The process exit code.</summary>
 	public int ExitCode { get; init; }
 
-	/// <summary>The captured standard output.</summary>
+	/// <summary>The captured standard output, each line followed by a line feed.</summary>
 	public string Output { get; init; } = string.Empty;
 
-	/// <summary>The captured standard error output.</summary>
+	/// <summary>The captured standard error output, each line followed by a line feed.</summary>
 	public string ErrorOutput { get; init; } = string.Empty;
 
 	/// <summary>The time the process started.</summary>

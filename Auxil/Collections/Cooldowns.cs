@@ -1,12 +1,12 @@
 namespace Auxil.Collections;
 
 /// <summary>
-/// Keeps track of things that cannot happen again for a while, such as "Maren will not tell that story
-/// for 3 more days". Times are plain numbers that you pass in, in any unit (days, seconds, turns) as long
+/// Keeps track of things that cannot happen again for a while, such as "do not send this user another
+/// reminder for 3 more days". Times are plain numbers that you pass in, in any unit (days, seconds, turns) as long
 /// as every call uses the same one; nothing here reads a clock. A cooldown that was started and has
 /// ended stays stored until <see cref="RemoveExpired(double)" /> is called. Not thread-safe.
 /// </summary>
-/// <typeparam name="TKey">The key type, such as an NPC id, a topic or a pair of them.</typeparam>
+/// <typeparam name="TKey">The key type, such as a user id, a topic or a pair of them.</typeparam>
 [PublicAPI]
 public sealed class Cooldowns<TKey>
 	where TKey : notnull
@@ -81,7 +81,7 @@ public sealed class Cooldowns<TKey>
 	/// <summary>Ends every cooldown.</summary>
 	public void ClearAll() => _endTimes.Clear();
 
-	/// <summary>Forgets every cooldown that has ended, so a long game does not keep them forever.</summary>
+	/// <summary>Forgets every cooldown that has ended, so a long-running process does not keep them forever.</summary>
 	/// <param name="now">The current time. Finite.</param>
 	public void RemoveExpired(double now)
 	{

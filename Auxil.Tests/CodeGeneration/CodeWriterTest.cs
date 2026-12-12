@@ -77,9 +77,9 @@ public sealed class CodeWriterTest
 	[Fact]
 	public void WriteDocCommentLinePrefixStyle()
 	{
-		CodeWriter writer = CreateWriter<CSharp>();
+		CodeWriter writer = CreateWriter<GDScript>();
 		writer.WriteDocComment("Line one.\nLine two.");
 
-		writer.ToString().ShouldBe("/// Line one.\n/// Line two.\n");
+		writer.ToString().ShouldBe("## Line one.\n## Line two.\n");
 	}
 }
