@@ -11,12 +11,13 @@
 		<Version>0.5.0</Version>
 		<Authors>UPhoricStudios</Authors>
 		<Company>UPhoricStudios</Company>
-		<Description>A modern .NET utility library: fluent string manipulation, text analysis, result types, semantic versions, async CLI execution, JSON helpers, regex building, fuzzy search, dummy data, and code generation. Built on .NET 11 with C# extension members.</Description>
-		<PackageTags>utility;extensions;cli;json;regex;dummy;lorem;fuzzy;semver;text;codegen</PackageTags>
+		<Description>A general-purpose .NET library: deterministic randomness and maths, grammar-aware text in many languages, templates and conditions, JSON data files with precise error messages, collections, grid pathfinding, procedural noise, text and string extensions, process execution, file watching and code generation.</Description>
+		<PackageTags>utility;extensions;random;deterministic;seed;language;grammar;i18n;templates;json;pathfinding;noise;text;fuzzy;cli;codegen</PackageTags>
 		<RepositoryUrl>https://github.com/alulore/Auxil</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageIcon>icon.png</PackageIcon>
 		<GeneratePackageOnBuild>false</GeneratePackageOnBuild>
 		<IncludeSymbols>true</IncludeSymbols>
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -26,6 +27,7 @@
 	<ItemGroup>
 		<None Include="..\README.md" Pack="true" PackagePath="\" />
 		<None Include="..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
+		<None Include="..\assets\png\auxil-128.png" Pack="true" PackagePath="\icon.png" Visible="false" />
 	</ItemGroup>
 
 	<ItemGroup>

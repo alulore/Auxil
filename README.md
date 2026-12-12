@@ -1,203 +1,138 @@
+![Auxil](https://raw.githubusercontent.com/alulore/Auxil/production/assets/png/auxil-128.png)
+
 # Auxil
 
-Auxil is a .NET utility library for shared application code. It collects the
-small pieces that are useful across projects, including extension methods,
-common result and version types, text and JSON helpers, process execution,
-file watching, code generation, and grid pathfinding.
+**A general-purpose library for .NET 11: seeded randomness, grammar-aware text, JSON data files, pathfinding and everyday extensions.**
 
-The library targets .NET 11. Its API is made up of ordinary
-types and extension members, so projects can use the parts they need without
-adopting a framework or a particular application structure.
+[![NuGet](https://img.shields.io/nuget/v/Auxil.svg)](https://www.nuget.org/packages/Auxil)
+[![.NET 11](https://img.shields.io/badge/.NET-11-512BD4.svg)](https://dotnet.microsoft.com/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/alulore/Auxil/blob/production/LICENSE)
 
-## Example
+Auxil covers the pieces most applications end up writing for themselves. Random numbers repeat exactly from a seed. Text is counted and cut the way a reader sees it. Sentences follow the grammar of the language they are written in. Data files report their mistakes with the file, line and column. You can use one namespace or all of them.
 
-```csharp
-using Auxil.Extensions;
-using Auxil.Language;
+## Principles
 
-string title = "hello world".ToPascalCase();
-int wordCount = Languages.English.CountWords("hello world");
-```
-
-### Randomness
-
-```csharp
-using Auxil.Randomness;
-
-Seed seed = Seed.From("Porthkennack").At("maren", "storm", 12);
-int damage = seed.Range(1, 7);          // same result on every platform
-Dice dice = seed.Dice();                // a stream of rolls
-double height = dice.Bell(170, 8);      // bell curve, never beyond 6 spreads
-ShuffleBag<string> lines = new(["Hello", "Hi", "Hey"], dice);  // no repeats until all are used
-FairChance crit = new(0.1, dice);       // 10% overall, but long dry spells cannot happen
-string line = lines.Next(); bool hit = crit.Roll();
-```
-
-`StableHash` keys a roll to a thing without keeping a `Dice`:
-
-```csharp
-ulong mood = StableHash.Of(seed.Value, "maren", "mood", 12);  // 12231417836353257660 on every machine
-double unit = StableHash.ToUnit(mood);  // 0.6630664895376075, always below 1
-string id = StableHash.ToShortId(mood);  // "n6zbkd", no i, l, o or u
-```
-
-### Collections
-
-```csharp
-using Auxil.Collections;
-
-RecentList<string> said = new(3);                  // remembers the last 3, newest first
-said.Add("Hello"); said.Add("Hi"); said.Add("Hey"); said.Add("Hello");   // Hello moves to the front
-double fresh = said.Freshness("Hey");              // 0.667: 1 for the newest, 0 if forgotten
-
-Cooldowns<string> story = new();
-story.Start("maren-lighthouse", now: 10, duration: 3);                   // times are yours: days, seconds, turns
-bool ready = story.IsReady("maren-lighthouse", 11.5);                    // false, 1.5 left
-
-Charges potions = new(max: 3, rechargeTime: 1, now: 0);
-potions.TryUse(0, 3);                              // all three used at day 0
-int count = potions.Available(2.5);                // 2, and the next one is 0.5 days away
-```
-
-### Ids, timelines, tags and data files
-
-```csharp
-using Auxil.Collections;
-using Auxil.Common;
-using Auxil.Data;
-
-Id<Npc> maren = Id<Npc>.Parse("maren");        // an Id<Npc> is not an Id<Place>: mixing them does not compile
-maren.ToDisplayString();                       // "npc:maren"
-maren.Hash;                                    // 3038709278392442549, StableHash of the key, for seeding
-Id<Npc>.Problem("Maren");                      // "id 'Maren' must be lower case, such as 'maren'"
-
-Timeline<string> timeline = new();
-timeline.Add(8.0, "stall opens");
-TimelineHandle storm = timeline.Add(12.0, "storm");
-timeline.Add(8.0, "bell rings");               // same time: comes out in the order added
-timeline.Cancel(storm);
-timeline.TakeDue(9.0);                         // ["stall opens", "bell rings"]; timeline.NextTime is null
-
-Tags<string> tags = Tags<string>.Unique();
-tags.Add("guard"); tags.Add("armed");
-TagQuery<string> onDuty = TagQuery.Create(all: ["guard"], none: ["asleep"]);   // build once, check often
-onDuty.Matches(tags);                          // true
-tags.Add("asleep");
-onDuty.Matches(tags);                          // false
-
-RegistryLoadResult<Npc> loaded = Registry<Npc>.Load("npcs");   // every .json file in the folder, one object or an array each
-Console.WriteLine(loaded);                     // every problem at once, with file:line:column:
-// unknown property 'hom' in npc in npcs/bad.json:2:20. Did you mean 'home'?
-// id 'Ines' must be lower case, such as 'ines' in npcs/bad.json:3:11
-// 'age' must be a whole number, but got "ten" in npcs/bad.json:4:25
-
-Registry<Place> places = Registry<Place>.Load("places").Registry;   // null when there were errors
-Registry<Npc> npcs = Registry<Npc>.Load("npcs").Registry;
-places.Get(market).Name;                       // "Market"; an unknown id throws and suggests "inn" for "inm"
-new RegistrySet(places, npcs).Validate();      // does every Id<Place> inside an NPC exist?
-// unknown place 'markt' in npcs/maren.json:3:11. Did you mean 'market'?
-```
-
-### Curves
-
-```csharp
-using Auxil.Maths;
-
-Curve grief = new(CurveShape.Smooth, (0, 1), (7, 1), (17, 0.6), (50, 0));
-double sorrow = grief.At(12);                                // 0.836, eases down between day 7 and 17
-double urgency = ScoreCurve.Logistic(0.6, 10).At(0.8);       // 0.881, a 0-1 utility score
-double wobble = ExactMath.Sin(1.0);                          // same bits on every machine
-```
-
-### Noise
-
-```csharp
-using Auxil.Procedural;
-
-Noise noise = new(Seed.From("Porthkennack"), frequency: 0.02);
-double height = noise.Layered(x, y);          // -1 to 1, same on every platform
-Cells regions = new(seed, cellSize: 64);      // Voronoi regions, with a stable Id each
-IReadOnlyList<Vector2> trees = Scatter.Points(seed.Dice(), 500, 500, minDistance: 6);
-```
-
-### Templates
-
-```csharp
-using Auxil.Language;
-using Auxil.Templates;
-
-TemplateSchema schema = new TemplateSchema()     // English; pass Languages.French and so on for another language (then Person takes that language's PronounForms)
-    .Person("target").Text("item").Number("wolves", 0).Flag("tired").Number("mood", 0, 1);
-TemplateLibrary library = new(schema);
-library.Add("greet", "{Hello|Hi}[ {target}]. {if tired}You look worn out.{else if mood > 0.7}You look great!{else}How are you?{end}");
-library.Add("scene", "{target.subject} found {item.with_article} and {target.verb(\"keep\")} it. {wolves.count_in_words(\"wolf\")} {wolves.verb(\"howl\")} at {target.owner} door.");
-library.Validate();                                    // every template error, at load time
-IReadOnlyList<TemplateCheckIssue> issues = TemplateCheck.Run(library);   // renders every input combination
-
-TemplateValues values = new TemplateValues(schema)
-    .Person("target", "Maren", Languages.English.Pronouns.She)
-    .Set("item", "old lantern").Set("wolves", 3).Set("tired", false).Set("mood", 0.8);
-string line = library.Get("greet").Render(values, dice);   // e.g. "Hi Maren. You look great!"
-string scene = library.Get("scene").Render(values);        // "She found an old lantern and keeps it. Three wolves howl at Maren's door."
-
-values.Person("target", "Sam", Languages.English.Pronouns.They).Set("wolves", 1);
-string again = library.Get("scene").Render(values);        // "They found an old lantern and keep it. One wolf howls at Sam's door."
-```
-
-### Conditions
-
-```csharp
-using Auxil.Conditions;
-
-ConditionSchema schema = new ConditionSchema()
-    .Flag("busy").Number("hunger", 0, 1).OneOf("tie", "none", "friend", "lover")
-    .Function("knows", (values, args) => rumours.Contains(args[0].Text), ConditionArg.OneOf("rumour", "secret"));
-Condition rule = Condition.Parse("hunger>0.6 and not busy and knows(rumour)", schema);   // every mistake found here, with suggestions
-ConditionValues values = new ConditionValues(schema).Set("hunger", 0.7).Set("busy", false);
-bool hungry = rule.Check(values);        // true; and/or stop at the first clause that decides
-string normal = rule.ToString();         // "hunger > 0.6 and not busy and knows(rumour)"
-// rule.Names: hunger, busy, knows.  Also: tie in [friend, lover], tie not in [friend, lover], gold in [1, 5]
-// Condition.Parse("knowz(rumour)", schema) -> "condition:1: error R006: unknown function knowz. Did you mean knows?"
-```
-
-Template `{if}` conditions use the same engine, so `schema.Function(...)` and `in [...]` also work in `{if knows(rumour)}`.
-
-### Language
-
-The game supplies a noun's facts (gender, plural, counter); `Auxil.Language` does the grammar.
-
-```csharp
-using Auxil.Language;
-
-Noun wolf = new("Wolf", Gender.Masculine, Plural: "Wölfe");
-Noun cat = new("猫", Counter: "只");
-
-Languages.German.WithArticle(wolf);                                  // der Wolf
-Languages.German.Possessive(Languages.German.Pronouns.She, wolf, plural: true);  // ihre Wölfe
-Languages.Korean.Direction("서울");                                   // 서울로
-Languages.Russian.ByCount(5, new PluralForms { One = "волк", Few = "волка", Many = "волков", Other = "волка" });  // волков
-Languages.Chinese.CountInWords(2, cat);                              // 两只猫
-```
+- **Deterministic.** Seeded randomness, hashing, noise and maths give the same results on every machine, operating system and runtime.
+- **Errors you can act on.** Messages give the location of a mistake and a "did you mean" suggestion. The data loader reports the problems in every file in one pass.
+- **Correct with real text.** Strings are measured in grapheme clusters, parsing uses the invariant culture, and grammar comes from Unicode CLDR data.
+- **No framework.** Plain types and extension members, with nothing to register or configure.
 
 ## Installation
-
-Auxil is published on [nuget.org](https://www.nuget.org/packages/Auxil), so it
-restores like any other package. No extra feed or token is needed:
 
 ```powershell
 dotnet add package Auxil
 ```
 
-## Development
+Auxil targets .NET 11 and is published on [nuget.org](https://www.nuget.org/packages/Auxil).
 
-Restore, build, and run the test suite with:
+## What's inside
 
-```bash
-dotnet test Auxil.sln
+| Area | What it gives you |
+| --- | --- |
+| [Randomness](https://github.com/alulore/Auxil/blob/production/docs/randomness.md) | Seeded dice, shuffle bags and stable hashes, identical on every platform. |
+| [Maths](https://github.com/alulore/Auxil/blob/production/docs/maths.md) | Curves, easing, fades and bit-identical trigonometry, exponentials, logarithms and powers. |
+| [Procedural](https://github.com/alulore/Auxil/blob/production/docs/procedural.md) | Seeded simplex noise, Voronoi regions and Poisson-disc point scattering. |
+| [Collections](https://github.com/alulore/Auxil/blob/production/docs/collections.md) | Recent lists, cooldowns, charges, timelines and tag queries, with caller-supplied time. |
+| [Data](https://github.com/alulore/Auxil/blob/production/docs/data.md) | Typed ids and JSON data files with precise, located error messages. |
+| [Templates](https://github.com/alulore/Auxil/blob/production/docs/templates.md) | Text templates with grammar, variants and conditions, checked when they are loaded. |
+| [Conditions](https://github.com/alulore/Auxil/blob/production/docs/conditions.md) | Rules written as text, checked against a schema, with clear errors and suggestions. |
+| [Language](https://github.com/alulore/Auxil/blob/production/docs/language.md) | Grammar, plurals, number spelling and word counting for eight languages, built on CLDR. |
+| [Text](https://github.com/alulore/Auxil/blob/production/docs/text.md) | Grapheme-aware string cutting, case conversion, parsing, fuzzy search and a fluent regex builder. |
+| [Extensions](https://github.com/alulore/Auxil/blob/production/docs/extensions.md) | Helpers for lists, arrays, dictionaries, enums, dates, XML and deep cloning. |
+| [JSON](https://github.com/alulore/Auxil/blob/production/docs/json.md) | Serialisation helpers, single-or-list reading and dot-path reads on JSON nodes. |
+| [Files](https://github.com/alulore/Auxil/blob/production/docs/files.md) | Directory copying and a debounced file watcher with batched change events. |
+| [Processes](https://github.com/alulore/Auxil/blob/production/docs/cli.md) | A fluent process runner with captured output, exit codes, streaming, timeouts and cancellation. |
+| [Notifications](https://github.com/alulore/Auxil/blob/production/docs/notifications.md) | An in-memory notification centre with read, dismiss, archive, expiry and change events. |
+| [Pathfinding](https://github.com/alulore/Auxil/blob/production/docs/pathfinding.md) | Grid pathfinding with five algorithms, multi-floor maps, an async pool and crowd flow fields. |
+| [Code generation](https://github.com/alulore/Auxil/blob/production/docs/code-generation.md) | Fluent, type-safe builders that write C#, TypeScript and GDScript source files. |
+| [Core types](https://github.com/alulore/Auxil/blob/production/docs/core-types.md) | Result types, semantic version numbers, string enum values and seeded dummy text. |
+
+## A closer look
+
+### Data files that explain their mistakes
+
+`Registry<T>` loads a folder of hand-written JSON definitions. It reports the problems in every file in one pass, each with its file, line and column, so you can fix a folder without reloading after each mistake. Here `Product` is a plain class with `Id`, `Name` and `Stock` properties.
+
+```csharp
+using Auxil.Data;
+
+RegistryLoadResult<Product> loaded = Registry<Product>.Load("data/broken");
+Console.WriteLine(loaded);
 ```
+
+```text
+id 'Bolt' must be lower case, such as 'bolt' in data/broken/bad.json:2:9
+duplicate product id 'widget' in data/broken/bad2.json:1:41. First defined in data/broken/bad2.json:1:3.
+expected an object, found a number in data/broken/bad2.json:1:78
+invalid JSON: Expected start of a property name or value, but instead reached end of data in data/broken/syntax.json:2:1
+'stock' must be a whole number, but got "ten" in data/broken/type.json:3:12
+unknown property 'nam' in product in data/broken/typo.json:1:17. Did you mean 'name'?
+```
+
+### Sentences with the right grammar
+
+Templates handle counts, verb agreement, pronouns and articles. Mistakes in a template are reported when it is loaded, not when a user first sees it.
+
+```csharp
+using Auxil.Language;
+using Auxil.Templates;
+
+TemplateSchema schema = new TemplateSchema().Person("user").Number("count", 0);
+TemplateLibrary library = new(schema);
+library.Add("ready", "{count.count_in_words(\"file\")} {count.verb(\"be\")} ready for {user}.");
+library.Validate();
+
+TemplateValues values = new TemplateValues(schema)
+    .Person("user", "Sam", Languages.English.Pronouns.They).Set("count", 3);
+library.Get("ready").Render(values);    // "Three files are ready for Sam."
+values.Set("count", 1);
+library.Get("ready").Render(values);    // "One file is ready for Sam."
+
+Noun city = new("Stadt", Gender.Feminine, Plural: "Städte");
+Languages.German.WithArticle(city);                                              // "die Stadt"
+Languages.German.Possessive(Languages.German.Pronouns.She, city, plural: true);  // "ihre Städte"
+```
+
+### Randomness you can replay
+
+A seed gives the same rolls on every machine, so generated content, test data and previews can be rebuilt from one number.
+
+```csharp
+using Auxil.Randomness;
+
+Seed seed = Seed.From("level-3").At("user-42");
+Dice dice = seed.Dice();
+dice.Range(1, 7);                    // 5, everywhere
+dice.Bell(170.0, 8.0);               // 171.5246997307986, a bell curve around 170
+ShuffleBag<string> tips = new(["Save often", "Try the search", "Press ? for help"], dice);
+tips.Next();                         // "Press ? for help", no repeats until all are used
+StableHash.ToShortId(StableHash.Of(seed.Value, "invite"));   // "a5c5q3"
+```
+
+### Text measured the way people read it
+
+Lengths and cuts work in grapheme clusters, so an emoji or an accented letter is never split. Parsing does not depend on the machine's culture.
+
+```csharp
+using Auxil.Extensions;
+using Auxil.Language;
+
+"a🙂b".Length;                         // 4
+"a🙂b".CountCharacters();              // 3
+"🙂🙂abc".Left(1);                     // "🙂"
+"XMLHttpRequest".ToCamelCase();        // "xmlHttpRequest"
+"1.5".Parse<double>();                 // 1.5, on every machine
+Languages.English.CountSentences("Mr. Smith went home. He slept.");   // 2
+```
+
+## Status
+
+Auxil is used across a number of projects and shared under the MIT licence. You are welcome to use it in your own work. The source is public for reference, and the project does not take issues or pull requests.
+
+Auxil is not yet at 1.0, so a minor version can contain breaking changes. Every one is listed, with its replacement, in the [changelog](https://github.com/alulore/Auxil/blob/production/CHANGELOG.md).
 
 ## License
 
-[MIT License](https://github.com/alulore/Auxil/blob/production/LICENSE)
+Auxil is released under the [MIT License](https://github.com/alulore/Auxil/blob/production/LICENSE).
 
-Language data comes from the [Unicode CLDR](https://cldr.unicode.org) and the [Unicode Character Database](https://www.unicode.org/ucd/), under the Unicode License v3. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Language data comes from the [Unicode CLDR](https://cldr.unicode.org) and the [Unicode Character Database](https://www.unicode.org/ucd/), under the Unicode License v3. See [third-party notices](https://github.com/alulore/Auxil/blob/production/THIRD-PARTY-NOTICES.md).
