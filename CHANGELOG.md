@@ -2,6 +2,20 @@
 
 All notable changes to Auxil are documented here.
 
+## Unreleased
+
+### Breaking changes
+
+- `ContextualSplit` with `IncludeAcronyms` gives the last capital of an acronym to the word that follows it: `"helloABCWorld"` is `hello`, `ABC`, `World` (was `hello`, `ABCW`, `orld`), and `"acronymsABCTand"` ends in `ABC`, `Tand` (was `ABCT`, `and`).
+- `CliCommand` no longer adds an empty line for the end of each redirected stream. `ErrorOutput` is `""` when the process wrote nothing to standard error, `Output` ends with one line feed per line written, and `OutputReceived` and `ErrorOutputReceived` fire only for lines the process wrote.
+- C# doc comments from the code builder's `Doc(...)` are wrapped in `<summary>` tags.
+
+### Fixes
+
+- `Condition.Parse` and `Condition.TryParse` report every unknown slot, function and value instead of stopping at the first: `"agee > 18 and suspendd"` reports both names. Any other error (syntax, type mismatch) still stops parsing at the first one. Template `{if}` conditions report errors the same way.
+- `CodeBuilder.ReplaceStatement` keeps the replaced statement's id on the first new statement (unless a new statement already carries it), so a later `InsertBefore`, `Remove` or `ReplaceStatement` by that id still works.
+- A template slot used only in `{if slot in [...]}` or `{if slot not in [...]}` no longer raises warning T025.
+
 ## 0.5.0 - 2026-12-09
 
 ### Breaking changes

@@ -90,8 +90,17 @@ internal sealed class ContextualSplitter(char[] separators, ContextualStringSpli
 
 		if (char.IsLetter(c) && char.IsLower(c) && _currentIsAcronym)
 		{
-			FlushWord();
 			_currentIsAcronym = false;
+			string acronym = _word.ToString();
+
+			if (acronym.Length > 1 && char.IsUpper(acronym[^1]))
+			{
+				AddWord(acronym[..^1]);
+				_word.Clear().Append(acronym[^1]).Append(c);
+				return true;
+			}
+
+			FlushWord();
 		}
 
 		return false;

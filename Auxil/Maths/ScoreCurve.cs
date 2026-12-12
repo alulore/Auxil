@@ -5,8 +5,8 @@ using System.Text.Json;
 namespace Auxil.Maths;
 
 /// <summary>
-/// Turns a 0 to 1 situation value (hunger, distance, health) into a 0 to 1 score. This is the response curve of
-/// utility AI: an NPC scores each option and picks the best. Pick a preset (<see cref="Logistic(double, double)" />
+/// Turns a 0 to 1 input value (load, distance, battery level) into a 0 to 1 score. This is the response curve of
+/// utility scoring: each option is scored and the best one is picked. Pick a preset (<see cref="Logistic(double, double)" />
 /// for "ignore until it matters, then jump"), or draw your own with <see cref="FromCurve(Curve)" />. Results are
 /// the same on every machine because they use <see cref="ExactMath" />. Immutable and thread-safe.
 /// </summary>

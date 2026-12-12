@@ -1,10 +1,10 @@
 namespace Auxil.Language;
 
 /// <summary>
-/// A noun and the facts about it that a grammar rule cannot work out from the spelling. The game supplies the
+/// A noun and the facts about it that a grammar rule cannot work out from the spelling. The caller supplies the
 /// facts and the language applies the grammar; Auxil keeps no noun dictionary.
 /// </summary>
-/// <param name="Text">The singular noun as written: "loup", "Wolf", "猫".</param>
+/// <param name="Text">The singular noun as written: "livre", "Buch", "猫".</param>
 /// <param name="Gender">
 /// The grammatical gender. Used by <see cref="French" /> and <see cref="German" /> for articles and possessives.
 /// </param>

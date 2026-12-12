@@ -3,9 +3,11 @@ using System.Diagnostics.CodeAnalysis;
 namespace Auxil.Conditions;
 
 /// <summary>
-/// A parsed and checked rule such as <c>hunger &gt; 0.6 and not busy and knows(rumour)</c>. Parsing finds every
-/// mistake up front, with the same quality of messages as templates (suggestions for unknown names, type
-/// mismatches, conditions that can never or always be true). It is immutable, so one instance can be checked from
+/// A parsed and checked rule such as <c>hunger &gt; 0.6 and not busy and knows(rumour)</c>. Parsing finds mistakes
+/// up front, with the same quality of messages as templates (suggestions for unknown names, type mismatches,
+/// conditions that can never or always be true). Every unknown slot, function and value is reported and parsing
+/// goes on past it; any other error, such as a syntax error or a type mismatch, stops parsing, so only the first
+/// one is reported. It is immutable, so one instance can be checked from
 /// many threads, each with its own <see cref="ConditionValues" />.
 /// </summary>
 /// <remarks>
@@ -46,7 +48,10 @@ public sealed class Condition
 	/// </summary>
 	public IReadOnlyList<string> Names => _names;
 
-	/// <summary>Parses a condition, throwing a <see cref="ConditionException" /> that holds every error.</summary>
+	/// <summary>
+	/// Parses a condition, throwing a <see cref="ConditionException" /> that holds the errors: every unknown slot,
+	/// function and value, and the first other error, since a syntax error or a type mismatch stops parsing.
+	/// </summary>
 	/// <param name="text">The condition text.</param>
 	/// <param name="schema">The names the condition may use.</param>
 	/// <param name="source">A name shown in error messages.</param>
@@ -72,7 +77,10 @@ public sealed class Condition
 	/// <param name="text">The condition text.</param>
 	/// <param name="schema">The names the condition may use.</param>
 	/// <param name="condition">The condition, or null when there are errors.</param>
-	/// <param name="errors">Every problem found, warnings included, in text order.</param>
+	/// <param name="errors">
+	/// The problems found, warnings included, in text order: every unknown slot, function and value, and the first
+	/// other error, since a syntax error or a type mismatch stops parsing.
+	/// </param>
 	/// <param name="source">A name shown in error messages.</param>
 	/// <returns>True when the condition has no errors. Warnings may still be listed.</returns>
 	public static bool TryParse(

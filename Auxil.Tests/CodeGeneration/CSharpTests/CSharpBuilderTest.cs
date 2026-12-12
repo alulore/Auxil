@@ -288,7 +288,7 @@ public sealed class CSharpBuilderTest
 			.EndFile();
 
 		string result = cs.Render().Trim();
-		result.ShouldContain("/// Finds a value.");
+		result.ShouldContain("/// <summary>\n    /// Finds a value.\n    /// </summary>");
 		result.ShouldContain("[Obsolete]");
 		result.ShouldContain("T Find<T>();");
 		cs.Warnings.ShouldContain(
@@ -308,7 +308,7 @@ public sealed class CSharpBuilderTest
 				.EndEnum()
 		);
 
-		result.ShouldContain("/// Application state.");
+		result.ShouldContain("/// <summary>\n/// Application state.\n/// </summary>\n[Flags]");
 		result.ShouldContain("[Flags]");
 		result.ShouldContain("public enum State");
 	}
@@ -326,7 +326,9 @@ public sealed class CSharpBuilderTest
 			.EndFile();
 
 		string result = cs.Render().Trim();
-		result.ShouldBe("/// Generated declarations.\n[Generated]\nusing System;\n\nclass C\n{\n}");
+		result.ShouldBe(
+			"/// <summary>\n/// Generated declarations.\n/// </summary>\n[Generated]\nusing System;\n\nclass C\n{\n}"
+		);
 	}
 
 	[Fact]
@@ -587,8 +589,10 @@ public sealed class CSharpBuilderTest
 		);
 
 		const string expected = """
+			/// <summary>
 			/// The player character.
 			/// Second line.
+			/// </summary>
 			class Player
 			{
 			}

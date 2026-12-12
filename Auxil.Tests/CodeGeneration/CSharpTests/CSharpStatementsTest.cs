@@ -440,8 +440,10 @@ public sealed class CSharpStatementsTest
 			{
 			    void Run()
 			    {
+			        /// <summary>
 			        /// Doubles a value.
 			        /// Second line.
+			        /// </summary>
 			        int Helper(int x)
 			        {
 			            return x * 2;

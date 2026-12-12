@@ -204,14 +204,20 @@ public sealed class CliCommand
 
 		process.OutputDataReceived += (_, args) =>
 		{
-			outputBuilder.AppendWithNewLine(args.Data);
-			OnOutputReceived(args.Data);
+			if (args.Data is string line)
+			{
+				outputBuilder.AppendWithNewLine(line);
+				OutputReceived?.Invoke(this, new CliOutputEventArgs(line));
+			}
 		};
 
 		process.ErrorDataReceived += (_, args) =>
 		{
-			errorsBuilder.AppendWithNewLine(args.Data);
-			OnErrorOutputReceived(args.Data);
+			if (args.Data is string line)
+			{
+				errorsBuilder.AppendWithNewLine(line);
+				ErrorOutputReceived?.Invoke(this, new CliOutputEventArgs(line));
+			}
 		};
 
 		return process;
@@ -289,12 +295,6 @@ public sealed class CliCommand
 			);
 		}
 	}
-
-	private void OnOutputReceived(string? message) =>
-		OutputReceived?.Invoke(this, new CliOutputEventArgs(message ?? string.Empty));
-
-	private void OnErrorOutputReceived(string? message) =>
-		ErrorOutputReceived?.Invoke(this, new CliOutputEventArgs(message ?? string.Empty));
 
 	private static CancellationTokenSource? CreateTimeoutSource(
 		TimeSpan? timeout,

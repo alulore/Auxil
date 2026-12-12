@@ -4,7 +4,7 @@ namespace Auxil.Common.Text;
 [PublicAPI]
 public sealed record RegexResult
 {
-	/// <summary>The index of the first character of the match.</summary>
+	/// <summary>The index just past the last character of the match.</summary>
 	public int EndIndex { get; init; }
 
 	/// <summary>The captured group values keyed by group name, including <c>"0"</c> for the whole match.</summary>

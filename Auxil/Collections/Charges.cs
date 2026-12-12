@@ -1,9 +1,10 @@
 namespace Auxil.Collections;
 
 /// <summary>
-/// A number of uses where one comes back every <c>rechargeTime</c>: three potions that each take a day
-/// to brew, an NPC who can tell three stories a week. Times are plain numbers that you pass in, in any unit
-/// as long as every call uses the same one; nothing here reads a clock or ticks.
+/// A number of uses where one comes back every <c>rechargeTime</c>: three retries that each come back an
+/// hour after use, an API allowance of ten requests that refills one per second. Times are plain numbers
+/// that you pass in, in any unit as long as every call uses the same one; nothing here reads a clock or
+/// ticks.
 /// </summary>
 /// <remarks>
 /// <para>

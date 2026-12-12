@@ -4,8 +4,8 @@ using System.Diagnostics.CodeAnalysis;
 namespace Auxil.Collections;
 
 /// <summary>
-/// A fixed-size memory of the most recent items, newest first: the last greetings an NPC used, the last
-/// places visited. Adding an item that is already remembered moves it to the newest place, so there are
+/// A fixed-size memory of the most recent items, newest first: the last files opened, the last
+/// messages shown. Adding an item that is already remembered moves it to the newest place, so there are
 /// no duplicates, and adding to a full list forgets the oldest. Use <see cref="Freshness(T)" /> to turn
 /// how recent an item is into a 0 to 1 number. Not thread-safe. Operations take time proportional to the
 /// capacity, which is meant to be small; <see cref="Add(T)" /> does not allocate.

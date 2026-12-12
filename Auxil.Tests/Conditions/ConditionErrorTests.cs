@@ -67,15 +67,42 @@ public sealed class ConditionErrorTests
 			)
 			.Message.ShouldStartWith("rule 7:10: error R004");
 
-	[Fact]
-	public void Parse_ThrowsOneExceptionWithTheErrors()
-	{
-		ConditionException exception = Should.Throw<ConditionException>(() =>
-			Condition.Parse("hungr > 1 and knowz(rumour)", ConditionKit.Schema())
-		);
+	[Theory]
+	[InlineData("hungr > 1 and knowz(rumour)", new[] { "R004", "R006" })]
+	[InlineData("hungr > 1 and busyy", new[] { "R004", "R004" })]
+	[InlineData("tie == \"lvoer\" and tirde", new[] { "R003", "R004" })]
+	[InlineData("tie in [friend, lvoer] or knows(rumuor)", new[] { "R003", "R003" })]
+	[InlineData("not hungr and both(busy, nope)", new[] { "R004", "R004" })]
+	[InlineData("knowz(rumour) and richer_than(gld)", new[] { "R006", "R004" })]
+	[InlineData("hungr > 1 and", new[] { "R004", "R001" })]
+	public void Parse_ReportsEveryUnknownNameAndThenTheFirstSyntaxError(
+		string text,
+		string[] codes
+	) =>
+		Should
+			.Throw<ConditionException>(() => Condition.Parse(text, ConditionKit.Schema()))
+			.Errors.Select(error => error.Code)
+			.ShouldBe(codes);
 
-		exception.Errors.Count.ShouldBe(1);
-	}
+	[Theory]
+	[InlineData("busy ) hungr")]
+	[InlineData("busy and and hungr")]
+	public void Parse_StopsAtTheFirstSyntaxError(string text) =>
+		Should
+			.Throw<ConditionException>(() => Condition.Parse(text, ConditionKit.Schema()))
+			.Errors.Select(error => error.Code)
+			.ShouldBe(["R001"]);
+
+	[Theory]
+	[InlineData("hungr == \"high\"")]
+	[InlineData("not hungr")]
+	[InlineData("hungr in [friend]")]
+	[InlineData("gold > hungr")]
+	public void Parse_AnUnknownNameCausesNoFurtherErrors(string text) =>
+		Should
+			.Throw<ConditionException>(() => Condition.Parse(text, ConditionKit.Schema()))
+			.Errors.Select(error => error.Code)
+			.ShouldBe(["R004"]);
 
 	[Fact]
 	public void Parse_RejectsTooDeepNesting() =>

@@ -12,6 +12,7 @@ internal sealed class ExpressionParser
 	private int _index;
 	private int _depth;
 	private bool _failed;
+	private bool _unknownName;
 
 	private ExpressionParser(
 		string text,
@@ -51,7 +52,7 @@ internal sealed class ExpressionParser
 				parser.Current.Start
 			);
 		}
-		if (parser._failed || expr is null)
+		if (parser._failed || parser._unknownName || expr is null)
 		{
 			return null;
 		}
@@ -199,9 +200,15 @@ internal sealed class ExpressionParser
 			return ParseCall(word);
 		}
 
-		string? close = Suggest.Closest(word.Text, _schema.SlotList.Select(item => item.Name));
+		ReportUnknownSlot(word);
 
-		return FailNull<Operand>(
+		return Operand.OfUnknown(word.Start);
+	}
+
+	private void ReportUnknownSlot(Token word)
+	{
+		string? close = Suggest.Closest(word.Text, _schema.SlotList.Select(item => item.Name));
+		ReportUnknown(
 			ConditionIssue.UnknownSlot,
 			close is null
 				? $"unknown slot {_diagnostics.SlotName(word.Text)}"
@@ -222,6 +229,11 @@ internal sealed class ExpressionParser
 	{
 		bool negate = IsWord("not");
 		_index += negate ? 2 : 1;
+
+		if (left.Kind == OperandKind.Unknown)
+		{
+			return ParseList() is null ? null : Placeholder();
+		}
 
 		if (left.Slot is not ConditionSlot slot)
 		{
@@ -343,13 +355,14 @@ internal sealed class ExpressionParser
 					.FirstOrDefault(value => Array.IndexOf(slot.Values, value) < 0)
 				: null;
 
-		return unknown is null
-			? Expr.TextIn(slot.Id, [.. items.Select(item => item.Text)])
-			: FailNull<Expr>(
-				ConditionIssue.UnknownValue,
-				UnknownMemberMessage(slot, unknown),
-				start
-			);
+		if (unknown is not null)
+		{
+			ReportUnknown(ConditionIssue.UnknownValue, UnknownMemberMessage(slot, unknown), start);
+
+			return Placeholder();
+		}
+
+		return Expr.TextIn(slot.Id, [.. items.Select(item => item.Text)]);
 	}
 
 	private static string UnknownMemberMessage(ConditionSlot slot, string value)
@@ -366,14 +379,16 @@ internal sealed class ExpressionParser
 		if (!_schema.TryGetFunction(word.Text, out ConditionFunctionInfo? function))
 		{
 			string? close = Suggest.Closest(word.Text, _schema.FunctionNames);
-
-			return FailNull<Operand>(
+			ReportUnknown(
 				ConditionIssue.UnknownFunction,
 				close is null
 					? $"unknown function {word.Text}"
 					: $"unknown function {word.Text}. Did you mean {close}?",
 				word.Start
 			);
+			_index++;
+
+			return ReadCallTokens(word) is null ? null : Operand.OfUnknown(word.Start);
 		}
 
 		_index++;
@@ -506,13 +521,13 @@ internal sealed class ExpressionParser
 		string? close = Suggest.Closest(token.Text, declared.Values);
 		string message =
 			$"{where} is \"{token.Text}\", but it must be one of: {string.Join(", ", declared.Values)}";
-		Fail(
+		ReportUnknown(
 			ConditionIssue.UnknownValue,
 			close is null ? message : $"{message}. Did you mean \"{close}\"?",
 			token.Start
 		);
 
-		return null;
+		return new CallArg(declared.Kind, -1, token.Text, 0);
 	}
 
 	private CallArg? ResolveSlotArg(ConditionArg declared, Token token, string where)
@@ -524,16 +539,9 @@ internal sealed class ExpressionParser
 
 		if (!_schema.TryGetSlot(token.Text, out ConditionSlot? slot))
 		{
-			string? close = Suggest.Closest(token.Text, _schema.SlotList.Select(item => item.Name));
-			Fail(
-				ConditionIssue.UnknownSlot,
-				close is null
-					? $"unknown slot {_diagnostics.SlotName(token.Text)}"
-					: $"unknown slot {_diagnostics.SlotName(token.Text)}. Did you mean {_diagnostics.SlotName(close)}?",
-				token.Start
-			);
+			ReportUnknownSlot(token);
 
-			return null;
+			return new CallArg(declared.Kind, -1, string.Empty, 0);
 		}
 
 		bool fits = declared.Kind switch
@@ -583,6 +591,11 @@ internal sealed class ExpressionParser
 			return operand.Condition;
 		}
 
+		if (operand.Kind == OperandKind.Unknown)
+		{
+			return Placeholder();
+		}
+
 		if (operand.Slot is ConditionSlot slot)
 		{
 			return slot.Kind == ConditionKind.Flag
@@ -612,6 +625,11 @@ internal sealed class ExpressionParser
 	private Expr? BuildComparison(Operand left, Token opToken, Operand right)
 	{
 		CompareOp op = ReadOp(opToken.Text);
+
+		if (left.Kind == OperandKind.Unknown || right.Kind == OperandKind.Unknown)
+		{
+			return Placeholder();
+		}
 
 		if (left.Kind == OperandKind.Condition || right.Kind == OperandKind.Condition)
 		{
@@ -701,13 +719,18 @@ internal sealed class ExpressionParser
 
 		if (right.Kind == OperandKind.Text)
 		{
-			return Array.IndexOf(slot.Values, right.Text) >= 0
-				? Expr.TextToLiteral(slot.Id, op, right.Text)
-				: FailNull<Expr>(
+			if (Array.IndexOf(slot.Values, right.Text) < 0)
+			{
+				ReportUnknown(
 					ConditionIssue.UnknownValue,
 					UnknownValueMessage(slot, op, right.Text),
 					start
 				);
+
+				return Placeholder();
+			}
+
+			return Expr.TextToLiteral(slot.Id, op, right.Text);
 		}
 
 		return right.Slot is { Kind: ConditionKind.OneOf or ConditionKind.Text } other
@@ -783,6 +806,17 @@ internal sealed class ExpressionParser
 		Fail(code, message, index);
 
 		return null;
+	}
+
+	private static Expr Placeholder() => Expr.Constant(true);
+
+	private void ReportUnknown(ConditionIssue code, string message, int index)
+	{
+		if (!_failed)
+		{
+			_unknownName = true;
+			_diagnostics.Error(code, message, index);
+		}
 	}
 
 	private void Fail(ConditionIssue code, string message, int index)

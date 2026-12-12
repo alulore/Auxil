@@ -6,4 +6,5 @@ internal enum OperandKind
 	Slot,
 	Number,
 	Text,
+	Unknown,
 }
