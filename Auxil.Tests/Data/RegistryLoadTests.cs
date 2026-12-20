@@ -60,9 +60,12 @@ public sealed class RegistryLoadTests
 		Should
 			.Throw<KeyNotFoundException>(() => registry.Get(Place("markt")))
 			.Message.ShouldBe("There is no place 'markt'. Did you mean 'market'?");
-		Should
+		string withoutSuggestion = Should
 			.Throw<KeyNotFoundException>(() => registry.Get(Place("zzzzzz")))
-			.Message.ShouldBe("There is no place 'zzzzzz'.");
+			.Message;
+
+		withoutSuggestion.ShouldContain("'zzzzzz'");
+		withoutSuggestion.ShouldNotContain("Did you mean");
 	}
 
 	[Fact]

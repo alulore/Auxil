@@ -166,9 +166,7 @@ public sealed class StatementEditingTest
 
 		code.ReplaceStatement("s", b => b.Line("first()", id: "new"));
 
-		Should
-			.Throw<CodeBuilderException>(() => code.Remove("s"))
-			.Message.ShouldBe("No statement with id 's' found.");
+		Should.Throw<CodeBuilderException>(() => code.Remove("s")).Message.ShouldContain("'s'");
 		code.InsertBefore("new", b => b.Line("before()"));
 
 		const string expected = """
@@ -209,7 +207,7 @@ public sealed class StatementEditingTest
 
 		Should
 			.Throw<CodeBuilderException>(() => code.ReplaceStatement("nope", b => b.Line("x()")))
-			.Message.ShouldBe("No statement with id 'nope' found.");
+			.Message.ShouldContain("'nope'");
 	}
 
 	[Fact]

@@ -48,16 +48,25 @@ public sealed class ConditionErrorTests
 		ConditionKit.First("knows(rumuor)").Message.ShouldContain("Did you mean \"rumour\"?");
 
 	[Fact]
-	public void Parse_SaysWhichArgumentIsWrong() =>
-		ConditionKit
-			.First("both(busy, gold)")
-			.Message.ShouldBe("argument 2 of both must be a flag slot, but gold is a number");
+	public void Parse_SaysWhichArgumentIsWrong()
+	{
+		ConditionError error = ConditionKit.First("both(busy, gold)");
+
+		error.Code.ShouldBe("R007");
+		error.Position.ShouldBe(11);
+		error.Message.ShouldContain("argument 2 of both");
+		error.Message.ShouldContain("gold is a number");
+	}
 
 	[Fact]
-	public void Parse_ReportsTheArgumentCount() =>
-		ConditionKit
-			.First("knows(rumour, secret)")
-			.Message.ShouldBe("function knows takes 1 argument but got 2");
+	public void Parse_ReportsTheArgumentCount()
+	{
+		ConditionError error = ConditionKit.First("knows(rumour, secret)");
+
+		error.Code.ShouldBe("R007");
+		error.Position.ShouldBe(0);
+		error.Message.ShouldContain("knows takes 1 argument but got 2");
+	}
 
 	[Fact]
 	public void Parse_LocatesTheErrorAndUsesTheSource() =>

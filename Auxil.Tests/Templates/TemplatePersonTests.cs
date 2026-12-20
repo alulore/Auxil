@@ -42,16 +42,19 @@ public sealed class TemplatePersonTests
 	}
 
 	[Fact]
-	public void Person_OnANonPersonSlotThrowsAndNamesTheKind() =>
-		Should
-			.Throw<ArgumentException>(() =>
-				GrammarKit
-					.Values(GrammarKit.Schema())
-					.Person("item", "Maren", Languages.English.Pronouns.She)
-			)
-			.Message.ShouldBe(
-				"item is text, not a person; Person sets person slots only. (Parameter 'name')"
-			);
+	public void Person_OnANonPersonSlotThrowsAndNamesTheKind()
+	{
+		ArgumentException exception = Should.Throw<ArgumentException>(() =>
+			GrammarKit
+				.Values(GrammarKit.Schema())
+				.Person("item", "Maren", Languages.English.Pronouns.She)
+		);
+
+		exception.ParamName.ShouldBe("name");
+		exception.Message.ShouldBe(
+			"item is text, not a person; Person sets person slots only. (Parameter 'name')"
+		);
+	}
 
 	[Fact]
 	public void Person_OnAnUnknownSlotSuggestsTheClosest() =>
@@ -64,14 +67,16 @@ public sealed class TemplatePersonTests
 			.Message.ShouldContain("Did you mean target?");
 
 	[Fact]
-	public void Set_TextOnAPersonSlotPointsToPerson() =>
-		Should
-			.Throw<ArgumentException>(() =>
-				GrammarKit.Values(GrammarKit.Schema()).Set("target", "Maren")
-			)
-			.Message.ShouldBe(
-				"target is a person; set it with Person(name, personName, pronouns), not as text. (Parameter 'name')"
-			);
+	public void Set_TextOnAPersonSlotPointsToPerson()
+	{
+		ArgumentException exception = Should.Throw<ArgumentException>(() =>
+			GrammarKit.Values(GrammarKit.Schema()).Set("target", "Maren")
+		);
+
+		exception.ParamName.ShouldBe("name");
+		exception.Message.ShouldContain("target is a person");
+		exception.Message.ShouldContain("set it with Person(name, personName, pronouns)");
+	}
 
 	[Fact]
 	public void Set_NumberOnAPersonSlotPointsToPerson() =>

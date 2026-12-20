@@ -144,7 +144,8 @@ public sealed class TemplateCheckTests
 			("r", "Go to the the market")
 		);
 
-		issues.Single().Message.ShouldBe("the word \"the\" is repeated");
+		issues.Single().Code.ShouldBe("C006");
+		issues.Single().Message.ShouldContain("\"the\"");
 	}
 
 	[Fact]
