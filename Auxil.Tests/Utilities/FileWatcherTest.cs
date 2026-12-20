@@ -129,18 +129,61 @@ public sealed class FileWatcherTest : IDisposable
 	}
 
 	[Fact]
-	public async Task MultipleWrites_CoalesceIntoOneBurst()
+	public async Task Changes_AreDeliveredAsOneBurstOnceTheQuietPeriodEnds()
 	{
-		using FileWatcherHarness slow = new(
-			new FileWatcherOptions { Debounce = TimeSpan.FromSeconds(1) }
+		ManualClock clock = new();
+		using FileWatcherHarness harness = new(
+			new FileWatcherOptions { Debounce = TimeSpan.FromMilliseconds(100) },
+			clock
 		);
 
-		await slow.WriteAllAsync(["f0.txt", "f1.txt", "f2.txt"]);
-		await slow.WaitForPathsAsync("f0.txt", "f1.txt", "f2.txt");
-		slow.Watcher.Stop();
+		harness.Watcher.EnqueueEvent(FileWatcherEventKind.Created, harness.PathOf("f0.txt"), null);
+		await clock.NextTimerAsync();
+		clock.Advance(TimeSpan.FromMilliseconds(99));
+		harness.Watcher.EnqueueEvent(FileWatcherEventKind.Created, harness.PathOf("f1.txt"), null);
+		await clock.NextTimerAsync();
+		clock.Advance(TimeSpan.FromMilliseconds(99));
+		harness.Watcher.EnqueueEvent(FileWatcherEventKind.Created, harness.PathOf("f2.txt"), null);
+		await clock.NextTimerAsync();
 
-		slow.Bursts.Count.ShouldBe(1);
-		slow.Bursts[0].Events.Select(e => e.RelativePath).Distinct().Count().ShouldBe(3);
+		harness.Bursts.ShouldBeEmpty("each change starts the quiet period again");
+
+		clock.Advance(TimeSpan.FromMilliseconds(100));
+		await harness.WaitForPathsAsync("f0.txt", "f1.txt", "f2.txt");
+		harness.Watcher.Stop();
+
+		harness.Bursts.Count.ShouldBe(1);
+		harness
+			.Bursts[0]
+			.Events.Select(e => e.RelativePath)
+			.ShouldBe(["f0.txt", "f1.txt", "f2.txt"]);
+	}
+
+	[Fact]
+	public async Task ChangesAfterAQuietPeriod_ArriveInTheNextBurst()
+	{
+		ManualClock clock = new();
+		using FileWatcherHarness harness = new(
+			new FileWatcherOptions { Debounce = TimeSpan.FromMilliseconds(100) },
+			clock
+		);
+
+		harness.Watcher.EnqueueEvent(FileWatcherEventKind.Created, harness.PathOf("one.txt"), null);
+		await clock.NextTimerAsync();
+		clock.Advance(TimeSpan.FromMilliseconds(100));
+		await harness.WaitForPathsAsync("one.txt");
+
+		harness.Watcher.EnqueueEvent(FileWatcherEventKind.Created, harness.PathOf("two.txt"), null);
+		await clock.NextTimerAsync();
+		clock.Advance(TimeSpan.FromMilliseconds(100));
+		await harness.WaitForPathsAsync("two.txt");
+
+		harness
+			.Bursts.Select(b => b.Events.Select(e => e.RelativePath).ToArray())
+			.ShouldBe([
+				["one.txt"],
+				["two.txt"],
+			]);
 	}
 
 	[Fact]
@@ -294,7 +337,10 @@ public sealed class FileWatcherTest : IDisposable
 	[Fact]
 	public async Task Start_DuringTimedOutStopIsRejectedUntilDispatcherExits()
 	{
-		using FileWatcherHarness harness = new(new FileWatcherOptions { Debounce = Debounce });
+		using FileWatcherHarness harness = new(
+			new FileWatcherOptions { Debounce = Debounce },
+			stopTimeout: TimeSpan.FromMilliseconds(50)
+		);
 		TaskCompletionSource callbackStarted = new(
 			TaskCreationOptions.RunContinuationsAsynchronously
 		);

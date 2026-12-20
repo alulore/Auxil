@@ -13,6 +13,8 @@ namespace Auxil.Utilities;
 public sealed class FileWatcher : IDisposable
 {
 	private readonly FileWatcherOptions _options;
+	private readonly TimeProvider _time;
+	private readonly TimeSpan _stopTimeout;
 	private readonly ConcurrentQueue<FileWatcherEventArgs> _events = new();
 	private readonly ConcurrentQueue<Exception> _errors = new();
 	private readonly ManualResetEventSlim _signal = new(false);
@@ -26,10 +28,25 @@ public sealed class FileWatcher : IDisposable
 
 	/// <summary>Creates a watcher for the given directory. The directory must exist when <see cref="Start"/> is called.</summary>
 	public FileWatcher(string directory, FileWatcherOptions? options = null)
+		: this(
+			directory ?? throw new ArgumentNullException(nameof(directory)),
+			options,
+			TimeProvider.System,
+			TimeSpan.FromSeconds(2)
+		) { }
+
+	/// <summary>Creates a watcher whose quiet period runs on <paramref name="time"/> and whose <see cref="Stop"/> waits at most <paramref name="stopTimeout"/> for a handler to finish. Tests use this to control the clock.</summary>
+	internal FileWatcher(
+		string directory,
+		FileWatcherOptions? options,
+		TimeProvider time,
+		TimeSpan stopTimeout
+	)
 	{
-		ArgumentNullException.ThrowIfNull(directory);
 		Directory = Path.GetFullPath(directory);
 		_options = options ?? new FileWatcherOptions();
+		_time = time;
+		_stopTimeout = stopTimeout;
 	}
 
 	/// <summary>Raised with a batch of changes after the directory has been quiet for <see cref="FileWatcherOptions.Debounce"/>.</summary>
@@ -186,7 +203,7 @@ public sealed class FileWatcher : IDisposable
 
 		if (dispatcher is not null && dispatcher != Thread.CurrentThread)
 		{
-			dispatcher.Join(TimeSpan.FromSeconds(2));
+			dispatcher.Join(_stopTimeout);
 		}
 	}
 
@@ -258,7 +275,27 @@ public sealed class FileWatcher : IDisposable
 			return true;
 		}
 
-		return !_stopping && _signal.Wait(_options.Debounce);
+		return !_stopping && WaitForWorkOrQuiet();
+	}
+
+	/// <summary>True when work arrived before the debounce period ended, false when the directory stayed quiet for all of it.</summary>
+	private bool WaitForWorkOrQuiet()
+	{
+		bool quiet = false;
+		using ITimer timer = _time.CreateTimer(
+			_ =>
+			{
+				Volatile.Write(ref quiet, true);
+				SignalWork();
+			},
+			null,
+			_options.Debounce,
+			Timeout.InfiniteTimeSpan
+		);
+
+		_signal.Wait();
+
+		return !Volatile.Read(ref quiet);
 	}
 
 	private List<FileWatcherEventArgs> DrainEvents()
