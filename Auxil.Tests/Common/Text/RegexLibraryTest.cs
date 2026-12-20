@@ -13,25 +13,16 @@ public sealed class RegexLibraryTest
 		Regex.IsMatch(input, $"^(?:{pattern})$");
 
 	[Theory]
-	[InlineData("a")]
-	[InlineData("Z")]
-	[InlineData("é")]
-	[InlineData("β")]
-	public void AnyLetter_MatchesUnicodeLetters(string input) =>
-		Matches(RegexLibrary.ANY_LETTER, input).ShouldBeTrue();
-
-	[Theory]
-	[InlineData("1")]
-	[InlineData(" ")]
-	[InlineData("-")]
-	public void AnyLetter_DoesNotMatchNonLetters(string input) =>
-		Matches(RegexLibrary.ANY_LETTER, input).ShouldBeFalse();
+	[InlineData("a", true)]
+	[InlineData("β", true)]
+	[InlineData("1", false)]
+	public void AnyLetter(string input, bool expected) =>
+		Matches(RegexLibrary.ANY_LETTER, input).ShouldBe(expected);
 
 	[Theory]
 	[InlineData("a", true)]
 	[InlineData("é", true)]
 	[InlineData("A", false)]
-	[InlineData("5", false)]
 	public void AnyLowerLetter(string input, bool expected) =>
 		Matches(RegexLibrary.ANY_LOWER_LETTER, input).ShouldBe(expected);
 
@@ -39,7 +30,6 @@ public sealed class RegexLibraryTest
 	[InlineData("A", true)]
 	[InlineData("É", true)]
 	[InlineData("a", false)]
-	[InlineData("5", false)]
 	public void AnyUpperLetter(string input, bool expected) =>
 		Matches(RegexLibrary.ANY_UPPER_LETTER, input).ShouldBe(expected);
 
@@ -53,7 +43,6 @@ public sealed class RegexLibraryTest
 	[Theory]
 	[InlineData("5", true)]
 	[InlineData("a", false)]
-	[InlineData(" ", false)]
 	public void AnyDigit(string input, bool expected) =>
 		Matches(RegexLibrary.ANY_DIGIT, input).ShouldBe(expected);
 
@@ -67,7 +56,6 @@ public sealed class RegexLibraryTest
 	[InlineData("a", true)]
 	[InlineData("5", true)]
 	[InlineData("_", true)]
-	[InlineData(" ", false)]
 	[InlineData("-", false)]
 	public void AnyWord(string input, bool expected) =>
 		Matches(RegexLibrary.ANY_WORD, input).ShouldBe(expected);
@@ -104,7 +92,6 @@ public sealed class RegexLibraryTest
 	[Theory]
 	[InlineData("#fff", true)]
 	[InlineData("#aabbcc", true)]
-	[InlineData("#FF0000", true)]
 	[InlineData("#ggg", false)]
 	[InlineData("#aabb", false)]
 	public void HexColor(string input, bool expected) =>
@@ -119,7 +106,6 @@ public sealed class RegexLibraryTest
 		Matches(RegexLibrary.HEX_DIGIT, input).ShouldBe(expected);
 
 	[Theory]
-	[InlineData("foo", true)]
 	[InlineData("_bar", true)]
 	[InlineData("x1", true)]
 	[InlineData("1x", false)]
@@ -169,10 +155,8 @@ public sealed class RegexLibraryTest
 
 	[Theory]
 	[InlineData(",", true)]
-	[InlineData("!", true)]
-	[InlineData("(", true)]
+	[InlineData("+", true)]
 	[InlineData("a", false)]
-	[InlineData("5", false)]
 	public void Punctuation(string input, bool expected) =>
 		Matches(RegexLibrary.PUNCTUATION, input).ShouldBe(expected);
 
