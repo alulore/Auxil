@@ -14,6 +14,7 @@ public sealed class TemplateRenderTests
 	[InlineData("{name.lower.cap}", "Jory")]
 	[InlineData("{name.suffix(\"-san\")}", "Jory-san")]
 	[InlineData("{name.suffix(target)}", "JoryMaren")]
+	[InlineData("{target.suffix(name)}", "MarenJory")]
 	[InlineData("{name.suffix(3)}", "Jory3")]
 	[InlineData("{name.suffix(\"a, b\")}", "Jorya, b")]
 	[InlineData("{name.exclaim.exclaim}", "Jory!!")]
