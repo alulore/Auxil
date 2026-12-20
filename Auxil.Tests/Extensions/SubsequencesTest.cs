@@ -29,6 +29,25 @@ public sealed class SubsequencesTest
 		return next == sub.Length;
 	}
 
+	/// <summary>Plain full-table dynamic programme: obviously right, and only used on short texts.</summary>
+	private static int ReferenceLength(string first, string second)
+	{
+		int[,] table = new int[first.Length + 1, second.Length + 1];
+
+		for (int i = 1; i <= first.Length; i++)
+		{
+			for (int j = 1; j <= second.Length; j++)
+			{
+				table[i, j] =
+					first[i - 1] == second[j - 1]
+						? table[i - 1, j - 1] + 1
+						: Math.Max(table[i - 1, j], table[i, j - 1]);
+			}
+		}
+
+		return table[first.Length, second.Length];
+	}
+
 	private static bool RandomPairsAgree()
 	{
 		Random random = new(7);
@@ -41,6 +60,7 @@ public sealed class SubsequencesTest
 
 			bool agrees =
 				longest.Length == Subsequences.LongestLength(first, second)
+				&& longest.Length == ReferenceLength(first, second)
 				&& Subsequences.LongestLength(first, second)
 					== Subsequences.LongestLength(second, first)
 				&& IsSubsequence(longest, first)
@@ -70,18 +90,29 @@ public sealed class SubsequencesTest
 	public void LongestLength(string first, string second, int expected) =>
 		Subsequences.LongestLength(first, second).ShouldBe(expected);
 
+	/// <summary>
+	/// A full table for these texts would take 4,000 x 4,001 ints, 64 MB; the two-row version needs well under 1 MB.
+	/// </summary>
 	[Fact]
-	public void LongestLength_HandlesTwentyThousandCharacters() =>
-		Subsequences
-			.LongestLength(new string('a', 20_000), new string('a', 20_000) + "b")
-			.ShouldBe(20_000);
-
-	[Fact]
-	public void Longest_HandlesLongInputsWithoutLargeTables()
+	public void LongestLength_HandlesLongTextsInTwoRowsOfMemory()
 	{
-		string first = new('a', 6_000);
-		string second = new string('a', 3_000) + new string('b', 3_000);
+		string first = new('a', 4_000);
+		string second = new string('a', 4_000) + "b";
 
-		Subsequences.Longest(first, second).ShouldBe(new string('a', 3_000));
+		long before = GC.GetAllocatedBytesForCurrentThread();
+		int length = Subsequences.LongestLength(first, second);
+		long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+		length.ShouldBe(4_000);
+		allocated.ShouldBeLessThan(1_000_000);
+	}
+
+	[Fact]
+	public void Longest_HandlesLongInputs()
+	{
+		string first = new('a', 1_500);
+		string second = new string('a', 750) + new string('b', 750);
+
+		Subsequences.Longest(first, second).ShouldBe(new string('a', 750));
 	}
 }

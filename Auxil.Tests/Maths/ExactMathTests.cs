@@ -5,8 +5,13 @@ namespace Auxil.Tests.Maths;
 /// <summary>Accuracy against Math.*, golden values, special values and exact cases for ExactMath.</summary>
 public sealed class ExactMathTests
 {
-	private const int SAMPLES = 1_000_000;
 	private const double MAX_RELATIVE_ERROR = 4e-16;
+
+	/// <summary>
+	/// Stratified, so every slice of each range is hit evenly. Deliberately broken tables and series
+	/// were still caught by every accuracy test with 20,000 samples; the million-sample sweep lives in tools/maths/accuracy.cs.
+	/// </summary>
+	private const int SAMPLES = 100_000;
 
 	[Fact]
 	public void Exp_IsWithinTwoUlpOfMathExp() =>
@@ -361,7 +366,7 @@ public sealed class ExactMathTests
 		for (int i = 0; i < SAMPLES; i++)
 		{
 			double exponent = Math.Floor(
-				minExponent + ((maxExponent - minExponent) * NextUnit(ref state))
+				minExponent + ((maxExponent - minExponent) * Stratum(i, ref state))
 			);
 			yield return (1.0 + NextUnit(ref state)) * Math.ScaleB(1.0, (int)exponent);
 		}
@@ -386,7 +391,7 @@ public sealed class ExactMathTests
 		return WorstRelativeError(
 			exact,
 			reference,
-			Enumerable.Range(0, SAMPLES).Select(_ => min + ((max - min) * NextUnit(ref state)))
+			Enumerable.Range(0, SAMPLES).Select(i => min + ((max - min) * Stratum(i, ref state)))
 		);
 	}
 
@@ -426,7 +431,7 @@ public sealed class ExactMathTests
 
 		for (int i = 0; i < SAMPLES; i++)
 		{
-			double first = firstMin + ((firstMax - firstMin) * NextUnit(ref state));
+			double first = firstMin + ((firstMax - firstMin) * Stratum(i, ref state));
 			double second = secondMin + ((secondMax - secondMin) * NextUnit(ref state));
 			second = wholeSecond ? Math.Round(second) : second;
 			double expected = reference(first, second);
@@ -442,6 +447,13 @@ public sealed class ExactMathTests
 
 		return worst;
 	}
+
+	/// <summary>
+	/// The i-th of SAMPLES equal slices of 0 to 1, with a random point inside it, so the whole range
+	/// is covered evenly however few samples there are.
+	/// </summary>
+	private static double Stratum(int index, ref ulong state) =>
+		(index + NextUnit(ref state)) / SAMPLES;
 
 	private static double NextUnit(ref ulong state)
 	{
