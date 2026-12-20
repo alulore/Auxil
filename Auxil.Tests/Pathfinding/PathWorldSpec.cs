@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Auxil.Pathfinding;
 
 namespace Auxil.Tests.Pathfinding;
@@ -33,6 +34,9 @@ public sealed class PathWorldSpec
 	public bool[] LinkedUp { get; }
 
 	public int Size => Blocked.Length;
+
+	/// <summary>Searches already run on this world, by source tile; see <see cref="PathOracle.SharedDistances"/>.</summary>
+	internal ConcurrentDictionary<int, Lazy<int[]>> Remembered { get; } = new();
 
 	public bool HasExtraCosts => Extra.Any(cost => cost != 0);
 
@@ -83,6 +87,17 @@ public sealed class PathWorldSpec
 	/// <summary>Cost of the legal step: 10 straight or vertical, 14 diagonal, plus the target's extra cost.</summary>
 	public int StepCost(PathPoint from, PathPoint to) =>
 		(from.X != to.X && from.Y != to.Y ? 14 : 10) + Extra[Index(to)];
+
+	/// <summary>A copy of this world with one more blocked tile.</summary>
+	public PathWorldSpec WithBlocked(PathPoint tile)
+	{
+		PathWorldSpec copy = new(Width, Height, Layers);
+		Array.Copy(Blocked, copy.Blocked, Size);
+		Array.Copy(Extra, copy.Extra, Size);
+		Array.Copy(LinkedUp, copy.LinkedUp, Size);
+		copy.Blocked[Index(tile)] = true;
+		return copy;
+	}
 
 	/// <summary>Builds the real map; only valid for one layer.</summary>
 	public PathMap BuildMap()

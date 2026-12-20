@@ -2,7 +2,11 @@ using Auxil.Pathfinding;
 
 namespace Auxil.Tests.Pathfinding;
 
-/// <summary>One start/goal question on a world, with the reference answer worked out up front.</summary>
+/// <summary>
+/// One start/goal question on a world, with the reference answer worked out up front by one
+/// search from the start. Pass <c>shared</c> only for worlds nothing edits: the search is then kept
+/// and reused by every other test that asks the same question of the same world.
+/// </summary>
 public sealed class QueryCase
 {
 	public QueryCase(
@@ -10,7 +14,8 @@ public sealed class QueryCase
 		PathPoint start,
 		PathPoint goal,
 		CostGuarantee guarantee,
-		string label
+		string label,
+		bool shared = false
 	)
 	{
 		Spec = spec;
@@ -18,11 +23,21 @@ public sealed class QueryCase
 		Goal = goal;
 		Guarantee = guarantee;
 		Label = $"{label} {start} -> {goal}";
-		Expected = ExpectedStatus();
-		Optimal =
-			Expected == PathStatus.Found
-				? PathOracle.Distance(spec, start, goal)
-				: PathOracle.Unreachable;
+		Expected = EndpointStatus();
+		Optimal = PathOracle.Unreachable;
+		if (Expected != PathStatus.Found)
+		{
+			return;
+		}
+
+		int[] distances = shared
+			? PathOracle.SharedDistances(spec, start)
+			: PathOracle.Distances(spec, start);
+		Optimal = distances[spec.Index(goal)];
+		if (Optimal == PathOracle.Unreachable)
+		{
+			Expected = PathStatus.NoPath;
+		}
 	}
 
 	public PathWorldSpec Spec { get; }
@@ -40,7 +55,8 @@ public sealed class QueryCase
 	/// <summary>Cheapest possible cost, or <see cref="PathOracle.Unreachable"/> when no route exists.</summary>
 	public int Optimal { get; }
 
-	private PathStatus ExpectedStatus()
+	/// <summary>Found when both ends are walkable tiles of the world; the search then decides.</summary>
+	private PathStatus EndpointStatus()
 	{
 		if (
 			!Spec.Contains(Start.X, Start.Y, Start.Layer)
@@ -60,8 +76,6 @@ public sealed class QueryCase
 			return PathStatus.GoalBlocked;
 		}
 
-		return PathOracle.Distance(Spec, Start, Goal) == PathOracle.Unreachable
-			? PathStatus.NoPath
-			: PathStatus.Found;
+		return PathStatus.Found;
 	}
 }

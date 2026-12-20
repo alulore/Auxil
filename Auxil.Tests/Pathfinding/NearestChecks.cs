@@ -11,7 +11,7 @@ public static class NearestChecks
 		for (int world = 0; world < OracleScale.Worlds(worlds); world++)
 		{
 			ulong seed = (ulong)(world * 6151 + (int)kind * 17);
-			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);
+			PathWorldSpec spec = PathWorldGenerator.Shared(seed, kind);
 			using Pathfinder finder = spec.BuildFinder(PathfinderAlgorithm.Default);
 			Dice dice = new Seed(seed).At("nearest").Dice();
 			for (int query = 0; query < 6; query++)
@@ -69,7 +69,7 @@ public static class NearestChecks
 			return PathStatus.Invalid;
 		}
 
-		int[] distances = PathOracle.Distances(spec, start);
+		int[] distances = PathOracle.SharedDistances(spec, start);
 		return usable.Any(goal => distances[spec.Index(goal)] != PathOracle.Unreachable)
 			? PathStatus.Found
 			: PathStatus.NoPath;
@@ -83,7 +83,7 @@ public static class NearestChecks
 		string label
 	)
 	{
-		int[] distances = PathOracle.Distances(spec, start);
+		int[] distances = PathOracle.SharedDistances(spec, start);
 		int best = goals
 			.Where(spec.IsWalkable)
 			.Select(goal => distances[spec.Index(goal)])
