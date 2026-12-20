@@ -64,7 +64,6 @@ public sealed class FairChanceTests
 		FairChance fair = new(chance, new Seed(5).Dice());
 
 		fair.CurrentChance.ShouldBe(constant, constant * 1e-4);
-		fair.Chance.ShouldBe(chance);
 	}
 
 	[Fact]

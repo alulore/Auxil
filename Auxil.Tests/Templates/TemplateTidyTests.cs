@@ -67,10 +67,10 @@ public sealed class TemplateTidyTests
 	public void Render_NoneKeepsTheTextAsItIs() =>
 		RenderWith(TemplateTidy.None, "  hello ,  world .  ").ShouldBe("  hello ,  world .  ");
 
-	[Theory]
-	[InlineData("hello  world", "Hello  world")]
-	public void Render_CollapseSpacesCanBeSwitchedOff(string text, string expected) =>
-		RenderWith(new TemplateTidy { CollapseSpaces = false }, text).ShouldBe(expected);
+	[Fact]
+	public void Render_CollapseSpacesCanBeSwitchedOff() =>
+		RenderWith(new TemplateTidy { CollapseSpaces = false }, "hello  world")
+			.ShouldBe("Hello  world");
 
 	[Theory]
 	[InlineData("it ends. then more! and more? yes", "It ends. Then more! And more? Yes")]
