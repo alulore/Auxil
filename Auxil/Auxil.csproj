@@ -27,7 +27,12 @@
 	<ItemGroup>
 		<None Include="..\README.md" Pack="true" PackagePath="\" />
 		<None Include="..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
-		<None Include="..\assets\png\auxil-128.png" Pack="true" PackagePath="\icon.png" Visible="false" />
+		<None
+			Include="..\assets\png\auxil-128.png"
+			Pack="true"
+			PackagePath="\icon.png"
+			Visible="false"
+		/>
 	</ItemGroup>
 
 	<ItemGroup>
@@ -39,4 +44,50 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="Auxil.Tests" />
 	</ItemGroup>
+
+	<!-- Build-time gate: fails the build when a committed generated language file no longer matches its data. Only a check, never a write, and only in a repository checkout (a packed library carries none of this). -->
+	<PropertyGroup>
+		<LanguageGeneratorFile>$(MSBuildThisFileDirectory)..\tools\language\generate.cs</LanguageGeneratorFile>
+		<LanguageGeneratorStamp>$(BaseIntermediateOutputPath)language-generated.stamp</LanguageGeneratorStamp>
+		<LanguageGeneratorHost>$(DOTNET_HOST_PATH)</LanguageGeneratorHost>
+		<LanguageGeneratorHost Condition="'$(LanguageGeneratorHost)' == ''"
+			>dotnet</LanguageGeneratorHost>
+	</PropertyGroup>
+
+	<ItemGroup Condition="Exists('$(LanguageGeneratorFile)')">
+		<LanguageGeneratorInput Include="$(LanguageGeneratorFile)" />
+		<LanguageGeneratorInput Include="$(MSBuildThisFileDirectory)..\data\cldr\**;$(MSBuildThisFileDirectory)..\data\language\**;$(MSBuildThisFileDirectory)..\data\unicode\**" />
+		<LanguageGeneratorInput Include="$(MSBuildThisFileDirectory)Language\Generated\*.g.cs;$(MSBuildThisFileDirectory)..\Auxil.Tests\Language\Generated\*.g.cs" />
+	</ItemGroup>
+
+	<Target
+		Name="CheckGeneratedLanguageFiles"
+		BeforeTargets="CoreCompile"
+		Condition="Exists('$(LanguageGeneratorFile)') and '$(DesignTimeBuild)' != 'true'"
+		Inputs="@(LanguageGeneratorInput)"
+		Outputs="$(LanguageGeneratorStamp)"
+	>
+		<Exec
+			Command="&quot;$(LanguageGeneratorHost)&quot; run --file &quot;$(LanguageGeneratorFile)&quot; -- --check"
+			WorkingDirectory="$(MSBuildThisFileDirectory)..\tools\language"
+			ConsoleToMSBuild="true"
+			IgnoreExitCode="true"
+			StandardOutputImportance="low"
+			StandardErrorImportance="low"
+		>
+			<Output TaskParameter="ExitCode" PropertyName="LanguageGeneratorExitCode" />
+			<Output TaskParameter="ConsoleOutput" ItemName="LanguageGeneratorOutput" />
+		</Exec>
+		<ItemGroup>
+			<LanguageGeneratorStale
+				Include="@(LanguageGeneratorOutput)"
+				Condition="$([System.String]::Copy('%(Identity)').StartsWith('stale:'))"
+			/>
+		</ItemGroup>
+		<Error
+			Condition="'$(LanguageGeneratorExitCode)' != '0'"
+			Text="Generated language files are stale or the generator failed (exit $(LanguageGeneratorExitCode)). Regenerate with: dotnet run tools/language/generate.cs%0A@(LanguageGeneratorStale, '%0A')"
+		/>
+		<Touch Files="$(LanguageGeneratorStamp)" AlwaysCreate="true" />
+	</Target>
 </Project>

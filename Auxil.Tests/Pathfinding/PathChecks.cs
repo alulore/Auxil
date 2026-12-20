@@ -20,7 +20,7 @@ public static class PathChecks
 		for (int world = 0; world < OracleScale.Worlds(worlds); world++)
 		{
 			ulong seed = (ulong)(world * 7919 + (int)kind * 31);
-			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);
+			PathWorldSpec spec = PathWorldGenerator.Shared(seed, kind);
 			string label = $"{algorithm} {kind} seed={seed}";
 			using Pathfinder finder = spec.BuildFinder(algorithm);
 			using Pathfinder twin = spec.BuildFinder(algorithm);
@@ -32,9 +32,15 @@ public static class PathChecks
 					PathWorldGenerator.RandomPoint(spec, dice),
 					PathWorldGenerator.RandomPoint(spec, dice),
 					guarantee,
-					label
+					label,
+					shared: true
 				);
 				RunQuery(queryCase, finder, twin);
+			}
+
+			if (guarantee == CostGuarantee.Optimal)
+			{
+				PathProperties.Hold(spec, algorithm, finder, seed, label);
 			}
 		}
 	}
@@ -134,7 +140,7 @@ public static class PathChecks
 		}
 
 		PathOracle
-			.Distance(query.Spec, from, to)
+			.StraightRunCost(query.Spec, from, to)
 			.ShouldBe(Octile(from, to), query.Label + $" leg {from} -> {to} is not a straight run");
 		return Octile(from, to);
 	}

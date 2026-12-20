@@ -1,7 +1,7 @@
 # Language word lists
 
 Hand-written word data for `Auxil.Language`, one folder per language. Only `en` exists so far.
-`tools/language/generate.cs` turns these files into `Auxil/Language/Generated/EnglishWords.g.cs`, and a test fails when that file is stale.
+`tools/language/generate.cs` turns these files into `Auxil/Language/Generated/EnglishWords.g.cs`, and the build fails when that file is stale.
 To change a list: edit the JSON, run `dotnet run tools/language/generate.cs`, and add a test case.
 
 Rules for every file: JSON, entries lower case, sorted by ordinal order, no duplicates. The generator rejects a file that breaks this.

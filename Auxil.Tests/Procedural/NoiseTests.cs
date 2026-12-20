@@ -32,23 +32,33 @@ public sealed class NoiseTests
 
 	[Fact]
 	public void At1D_StaysInRange() =>
-		NoiseSamples.Sample((x, _, _) => _noise.At(x)).ShouldAllBe(v => v >= -1 && v <= 1);
+		NoiseSamples
+			.Sample((x, _, _) => _noise.At(x), NoiseSamples.STATISTICAL_COUNT)
+			.ShouldAllBe(v => v >= -1 && v <= 1);
 
 	[Fact]
 	public void At2D_StaysInRange() =>
-		NoiseSamples.Sample((x, y, _) => _noise.At(x, y)).ShouldAllBe(v => v >= -1 && v <= 1);
+		NoiseSamples
+			.Sample((x, y, _) => _noise.At(x, y), NoiseSamples.STATISTICAL_COUNT)
+			.ShouldAllBe(v => v >= -1 && v <= 1);
 
 	[Fact]
 	public void At3D_StaysInRange() =>
-		NoiseSamples.Sample((x, y, z) => _noise.At(x, y, z)).ShouldAllBe(v => v >= -1 && v <= 1);
+		NoiseSamples
+			.Sample((x, y, z) => _noise.At(x, y, z), NoiseSamples.STATISTICAL_COUNT)
+			.ShouldAllBe(v => v >= -1 && v <= 1);
 
 	[Fact]
 	public void Layered_StaysInRangeInEveryDimension()
 	{
-		NoiseSamples.Sample((x, _, _) => _noise.Layered(x)).ShouldAllBe(v => v >= -1 && v <= 1);
-		NoiseSamples.Sample((x, y, _) => _noise.Layered(x, y)).ShouldAllBe(v => v >= -1 && v <= 1);
 		NoiseSamples
-			.Sample((x, y, z) => _noise.Layered(x, y, z))
+			.Sample((x, _, _) => _noise.Layered(x), NoiseSamples.STATISTICAL_COUNT)
+			.ShouldAllBe(v => v >= -1 && v <= 1);
+		NoiseSamples
+			.Sample((x, y, _) => _noise.Layered(x, y), NoiseSamples.STATISTICAL_COUNT)
+			.ShouldAllBe(v => v >= -1 && v <= 1);
+		NoiseSamples
+			.Sample((x, y, z) => _noise.Layered(x, y, z), NoiseSamples.STATISTICAL_COUNT)
 			.ShouldAllBe(v => v >= -1 && v <= 1);
 	}
 
@@ -56,37 +66,44 @@ public sealed class NoiseTests
 	public void Warped_StaysInRange()
 	{
 		NoiseSamples
-			.Sample((x, y, _) => _strongWarp.Warped(x, y))
+			.Sample((x, y, _) => _strongWarp.Warped(x, y), NoiseSamples.STATISTICAL_COUNT)
 			.ShouldAllBe(v => v >= -1 && v <= 1);
 		NoiseSamples
-			.Sample((x, y, z) => _strongWarp.Warped(x, y, z))
+			.Sample((x, y, z) => _strongWarp.Warped(x, y, z), NoiseSamples.STATISTICAL_COUNT)
 			.ShouldAllBe(v => v >= -1 && v <= 1);
 	}
 
 	[Fact]
 	public void Loop_StaysInRange() =>
-		NoiseSamples.Sample((x, _, _) => _noise.Loop(x, 16)).ShouldAllBe(v => v >= -1 && v <= 1);
+		NoiseSamples
+			.Sample((x, _, _) => _noise.Loop(x, 16), NoiseSamples.STATISTICAL_COUNT)
+			.ShouldAllBe(v => v >= -1 && v <= 1);
 
 	[Fact]
 	public void Tiled_StaysInRange() =>
 		NoiseSamples
-			.Sample((x, y, _) => _noise.Tiled(x, y, 16, 16))
+			.Sample((x, y, _) => _noise.Tiled(x, y, 16, 16), NoiseSamples.STATISTICAL_COUNT)
 			.ShouldAllBe(v => v >= -1 && v <= 1);
 
 	[Fact]
 	public void Turbulence_StaysInZeroToOne() =>
 		NoiseSamples
-			.Sample((x, y, _) => _noise.Turbulence(x, y))
+			.Sample((x, y, _) => _noise.Turbulence(x, y), NoiseSamples.STATISTICAL_COUNT)
 			.ShouldAllBe(v => v >= 0 && v <= 1);
 
 	[Fact]
 	public void Ridged_StaysInZeroToOne() =>
-		NoiseSamples.Sample((x, y, _) => _noise.Ridged(x, y)).ShouldAllBe(v => v >= 0 && v <= 1);
+		NoiseSamples
+			.Sample((x, y, _) => _noise.Ridged(x, y), NoiseSamples.STATISTICAL_COUNT)
+			.ShouldAllBe(v => v >= 0 && v <= 1);
 
 	[Fact]
 	public void Ridged_ReachesHighCrestsAndLowValleys()
 	{
-		double[] values = NoiseSamples.Sample((x, y, _) => _noise.Ridged(x, y));
+		double[] values = NoiseSamples.Sample(
+			(x, y, _) => _noise.Ridged(x, y),
+			NoiseSamples.STATISTICAL_COUNT
+		);
 
 		values.Max().ShouldBeGreaterThan(0.6);
 		values.Min().ShouldBeLessThan(0.05);
@@ -120,9 +137,18 @@ public sealed class NoiseTests
 	[Fact]
 	public void Variety_MeanIsNearZeroAndValuesReachBeyondHalf()
 	{
-		double[] one = NoiseSamples.Sample((x, _, _) => _noise.At(x));
-		double[] two = NoiseSamples.Sample((x, y, _) => _noise.At(x, y));
-		double[] three = NoiseSamples.Sample((x, y, z) => _noise.At(x, y, z));
+		double[] one = NoiseSamples.Sample(
+			(x, _, _) => _noise.At(x),
+			NoiseSamples.STATISTICAL_COUNT
+		);
+		double[] two = NoiseSamples.Sample(
+			(x, y, _) => _noise.At(x, y),
+			NoiseSamples.STATISTICAL_COUNT
+		);
+		double[] three = NoiseSamples.Sample(
+			(x, y, z) => _noise.At(x, y, z),
+			NoiseSamples.STATISTICAL_COUNT
+		);
 
 		one.Average().ShouldBe(0, 0.05);
 		two.Average().ShouldBe(0, 0.05);
@@ -140,10 +166,18 @@ public sealed class NoiseTests
 		Noise other = new(new Seed(43));
 
 		NoiseSamples
-			.LargestGap((x, y, _) => _noise.At(x, y), (x, y, _) => other.At(x, y))
+			.LargestGap(
+				(x, y, _) => _noise.At(x, y),
+				(x, y, _) => other.At(x, y),
+				NoiseSamples.STATISTICAL_COUNT
+			)
 			.ShouldBeGreaterThan(0.5);
 		NoiseSamples
-			.LargestGap((x, _, _) => _noise.At(x), (x, _, _) => other.At(x))
+			.LargestGap(
+				(x, _, _) => _noise.At(x),
+				(x, _, _) => other.At(x),
+				NoiseSamples.STATISTICAL_COUNT
+			)
 			.ShouldBeGreaterThan(0.5);
 	}
 
@@ -224,7 +258,11 @@ public sealed class NoiseTests
 	[Fact]
 	public void Layered_MoreLayersAddDetail() =>
 		NoiseSamples
-			.LargestGap((x, y, _) => _noise.Layered(x, y), (x, y, _) => _noise.At(x, y))
+			.LargestGap(
+				(x, y, _) => _noise.Layered(x, y),
+				(x, y, _) => _noise.At(x, y),
+				NoiseSamples.STATISTICAL_COUNT
+			)
 			.ShouldBeGreaterThan(0.2);
 
 	[Fact]
@@ -236,7 +274,11 @@ public sealed class NoiseTests
 			.LargestGap((x, y, _) => unwarped.Warped(x, y), (x, y, _) => _noise.Layered(x, y))
 			.ShouldBe(0);
 		NoiseSamples
-			.LargestGap((x, y, _) => _strongWarp.Warped(x, y), (x, y, _) => _noise.At(x, y))
+			.LargestGap(
+				(x, y, _) => _strongWarp.Warped(x, y),
+				(x, y, _) => _noise.At(x, y),
+				NoiseSamples.STATISTICAL_COUNT
+			)
 			.ShouldBeGreaterThan(0.1);
 	}
 
@@ -265,7 +307,11 @@ public sealed class NoiseTests
 			.LargestGap((x, _, _) => fine.Loop(x, 3), (x, _, _) => fine.Loop(x + 3, 3))
 			.ShouldBeLessThan(1e-9);
 		NoiseSamples
-			.LargestGap((x, _, _) => fine.Loop(x, 3), (x, _, _) => _noise.Loop(x, 3))
+			.LargestGap(
+				(x, _, _) => fine.Loop(x, 3),
+				(x, _, _) => _noise.Loop(x, 3),
+				NoiseSamples.STATISTICAL_COUNT
+			)
 			.ShouldBeGreaterThan(0.1);
 	}
 
@@ -350,9 +396,15 @@ public sealed class NoiseTests
 		};
 
 		NoiseSamples
-			.LargestGap((x, y, _) => custom.Layered(x, y), (x, y, _) => _noise.Layered(x, y))
+			.LargestGap(
+				(x, y, _) => custom.Layered(x, y),
+				(x, y, _) => _noise.Layered(x, y),
+				NoiseSamples.STATISTICAL_COUNT
+			)
 			.ShouldBeGreaterThan(0.05);
-		NoiseSamples.Sample((x, y, _) => custom.Layered(x, y)).ShouldAllBe(v => v >= -1 && v <= 1);
+		NoiseSamples
+			.Sample((x, y, _) => custom.Layered(x, y), NoiseSamples.STATISTICAL_COUNT)
+			.ShouldAllBe(v => v >= -1 && v <= 1);
 	}
 
 	[Fact]

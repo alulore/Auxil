@@ -15,7 +15,7 @@ public static class OnDemandHpaChecks
 		for (int worldNumber = 0; worldNumber < OracleScale.Worlds(worlds); worldNumber++)
 		{
 			ulong seed = (ulong)(worldNumber * 7919 + (int)kind * 31);
-			PathWorldSpec spec = PathWorldGenerator.Generate(seed, kind);
+			PathWorldSpec spec = PathWorldGenerator.Shared(seed, kind);
 			IPathWorld world = spec.Layers == 1 ? spec.BuildMap() : spec.BuildStack();
 			HpaStar engine = new(16, intraEdgeBudget: 0);
 			engine.Init(world.Grid);
@@ -37,7 +37,7 @@ public static class OnDemandHpaChecks
 		}
 
 		string query = $"{label} {start} -> {goal}";
-		int optimal = PathOracle.Distance(spec, start.Value, goal.Value);
+		int optimal = PathOracle.SharedDistances(spec, start.Value)[spec.Index(goal.Value)];
 		bool found = engine.FindPath(
 			spec.Index(start.Value),
 			spec.Index(goal.Value),

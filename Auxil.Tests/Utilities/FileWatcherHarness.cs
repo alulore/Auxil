@@ -10,13 +10,19 @@ internal sealed class FileWatcherHarness : IDisposable
 	private readonly List<FileWatcherBurstEventArgs> _bursts = [];
 	private TaskCompletionSource _changed = NewSignal();
 
-	public FileWatcherHarness(FileWatcherOptions? options = null)
+	public FileWatcherHarness(
+		FileWatcherOptions? options = null,
+		TimeProvider? time = null,
+		TimeSpan? stopTimeout = null
+	)
 	{
 		Root = Path.Combine(Path.GetTempPath(), $"uphoric-fw-{Guid.NewGuid():N}");
 		Directory.CreateDirectory(Root);
 		Watcher = new FileWatcher(
 			Root,
-			options ?? new FileWatcherOptions { Debounce = TimeSpan.FromMilliseconds(40) }
+			options ?? new FileWatcherOptions { Debounce = TimeSpan.FromMilliseconds(40) },
+			time ?? TimeProvider.System,
+			stopTimeout ?? TimeSpan.FromSeconds(2)
 		);
 		Watcher.Burst += OnBurst;
 		Watcher.Start();

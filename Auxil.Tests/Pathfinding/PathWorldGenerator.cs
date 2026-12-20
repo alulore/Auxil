@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Auxil.Pathfinding;
 using Auxil.Randomness;
 
@@ -6,6 +7,23 @@ namespace Auxil.Tests.Pathfinding;
 /// <summary>Builds random worlds from a seed; the same seed always gives the same world.</summary>
 public static class PathWorldGenerator
 {
+	private static readonly ConcurrentDictionary<
+		(ulong Seed, WorldKind Kind),
+		Lazy<PathWorldSpec>
+	> Worlds = new();
+
+	/// <summary>
+	/// <see cref="Generate"/>, built once and shared by every test that asks for the same seed and
+	/// kind. The world must not be edited.
+	/// </summary>
+	public static PathWorldSpec Shared(ulong seed, WorldKind kind) =>
+		Worlds
+			.GetOrAdd((seed, kind), key => new Lazy<PathWorldSpec>(
+				() => Generate(key.Seed, key.Kind),
+				LazyThreadSafetyMode.ExecutionAndPublication
+			))
+			.Value;
+
 	public static PathWorldSpec Generate(ulong seedValue, WorldKind kind)
 	{
 		Dice dice = new Seed(seedValue).Dice();
