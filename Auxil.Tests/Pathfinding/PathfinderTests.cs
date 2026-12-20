@@ -32,6 +32,20 @@ public sealed class PathfinderTests
 	}
 
 	[Fact]
+	public void OpenMap_StraightRun_ExpandsOnlyTheTilesOfTheRoute()
+	{
+		using Pathfinder finder = new(new PathMap(10, 11));
+		finder.Options.Smooth = false;
+
+		finder
+			.TryFindPath(new PathPoint(0, 5), new PathPoint(9, 5), out PathResult result)
+			.ShouldBeTrue();
+
+		result.Cost.ShouldBe(90);
+		result.NodesExpanded.ShouldBe(10);
+	}
+
+	[Fact]
 	public void WallWithADistantGap_ForcesTheDetour()
 	{
 		PathMap map = PathMap.FromRows(["..#..", "..#..", "..#..", "..#..", "....."]);

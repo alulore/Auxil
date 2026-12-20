@@ -46,6 +46,19 @@ public sealed class PathSearchTests
 		search.GetResult().Cost.ShouldBe(29 * 14);
 	}
 
+	[Theory]
+	[InlineData(0)]
+	[InlineData(-3)]
+	public void ABudgetBelowOne_ExpandsOneTile(int budget)
+	{
+		using Pathfinder finder = new(new PathMap(30, 30));
+		PathSearch search = finder.BeginSearch(new PathPoint(0, 0), new PathPoint(29, 29));
+
+		search.Step(budget).ShouldBeNull();
+
+		search.NodesExpanded.ShouldBe(1);
+	}
+
 	[Fact]
 	public void StartEqualsGoal_CompletesImmediately()
 	{
@@ -55,6 +68,7 @@ public sealed class PathSearchTests
 
 		search.IsComplete.ShouldBeTrue();
 		search.Step(1).ShouldBe(PathStatus.Found);
+		search.NodesExpanded.ShouldBe(0);
 		PathResult result = search.GetResult();
 		result.Cost.ShouldBe(0);
 		result.Points.Count.ShouldBe(1);
