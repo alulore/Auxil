@@ -92,6 +92,7 @@ public sealed class RegexLibraryTest
 	[Theory]
 	[InlineData("#fff", true)]
 	[InlineData("#aabbcc", true)]
+	[InlineData("#FF0000", true)]
 	[InlineData("#ggg", false)]
 	[InlineData("#aabb", false)]
 	public void HexColor(string input, bool expected) =>

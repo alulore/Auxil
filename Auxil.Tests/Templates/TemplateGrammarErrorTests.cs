@@ -179,7 +179,7 @@ public sealed class TemplateGrammarErrorTests
 		TemplateError error = GrammarKit.Errors(text)[0];
 
 		error.Code.ShouldBe("T008");
-		error.Message.ShouldContain(message);
+		error.Message.ShouldBe(message);
 	}
 
 	[Theory]
