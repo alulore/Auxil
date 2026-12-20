@@ -81,13 +81,27 @@ internal sealed class RegistryLoader<T>(string folder, RegistryOptions options)
 		}
 	}
 
+	private static byte[] ReadShared(string path)
+	{
+		using FileStream stream = new(
+			path,
+			FileMode.Open,
+			FileAccess.Read,
+			FileShare.ReadWrite | FileShare.Delete
+		);
+		using MemoryStream buffer = new();
+		stream.CopyTo(buffer);
+
+		return buffer.ToArray();
+	}
+
 	private void LoadFile(string path, string displayName, Func<T, Id<T>> idOf)
 	{
 		byte[] raw;
 
 		try
 		{
-			raw = File.ReadAllBytes(path);
+			raw = ReadShared(path);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

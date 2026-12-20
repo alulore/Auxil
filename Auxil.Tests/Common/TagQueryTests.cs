@@ -101,10 +101,10 @@ public sealed class TagQueryTests
 	}
 
 	[Fact]
-	public void Matches_AllocatesLessThanOneBytePerCall() =>
+	public void Matches_DoesNotAllocate() =>
 		BytesAllocatedByMatching(
 				TagQuery.Create(all: ["guard", "armed"], any: ["tired", "x"], none: ["asleep"]),
 				Sample()
 			)
-			.ShouldBeLessThan(MEASURED_CALLS);
+			.ShouldBe(0L);
 }

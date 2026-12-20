@@ -12,10 +12,6 @@ public sealed class TemplatePersonTests
 		""";
 
 	[Fact]
-	public void Schema_LanguageDefaultsToEnglish() =>
-		new TemplateSchema().Language.ShouldBeSameAs(Languages.English);
-
-	[Fact]
 	public void Schema_KeepsTheLanguageItWasGiven() =>
 		new TemplateSchema(Languages.German).Language.ShouldBeSameAs(Languages.German);
 

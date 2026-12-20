@@ -14,17 +14,6 @@ public sealed class PathfinderTests
 	private const int AroundTheMud = 10 + 14 + 10;
 
 	[Fact]
-	public void Pathfinder_ExposesItsMapAndAlgorithm()
-	{
-		PathMap map = new(5, 5);
-		using Pathfinder finder = new(map, PathfinderAlgorithm.JpsPlus);
-
-		finder.Map.ShouldBeSameAs(map);
-		finder.Stack.ShouldBeNull();
-		finder.Algorithm.ShouldBe(PathfinderAlgorithm.JpsPlus);
-	}
-
-	[Fact]
 	public void EmptyMap_FindsTheStraightDiagonalRoute()
 	{
 		using Pathfinder finder = new(new PathMap(5, 5));

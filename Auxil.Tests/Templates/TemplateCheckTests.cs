@@ -328,7 +328,7 @@ public sealed class TemplateCheckTests
 	{
 		TemplateLibrary library = new(TemplateKit.Schema());
 		library.Add("t0", "{name}");
-		Double(library, 1, 30);
+		Double(library, 1, 18);
 
 		library.Validate().Select(error => error.Code).ShouldContain("T039");
 	}

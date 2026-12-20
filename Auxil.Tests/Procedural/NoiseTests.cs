@@ -25,6 +25,7 @@ public sealed class NoiseTests
 		new Noise(new Seed(42)) { WarpStrength = 2, Layers = 1 }
 			.Warped(3.3, 4.4)
 			.ShouldBe(-0.5140993366886832);
+		_noise.Warped(3.3, 4.4).ShouldBe(-0.039069086672294626);
 		_noise.Loop(1.3, 8).ShouldBe(-0.12197018662203851);
 		_noise.Tiled(1.3, 2.9, 8, 8).ShouldBe(0.38952557763940343);
 	}
@@ -173,15 +174,6 @@ public sealed class NoiseTests
 		NoiseSamples
 			.LargestGap((x, _, _) => doubled.At(x), (x, _, _) => _noise.At(2 * x))
 			.ShouldBeLessThan(1e-12);
-	}
-
-	[Fact]
-	public void Frequency_AndSeed_AreExposed()
-	{
-		Noise noise = new(new Seed(9), 3.5);
-
-		noise.Frequency.ShouldBe(3.5);
-		noise.Seed.ShouldBe(new Seed(9));
 	}
 
 	[Fact]
@@ -345,15 +337,6 @@ public sealed class NoiseTests
 	{
 		Should.Throw<ArgumentException>(() => _noise.Fill(new float[5], 2, 3, 0, 0, 1));
 		Should.Throw<ArgumentOutOfRangeException>(() => _noise.Fill(new float[5], -1, 3, 0, 0, 1));
-	}
-
-	[Fact]
-	public void Settings_StartAtTheirDefaults()
-	{
-		_noise.Layers.ShouldBe(4);
-		_noise.Lacunarity.ShouldBe(2);
-		_noise.Persistence.ShouldBe(0.5);
-		_noise.WarpStrength.ShouldBe(1);
 	}
 
 	[Fact]

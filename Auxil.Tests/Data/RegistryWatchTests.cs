@@ -150,23 +150,79 @@ public sealed class RegistryWatchTests
 		using RegistryFolder folder = new();
 		using RegistryFolder elsewhere = new();
 		folder.Write("a.json", "{ \"id\": \"a\" }");
-		folder.Write("sub/b.json", "{ \"id\": \"b\" }");
-		TaskCompletionSource<RegistryLoadResult<RegPlace>> reloaded = new(
+		TaskCompletionSource<RegistryLoadResult<RegPlace>> added = new(
+			TaskCreationOptions.RunContinuationsAsynchronously
+		);
+		TaskCompletionSource<RegistryLoadResult<RegPlace>> removed = new(
 			TaskCreationOptions.RunContinuationsAsynchronously
 		);
 		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(
 			folder.Root,
-			result => TrySetWhen(reloaded, result, result.Registry?.Count == 1),
+			result =>
+			{
+				TrySetWhen(added, result, result.Registry?.Count == 2);
+				TrySetWhen(removed, result, added.Task.IsCompleted && result.Registry?.Count == 1);
+			},
 			new RegistryOptions { Debounce = TimeSpan.FromMilliseconds(40) }
 		);
 
+		folder.Write("sub/b.json", "{ \"id\": \"b\" }");
+		await added.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
 		Directory.Move(Path.Combine(folder.Root, "sub"), Path.Combine(elsewhere.Root, "moved"));
-		RegistryLoadResult<RegPlace> done = await reloaded.Task.WaitAsync(
+		RegistryLoadResult<RegPlace> done = await removed.Task.WaitAsync(
 			Timeout,
 			TestContext.Current.CancellationToken
 		);
 
 		done.Registry?.Ids.Select(id => id.Key).ShouldBe(["a"]);
+	}
+
+	[Fact]
+	public void Reload_FileOpenedForWritingByAnotherProgram_StillReads()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("a.json", "{ \"id\": \"a\" }");
+		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(
+			folder.Root,
+			null,
+			Quiet
+		);
+		using FileStream writer = new(
+			Path.Combine(folder.Root, "a.json"),
+			FileMode.Open,
+			FileAccess.Write,
+			FileShare.ReadWrite | FileShare.Delete
+		);
+
+		RegistryLoadResult<RegPlace> result = watcher.Reload();
+
+		result.IsSuccess.ShouldBeTrue();
+		result.Registry?.Count.ShouldBe(1);
+	}
+
+	[Fact]
+	public void Reload_FileOpenedWithDeleteAccessByAnotherProgram_StillReads()
+	{
+		using RegistryFolder folder = new();
+		folder.Write("a.json", "{ \"id\": \"a\" }");
+		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(
+			folder.Root,
+			null,
+			Quiet
+		);
+		using FileStream mover = new(
+			Path.Combine(folder.Root, "a.json"),
+			FileMode.Open,
+			FileAccess.Read,
+			FileShare.ReadWrite | FileShare.Delete,
+			1,
+			FileOptions.DeleteOnClose
+		);
+
+		RegistryLoadResult<RegPlace> result = watcher.Reload();
+
+		result.IsSuccess.ShouldBeTrue();
+		result.Registry?.Count.ShouldBe(1);
 	}
 
 	[Fact]
