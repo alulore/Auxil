@@ -74,6 +74,7 @@ Detected by `agentfile sync`. Set `"briefing": false` in `agentfile.json` to omi
 
 - Read all `.csproj` package references at the start of every conversation — dependencies change frequently.
 - Build: `dotnet build` · Test: `dotnet test` · Coverage: `dotnet test --collect:"XPlat Code Coverage"`
+- While working, run one test class: `dotnet test --project Auxil.Tests/Auxil.Tests.csproj --filter-class "*.<Class>Tests"`. It fails when no class matches.
 - Tests catch bugs, not numbers — every test must assert behavior a regression could break; there are no coverage targets.
 - Always use braces on all block constructs, even single-line bodies.
 - Extension members (C# 14): blocks take no access modifier; sibling members are called with the
