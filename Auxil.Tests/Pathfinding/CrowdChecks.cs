@@ -8,9 +8,9 @@ public static class CrowdChecks
 {
 	/// <summary>
 	/// Every tile has its distance and next step checked. Rebuilding a whole route is the costly
-	/// part, so it is checked for every tile that has no route (cheap) and for every 16th tile that has one.
+	/// part, so it is checked for every tile that has no route (cheap) and for every 17th tile that has one; 17 so that maps 16, 32 or 64 wide are not only checked down the same columns.
 	/// </summary>
-	private const int ROUTE_STRIDE = 16;
+	private const int ROUTE_STRIDE = 17;
 
 	public static void MatchesOracle(WorldKind kind, int worlds)
 	{

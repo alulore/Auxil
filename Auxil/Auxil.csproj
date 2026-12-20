@@ -49,6 +49,9 @@
 	<PropertyGroup>
 		<LanguageGeneratorFile>$(MSBuildThisFileDirectory)..\tools\language\generate.cs</LanguageGeneratorFile>
 		<LanguageGeneratorStamp>$(BaseIntermediateOutputPath)language-generated.stamp</LanguageGeneratorStamp>
+		<LanguageGeneratorHost>$(DOTNET_HOST_PATH)</LanguageGeneratorHost>
+		<LanguageGeneratorHost Condition="'$(LanguageGeneratorHost)' == ''"
+			>dotnet</LanguageGeneratorHost>
 	</PropertyGroup>
 
 	<ItemGroup Condition="Exists('$(LanguageGeneratorFile)')">
@@ -65,7 +68,7 @@
 		Outputs="$(LanguageGeneratorStamp)"
 	>
 		<Exec
-			Command="&quot;$(DOTNET_HOST_PATH)&quot; run --file &quot;$(LanguageGeneratorFile)&quot; -- --check"
+			Command="&quot;$(LanguageGeneratorHost)&quot; run --file &quot;$(LanguageGeneratorFile)&quot; -- --check"
 			WorkingDirectory="$(MSBuildThisFileDirectory)..\tools\language"
 			ConsoleToMSBuild="true"
 			IgnoreExitCode="true"
