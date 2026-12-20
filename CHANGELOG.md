@@ -15,6 +15,7 @@ All notable changes to Auxil are documented here.
 - `Condition.Parse` and `Condition.TryParse` report every unknown slot, function and value instead of stopping at the first: `"agee > 18 and suspendd"` reports both names. Any other error (syntax, type mismatch) still stops parsing at the first one. Template `{if}` conditions report errors the same way.
 - `CodeBuilder.ReplaceStatement` keeps the replaced statement's id on the first new statement (unless a new statement already carries it), so a later `InsertBefore`, `Remove` or `ReplaceStatement` by that id still works.
 - A template slot used only in `{if slot in [...]}` or `{if slot not in [...]}` no longer raises warning T025.
+- `Registry.Load` and `RegistryWatcher` read files that another program has open for writing or deleting, and no longer stop that program from moving or deleting them while they are being read.
 
 ## 0.5.0 - 2026-12-09
 
