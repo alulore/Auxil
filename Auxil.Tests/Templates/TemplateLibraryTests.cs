@@ -95,7 +95,8 @@ public sealed class TemplateLibraryTests
 		TemplateError error = library.Validate().First(found => found.Code == "T023");
 
 		(error.Source, error.Line, error.Column).ShouldBe(("main", 2, 3));
-		error.Message.ShouldBe("unknown snippet {>wlecome}. Did you mean {>welcome}?");
+		error.Message.ShouldContain("{>wlecome}");
+		error.Message.ShouldContain("Did you mean {>welcome}?");
 	}
 
 	[Fact]

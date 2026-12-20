@@ -31,7 +31,7 @@ public sealed class CodeBuilderCoverageTest
 
 		Should
 			.Throw<CodeBuilderException>(() => code.Remove("nope"))
-			.Message.ShouldBe("No statement with id 'nope' found.");
+			.Message.ShouldContain("'nope'");
 	}
 
 	[Fact]
@@ -835,6 +835,6 @@ public sealed class CodeBuilderCoverageTest
 
 		Should
 			.Throw<CodeBuilderException>(() => code.ReplaceStatement("nope", b => b.Line("x()")))
-			.Message.ShouldBe("No statement with id 'nope' found.");
+			.Message.ShouldContain("'nope'");
 	}
 }

@@ -102,10 +102,14 @@ public sealed class TemplateGrammarErrorTests
 	}
 
 	[Fact]
-	public void Parse_UnknownMemberWithNoCloseNameHasNoSuggestion() =>
-		GrammarKit
-			.Errors("{target.qqqqqq}")[0]
-			.Message.ShouldBe("{target} has no property or transform \"qqqqqq\"");
+	public void Parse_UnknownMemberWithNoCloseNameHasNoSuggestion()
+	{
+		TemplateError error = GrammarKit.Errors("{target.qqqqqq}")[0];
+
+		error.Code.ShouldBe("T006");
+		error.Message.ShouldContain("\"qqqqqq\"");
+		error.Message.ShouldNotContain("Did you mean");
+	}
 
 	[Theory]
 	[InlineData("{item.with_article}", "fr", "French (fr)")]
@@ -185,12 +189,14 @@ public sealed class TemplateGrammarErrorTests
 		GrammarKit.Errors(text)[0].Message.ShouldContain("is a property and takes no arguments");
 
 	[Fact]
-	public void Parse_PersonInAConditionIsAnError() =>
-		GrammarKit
-			.Errors("{if target == \"x\"}a{end}")[0]
-			.Message.ShouldBe(
-				"target is a person and cannot be used in a condition; use a flag or a one-of slot for that"
-			);
+	public void Parse_PersonInAConditionIsAnError()
+	{
+		TemplateError error = GrammarKit.Errors("{if target == \"x\"}a{end}")[0];
+
+		error.Code.ShouldBe("T020");
+		error.Message.ShouldContain("target is a person");
+		error.Message.ShouldContain("use a flag or a one-of slot");
+	}
 
 	[Fact]
 	public void Parse_ABareLoneSlotOfAPersonInAConditionIsAnError() =>

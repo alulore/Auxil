@@ -31,70 +31,54 @@ public sealed class TemplateGrammarConsistencyTests
 
 	private static readonly string[] Texts = ["", " ", "x", "old lantern", "Ünïcode ñ", "a-b c"];
 
-	public static TheoryData<string, string, string> ValidMembers
+	private static readonly (string Text, string Slot)[] WrongKindCases =
+	[
+		("{target.plural}", "target"),
+		("{item.in_words}", "item"),
+		("{n.with_article}", "n"),
+		("{tie.in_words}", "tie"),
+		("{item.topic}", "item"),
+		("{target.as_object}", "target"),
+	];
+
+	private static readonly (string Text, string Slot)[] WrongLanguageCases =
+	[
+		("{item.with_article}", "item"),
+		("{target.owner}", "target"),
+		("{n.roughly}", "n"),
+		("{target.has}", "target"),
+		("{item.topic}", "item"),
+	];
+
+	public static TheoryData<string> LanguageCodes
 	{
 		get
 		{
-			TheoryData<string, string, string> rows = [];
+			TheoryData<string> rows = [];
 
 			foreach (ILanguage language in Languages.All)
 			{
-				TemplateSchema schema = GrammarKit.Schema(language);
-
-				foreach (string slot in Slots)
-				{
-					foreach (string usage in GrammarKit.Valid(schema, slot))
-					{
-						rows.Add(language.Code, slot, usage);
-					}
-				}
+				rows.Add(language.Code);
 			}
 
 			return rows;
 		}
 	}
 
-	public static TheoryData<string, string> WrongKindRows =>
-		Listed(
-			"en",
-			("{target.plural}", "target"),
-			("{item.in_words}", "item"),
-			("{n.with_article}", "n"),
-			("{tie.in_words}", "tie"),
-			("{item.topic}", "item"),
-			("{target.as_object}", "target")
-		);
-
-	public static TheoryData<string, string> FrenchRows =>
-		Listed(
-			"fr",
-			("{item.with_article}", "item"),
-			("{target.owner}", "target"),
-			("{n.roughly}", "n"),
-			("{target.has}", "target"),
-			("{item.topic}", "item")
-		);
-
 	[Theory]
-	[MemberData(nameof(ValidMembers))]
-	public void Render_EveryListedMemberRenders(string code, string slot, string usage)
-	{
-		ILanguage language = Languages.Get(code);
-		TemplateSchema schema = GrammarKit.Schema(language);
-		Template template = Template.Parse($"{{{slot}.{usage}}}", schema);
+	[MemberData(nameof(LanguageCodes))]
+	public void Render_EveryListedMemberRenders(string code) =>
+		Unrenderable(code).ShouldBeEmpty("Listed members that fail to render");
 
-		template.Render(GrammarKit.Values(schema)).ShouldNotContain("NaN");
-	}
+	[Fact]
+	public void Parse_WrongKindErrorListsEveryValidMember() =>
+		MissingFromFirstError("en", null, WrongKindCases)
+			.ShouldBeEmpty("Wrong-kind errors that do not list every valid member");
 
-	[Theory]
-	[MemberData(nameof(WrongKindRows))]
-	public void Parse_WrongKindErrorListsEveryValidMember(string text, string usage) =>
-		GrammarKit.Errors(text)[0].Message.ShouldContain(usage);
-
-	[Theory]
-	[MemberData(nameof(FrenchRows))]
-	public void Parse_WrongLanguageErrorListsEveryValidMember(string text, string usage) =>
-		GrammarKit.Errors(text, Languages.French)[0].Message.ShouldContain(usage);
+	[Fact]
+	public void Parse_WrongLanguageErrorListsEveryValidMember() =>
+		MissingFromFirstError("fr", Languages.French, WrongLanguageCases)
+			.ShouldBeEmpty("Wrong-language errors that do not list every valid member");
 
 	[Theory]
 	[InlineData("en")]
@@ -227,22 +211,80 @@ public sealed class TemplateGrammarConsistencyTests
 		return library;
 	}
 
-	private static TheoryData<string, string> Listed(
-		string code,
-		params (string Text, string Slot)[] cases
-	)
+	private static List<string> Unrenderable(string code)
 	{
-		TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
-		TheoryData<string, string> rows = [];
+		ILanguage language = Languages.Get(code);
+		TemplateSchema schema = GrammarKit.Schema(language);
+		TemplateValues values = GrammarKit.Values(schema);
+		List<string> offenders = [];
+		int checkedCount = 0;
 
-		foreach ((string text, string slot) in cases)
+		foreach (string slot in Slots)
 		{
 			foreach (string usage in GrammarKit.Valid(schema, slot))
 			{
-				rows.Add(text, usage);
+				checkedCount++;
+				string text = $"{{{slot}.{usage}}}";
+
+				try
+				{
+					string rendered = Template.Parse(text, schema).Render(values);
+
+					if (rendered.Contains("NaN", StringComparison.Ordinal))
+					{
+						offenders.Add($"{code} {text} rendered \"{rendered}\"");
+					}
+				}
+				catch (Exception exception)
+				{
+					offenders.Add(
+						$"{code} {text} threw {exception.GetType().Name}: {exception.Message}"
+					);
+				}
 			}
 		}
 
-		return rows;
+		if (checkedCount == 0)
+		{
+			offenders.Add($"{code} lists no members at all");
+		}
+
+		return offenders;
+	}
+
+	private static List<string> MissingFromFirstError(
+		string code,
+		ILanguage? language,
+		(string Text, string Slot)[] cases
+	)
+	{
+		TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
+		List<string> missing = [];
+
+		foreach ((string text, string slot) in cases)
+		{
+			IReadOnlyList<TemplateError> errors = GrammarKit.Errors(text, language);
+
+			if (errors.Count == 0)
+			{
+				missing.Add($"{text}: no error at all");
+				continue;
+			}
+
+			string message = errors[0].Message;
+			string[] unlisted =
+			[
+				.. GrammarKit
+					.Valid(schema, slot)
+					.Where(usage => !message.Contains(usage, StringComparison.Ordinal)),
+			];
+
+			if (unlisted.Length > 0)
+			{
+				missing.Add($"{text}: \"{message}\" lacks {string.Join(", ", unlisted)}");
+			}
+		}
+
+		return missing;
 	}
 }
