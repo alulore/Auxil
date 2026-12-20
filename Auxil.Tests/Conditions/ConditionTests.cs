@@ -91,6 +91,7 @@ public sealed class ConditionTests
 		bool[] results = Enumerable
 			.Range(0, 64)
 			.AsParallel()
+			.WithDegreeOfParallelism(4)
 			.Select(index =>
 				rule.Check(new ConditionValues(schema).Set("gold", index).Set("busy", true))
 			)
