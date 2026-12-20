@@ -453,15 +453,11 @@ public sealed class StringExtensionsTest
 		value.ShouldBe(0);
 	}
 
-	[Theory]
-	[InlineData("hello", "ll", "heo")]
-	public void Remove_String(string text, string textToRemove, string expected) =>
-		text.Remove(textToRemove).ShouldBe(expected);
+	[Fact]
+	public void Remove_String() => "hello".Remove("ll").ShouldBe("heo");
 
-	[Theory]
-	[InlineData("abcabc", new[] { 'a', 'c' }, "bb")]
-	public void Remove_Chars(string text, char[] charsToRemove, string expected) =>
-		text.Remove(charsToRemove).ShouldBe(expected);
+	[Fact]
+	public void Remove_Chars() => "abcabc".Remove(['a', 'c']).ShouldBe("bb");
 
 	[Theory]
 	[InlineData("hello", 2, "he")]
@@ -575,10 +571,9 @@ public sealed class StringExtensionsTest
 	public void GetTextInQuotes(string text, string expected) =>
 		text.GetTextInQuotes().ShouldBe(expected);
 
-	[Theory]
-	[InlineData("Hello, world!", "Hello world")]
-	public void RemoveAllPunctuation(string text, string expected) =>
-		text.RemoveAllPunctuation().ShouldBe(expected);
+	[Fact]
+	public void RemoveAllPunctuation() =>
+		"Hello, world!".RemoveAllPunctuation().ShouldBe("Hello world");
 
 	[Theory]
 	[InlineData("café", "cafe")]
@@ -616,14 +611,9 @@ public sealed class StringExtensionsTest
 		string expected
 	) => text.SurroundWith(delimiter).ShouldBe(expected);
 
-	[Theory]
-	[InlineData("hello", "[", "]", "[hello]")]
-	public void SurroundWith_WithEndDelimiter(
-		string text,
-		string startDelimiter,
-		string endDelimiter,
-		string expected
-	) => text.SurroundWith(startDelimiter, endDelimiter).ShouldBe(expected);
+	[Fact]
+	public void SurroundWith_WithEndDelimiter() =>
+		"hello".SurroundWith("[", "]").ShouldBe("[hello]");
 
 	[Theory]
 	[InlineData("hello world", "hello ", "world")]
