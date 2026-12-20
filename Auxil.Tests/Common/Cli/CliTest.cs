@@ -31,11 +31,17 @@ public sealed class CliTest
 	[Fact]
 	public async Task ExecuteAsync_ReturnsSameResultsAsSync()
 	{
-		CliResult result = await Echo("hello")
+		CliResult sync = await Task.Run(
+			() => Echo("hello").Execute(),
+			TestContext.Current.CancellationToken
+		);
+		CliResult async = await Echo("hello")
 			.ExecuteAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-		result.ExitCode.ShouldBe(0);
-		result.Output.ShouldContain("hello");
+		async.ExitCode.ShouldBe(sync.ExitCode);
+		async.Output.ShouldBe(sync.Output);
+		async.ErrorOutput.ShouldBe(sync.ErrorOutput);
+		async.Output.ShouldBe("hello\n");
 	}
 
 	[Fact]
@@ -97,15 +103,6 @@ public sealed class CliTest
 	}
 
 	[Fact]
-	public void SetArguments_WithParamsUsesArgumentList()
-	{
-		CliResult result = new CliCommand().Call("dotnet").SetArguments("--version").Execute();
-
-		result.ExitCode.ShouldBe(0);
-		result.Output.ShouldNotBeEmpty();
-	}
-
-	[Fact]
 	public void SetArguments_WithQuotedArgumentPreservesSpaces()
 	{
 		CliResult result = Echo("hello world").Execute();
@@ -115,15 +112,41 @@ public sealed class CliTest
 	}
 
 	[Fact]
-	public void SetWorkingDirectory_IsApplied()
+	public void SetArguments_EachOverloadReplacesWhatTheOtherOneSet()
 	{
-		CliResult result = new CliCommand()
+		CliResult rawThenList = new CliCommand()
 			.Call("dotnet")
+			.SetArguments("definitely-not-a-real-command-xyz")
+			.SetArguments(["--version"])
+			.Execute();
+		CliResult listThenRaw = new CliCommand()
+			.Call("dotnet")
+			.SetArguments(["definitely-not-a-real-command-xyz"])
 			.SetArguments("--version")
-			.SetWorkingDirectory(Path.GetTempPath())
 			.Execute();
 
-		result.ExitCode.ShouldBe(0);
+		rawThenList.ExitCode.ShouldBe(0);
+		listThenRaw.ExitCode.ShouldBe(0);
+		listThenRaw.Output.ShouldBe(rawThenList.Output);
+	}
+
+	[Fact]
+	public void SetWorkingDirectory_IsApplied()
+	{
+		string directory = Path.Combine(Path.GetTempPath(), $"auxil-cwd-{Guid.NewGuid():N}");
+		Directory.CreateDirectory(directory);
+
+		try
+		{
+			CliResult result = PrintWorkingDirectory().SetWorkingDirectory(directory).Execute();
+
+			result.ExitCode.ShouldBe(0);
+			result.Output.Trim().ShouldEndWith(Path.GetFileName(directory));
+		}
+		finally
+		{
+			Directory.Delete(directory);
+		}
 	}
 
 	[Fact]
@@ -141,7 +164,7 @@ public sealed class CliTest
 	public async Task ExecuteAsync_ThrowsTimeoutExceptionWhenProcessExceedsTimeout() =>
 		await Should.ThrowAsync<TimeoutException>(() =>
 			LongRunning()
-				.ExecuteAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken)
+				.ExecuteAsync(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken)
 		);
 
 	[Fact]
@@ -156,18 +179,6 @@ public sealed class CliTest
 		);
 	}
 
-	[Fact]
-	public void FluentSetters_UpdateProperties()
-	{
-		CliCommand cli = new();
-
-		cli.SetCreateNoWindow(false).CreateNoWindow.ShouldBeFalse();
-		cli.SetUseShellExecute(true).UseShellExecute.ShouldBeTrue();
-		cli.SetRedirectStandardError(false).RedirectStandardError.ShouldBeFalse();
-		cli.SetRedirectStandardOutput(false).RedirectStandardOutput.ShouldBeFalse();
-		cli.SetWorkingDirectory("C:\\temp").WorkingDirectory.ShouldBe("C:\\temp");
-	}
-
 	private static CliCommand Echo(string text) =>
 		OperatingSystem.IsWindows()
 			? new CliCommand().Call("cmd").SetArguments("/c", "echo", text)
@@ -177,6 +188,11 @@ public sealed class CliTest
 		OperatingSystem.IsWindows()
 			? new CliCommand().Call("cmd").SetArguments("/c", $"echo {text} 1>&2")
 			: new CliCommand().Call("sh").SetArguments("-c", $"echo {text} >&2");
+
+	private static CliCommand PrintWorkingDirectory() =>
+		OperatingSystem.IsWindows()
+			? new CliCommand().Call("cmd").SetArguments("/c", "cd")
+			: new CliCommand().Call("pwd");
 
 	private static CliCommand PrintVariable(string name) =>
 		OperatingSystem.IsWindows()

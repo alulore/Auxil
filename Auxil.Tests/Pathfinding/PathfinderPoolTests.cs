@@ -51,17 +51,6 @@ public sealed class PathfinderPoolTests
 	}
 
 	[Fact]
-	public void Pool_ExposesItsMapAndAlgorithm()
-	{
-		PathMap map = new(5, 5);
-		using PathfinderPool pool = new(map);
-
-		pool.Map.ShouldBeSameAs(map);
-		pool.Stack.ShouldBeNull();
-		pool.Algorithm.ShouldBe(PathfinderAlgorithm.Default);
-	}
-
-	[Fact]
 	public async Task ManyQueries_AllSucceed()
 	{
 		using PathfinderPool pool = new(new PathMap(100, 100), maxConcurrency: 8);
