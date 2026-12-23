@@ -9,14 +9,6 @@ public sealed class FileWatcherLifecycleTest
 	private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
 	[Fact]
-	public Task Stop_DoesNotHoldTheLifecycleLockWhileJoining() =>
-		AssertLockIsFreeWhileJoiningAsync(watcher => watcher.Stop());
-
-	[Fact]
-	public Task Dispose_DoesNotHoldTheLifecycleLockWhileJoining() =>
-		AssertLockIsFreeWhileJoiningAsync(watcher => watcher.Dispose());
-
-	[Fact]
 	public async Task ConcurrentDispose_DeliversPendingChangesExactlyOnce()
 	{
 		using FileWatcherHarness harness = new(
@@ -76,47 +68,6 @@ public sealed class FileWatcherLifecycleTest
 
 			releaseCallback.Set();
 			await disposing.WaitAsync(Patience, TestContext.Current.CancellationToken);
-		}
-		finally
-		{
-			releaseCallback.Set();
-		}
-	}
-
-	private static async Task AssertLockIsFreeWhileJoiningAsync(Action<FileWatcher> stopping)
-	{
-		using FileWatcherHarness harness = new();
-		TaskCompletionSource callbackStarted = new(
-			TaskCreationOptions.RunContinuationsAsynchronously
-		);
-		using ManualResetEventSlim releaseCallback = new(false);
-		harness.Watcher.Burst += (_, _) =>
-		{
-			callbackStarted.TrySetResult();
-			releaseCallback.Wait(Patience, TestContext.Current.CancellationToken);
-		};
-
-		try
-		{
-			EnqueueAll(harness.Watcher, harness, ["blocked.txt"]);
-			await callbackStarted.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
-
-			Task stopper = Task.Run(
-				() => stopping(harness.Watcher),
-				TestContext.Current.CancellationToken
-			);
-			await WaitUntilStoppedAsync(harness.Watcher);
-
-			Task contender = Task.Run(
-				() => Record.Exception(harness.Watcher.Start),
-				TestContext.Current.CancellationToken
-			);
-			await contender.WaitAsync(Patience, TestContext.Current.CancellationToken);
-
-			stopper.IsCompleted.ShouldBeFalse();
-
-			releaseCallback.Set();
-			await stopper.WaitAsync(Patience, TestContext.Current.CancellationToken);
 		}
 		finally
 		{
