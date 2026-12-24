@@ -181,6 +181,7 @@ public sealed class RegistryWatchTests
 		RegistryLoadResult<RegPlace> result = watcher.Reload();
 
 		result.IsSuccess.ShouldBeFalse();
+		result.Errors[0].Message.ShouldStartWith("the file cannot be read: ");
 		watcher.Current.ShouldBeSameAs(before);
 		before.ShouldNotBeNull();
 	}

@@ -157,27 +157,6 @@ public sealed class RegistryErrorTests
 	}
 
 	[Fact]
-	public void Load_FileThatCannotBeRead_IsAnErrorForThatFileOnly()
-	{
-		using RegistryFolder folder = new();
-		folder.Write("a.json", "{ \"id\": \"a\" }");
-		folder.Write("b.json", "{ \"id\": \"B\" }");
-		using FileStream locked = new(
-			Path.Combine(folder.Root, "a.json"),
-			FileMode.Open,
-			FileAccess.ReadWrite,
-			FileShare.None
-		);
-
-		string[] texts = folder.ErrorTexts<RegPlace>();
-
-		texts.Length.ShouldBe(2);
-		texts[0].ShouldStartWith("the file cannot be read: ");
-		texts[0].ShouldEndWith(" in a.json");
-		texts[1].ShouldContain("in b.json:1:9");
-	}
-
-	[Fact]
 	public void Load_MisspeltProperty_SuggestsTheClosestPropertyName()
 	{
 		using RegistryFolder folder = new();

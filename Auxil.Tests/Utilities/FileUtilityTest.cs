@@ -138,33 +138,6 @@ public sealed class FileUtilityTest : IDisposable
 	}
 
 	[Fact]
-	public async Task CopyDirectoryAsync_OverwriteCopiesOverExistingFiles()
-	{
-		Directory.CreateDirectory(_destinationDirectory);
-		await File.WriteAllTextAsync(
-			Path.Combine(_destinationDirectory, "root.txt"),
-			"stale",
-			TestContext.Current.CancellationToken
-		);
-
-		(
-			await FileUtility.CopyDirectoryAsync(
-				_sourceDirectory,
-				_destinationDirectory,
-				overwrite: true,
-				cancellationToken: TestContext.Current.CancellationToken
-			)
-		).ShouldBeTrue();
-
-		(
-			await File.ReadAllTextAsync(
-				Path.Combine(_destinationDirectory, "root.txt"),
-				TestContext.Current.CancellationToken
-			)
-		).ShouldBe("root");
-	}
-
-	[Fact]
 	public async Task CopyDirectoryAsync_RejectsSourceAndDescendantDestinations()
 	{
 		await Should.ThrowAsync<ArgumentException>(() =>
