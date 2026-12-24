@@ -9,7 +9,7 @@
     "fast-tests"
   ],
   "files": {
-    "AGENTS.md": "734c585723c4868ca575064e78ebde2fc97ea282cc24b3ab13e064cbcc688648",
+    "AGENTS.md": "08002f0aca8ea2214f669120f4d6fa916eb6b9c4cc5e1c0fe3a4012ec29d42fb",
     ".agentfile/Agentfile.props": "b9985afbb2cb3b8edebf15e1e72ecede1a8000f2881b7dbf39ccfaa8c35eb3b8",
     ".agentfile/Agentfile.targets": "b470d42dbb08727faf2572b4e8e9c6377b48c4b451aaabf929408946e1ce1818",
     ".agentfile/CodeMetricsConfig.txt": "ec6b5d6f02f461a780b81f167bd358ac6909185a914a8551700f8dfe25c388f4",
