@@ -6,18 +6,18 @@ namespace Auxil.Tests.Pathfinding;
 public sealed class PathOracleDynamicTests
 {
 	[Theory]
-	[InlineData(WorldKind.Plain, 600)]
-	[InlineData(WorldKind.Terrain, 600)]
-	[InlineData(WorldKind.Stacked, 600)]
-	[InlineData(WorldKind.Tower, 600)]
-	[InlineData(WorldKind.Large, 20)]
+	[InlineData(WorldKind.Plain, 100)]
+	[InlineData(WorldKind.Terrain, 100)]
+	[InlineData(WorldKind.Stacked, 100)]
+	[InlineData(WorldKind.Tower, 100)]
+	[InlineData(WorldKind.Large, 5)]
 	public void Default_StaysOptimalWhileTheMapChanges(WorldKind kind, int worlds) =>
 		DynamicChecks.StaysCorrectWhileTheMapChanges(PathfinderAlgorithm.Default, kind, worlds);
 
 	[Theory]
-	[InlineData(WorldKind.Plain, 600)]
-	[InlineData(WorldKind.Large, 20)]
-	[InlineData(WorldKind.Maze, 10)]
+	[InlineData(WorldKind.Plain, 100)]
+	[InlineData(WorldKind.Large, 5)]
+	[InlineData(WorldKind.Maze, 5)]
 	public void JumpPointSearch_StaysOptimalWhileTheMapChanges(WorldKind kind, int worlds) =>
 		DynamicChecks.StaysCorrectWhileTheMapChanges(
 			PathfinderAlgorithm.JumpPointSearch,

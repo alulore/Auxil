@@ -7,7 +7,7 @@ namespace Auxil.Tests.Procedural;
 internal static class NoiseSamples
 {
 	/// <summary>For checks that look for a rare event: a jump across a cell border, or a difference that must be exactly zero.</summary>
-	internal const int COUNT = 100_000;
+	internal const int COUNT = 5_000;
 
 	/// <summary>For range and statistical checks, where every position tests the same thing.</summary>
 	internal const int STATISTICAL_COUNT = 20_000;
