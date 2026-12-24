@@ -7,19 +7,25 @@ namespace Auxil.Tests.Utilities;
 [TestSubject(typeof(NewLine))]
 public sealed class NewLineTest
 {
-	[Theory]
-	[InlineData(NewLineCharacter.LineFeed, "\n")]
-	[InlineData(NewLineCharacter.CarriageReturn, "\r")]
-	[InlineData(NewLineCharacter.CarriageReturnLineFeed, "\r\n")]
-	public void GetCharacterByType(NewLineCharacter newLineCharacter, string expected) =>
-		NewLine.GetCharacterByType(newLineCharacter).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(NewLineCharacter.None)]
-	[InlineData(NewLineCharacter.Mixed)]
-	[InlineData((NewLineCharacter)999)]
-	public void GetCharacterByType_ThrowsForNonCharacterTypes(NewLineCharacter newLineCharacter) =>
-		Should.Throw<ArgumentOutOfRangeException>(() =>
-			NewLine.GetCharacterByType(newLineCharacter)
+	[Fact]
+	public void GetCharacterByType()
+	{
+		Cases.Each(
+			(NewLineCharacter newLineCharacter, string expected) =>
+				NewLine.GetCharacterByType(newLineCharacter).ShouldBe(expected),
+			[
+				(NewLineCharacter.LineFeed, "\n"),
+				(NewLineCharacter.CarriageReturn, "\r"),
+				(NewLineCharacter.CarriageReturnLineFeed, "\r\n"),
+			]
 		);
+
+		Cases.Each(
+			(NewLineCharacter newLineCharacter) =>
+				Should.Throw<ArgumentOutOfRangeException>(() =>
+					NewLine.GetCharacterByType(newLineCharacter)
+				),
+			[NewLineCharacter.None, NewLineCharacter.Mixed, (NewLineCharacter)999]
+		);
+	}
 }

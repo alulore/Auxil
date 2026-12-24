@@ -46,7 +46,7 @@ public sealed class GDScriptBuilderTest
 	}
 
 	[Fact]
-	public void FieldsAreAdjacentWithoutBlankLines()
+	public void BlankLines()
 	{
 		string result = Render(gd =>
 			gd.Field("a", CodeTypes.Int)
@@ -67,6 +67,27 @@ public sealed class GDScriptBuilderTest
 			""";
 
 		result.ShouldBe(expected);
+
+		string result2 = Render(gd =>
+			gd.Method("process")
+				.Body(b =>
+					b.Comment("Handle input")
+						.Line("if Input.is_action_just_pressed(\"jump\"):")
+						.BlankLine()
+						.Line("jump()")
+				)
+				.EndMethod()
+		);
+
+		const string expected2 = """
+			func process():
+			    # Handle input
+			    if Input.is_action_just_pressed("jump"):
+
+			    jump()
+			""";
+
+		result2.ShouldBe(expected2);
 	}
 
 	[Fact]
@@ -356,31 +377,6 @@ public sealed class GDScriptBuilderTest
 		const string expected = """
 			static func create() -> String:
 			    return "player"
-			""";
-
-		result.ShouldBe(expected);
-	}
-
-	[Fact]
-	public void BodyWithCommentsAndBlankLines()
-	{
-		string result = Render(gd =>
-			gd.Method("process")
-				.Body(b =>
-					b.Comment("Handle input")
-						.Line("if Input.is_action_just_pressed(\"jump\"):")
-						.BlankLine()
-						.Line("jump()")
-				)
-				.EndMethod()
-		);
-
-		const string expected = """
-			func process():
-			    # Handle input
-			    if Input.is_action_just_pressed("jump"):
-
-			    jump()
 			""";
 
 		result.ShouldBe(expected);

@@ -5,30 +5,37 @@ namespace Auxil.Tests.Randomness;
 /// <summary>Tests for the fair chance: long-run rate, bounded streaks and saving.</summary>
 public sealed class FairChanceTests
 {
-	[Theory]
-	[InlineData(0.1)]
-	[InlineData(0.25)]
-	[InlineData(0.5)]
-	public void Roll_LongRunRateMatchesTheRequestedChance(double chance)
+	[Fact]
+	public void Roll()
 	{
-		FairChance fair = new(chance, new Seed(1).Dice());
+		Cases.Each(
+			(double chance) =>
+			{
+				FairChance fair = new(chance, new Seed(1).Dice());
 
-		int hits = Rolls(fair, 200_000).Count(hit => hit);
+				int hits = Rolls(fair, 200_000).Count(hit => hit);
 
-		(hits / 200_000.0).ShouldBe(chance, 0.01);
-	}
+				(hits / 200_000.0).ShouldBe(chance, 0.01);
+			},
+			[0.1, 0.25, 0.5]
+		);
 
-	[Theory]
-	[InlineData(0.1)]
-	[InlineData(0.25)]
-	[InlineData(0.5)]
-	public void Roll_NeverLosesLongerThanMaxMisses(double chance)
-	{
-		FairChance fair = new(chance, new Seed(2).Dice());
+		Cases.Each(
+			(double chance) =>
+			{
+				FairChance fair = new(chance, new Seed(2).Dice());
 
-		int longestStreak = LongestLosingStreak(Rolls(fair, 200_000));
+				int longestStreak = LongestLosingStreak(Rolls(fair, 200_000));
 
-		((long)longestStreak).ShouldBeLessThanOrEqualTo(fair.MaxMisses);
+				((long)longestStreak).ShouldBeLessThanOrEqualTo(fair.MaxMisses);
+			},
+			[0.1, 0.25, 0.5]
+		);
+
+		FairChance a = new(0.3, new Seed(4).Dice());
+		FairChance b = new(0.3, new Seed(4).Dice());
+
+		Rolls(a, 500).ShouldBe(Rolls(b, 500));
 	}
 
 	[Fact]
@@ -47,23 +54,23 @@ public sealed class FairChanceTests
 	}
 
 	[Fact]
-	public void Roll_WithTheSameSeed_GivesTheSameResults()
+	public void FirstChance()
 	{
-		FairChance a = new(0.3, new Seed(4).Dice());
-		FairChance b = new(0.3, new Seed(4).Dice());
+		Cases.Each(
+			(double chance, double constant) =>
+			{
+				FairChance fair = new(chance, new Seed(5).Dice());
 
-		Rolls(a, 500).ShouldBe(Rolls(b, 500));
-	}
+				fair.CurrentChance.ShouldBe(constant, constant * 1e-4);
+			},
+			[(0.25, 0.084745), (0.1, 0.014746), (0.5, 0.302103)]
+		);
 
-	[Theory]
-	[InlineData(0.25, 0.084745)]
-	[InlineData(0.1, 0.014746)]
-	[InlineData(0.5, 0.302103)]
-	public void FirstChance_MatchesTheKnownConstants(double chance, double constant)
-	{
-		FairChance fair = new(chance, new Seed(5).Dice());
+		Dice dice = new Seed(1).Dice();
+		double below = new FairChance(Math.BitDecrement(1e-4), dice).CurrentChance;
+		double above = new FairChance(1e-4, dice).CurrentChance;
 
-		fair.CurrentChance.ShouldBe(constant, constant * 1e-4);
+		(Math.Abs(above - below) / above).ShouldBeLessThan(0.001);
 	}
 
 	[Fact]
@@ -75,33 +82,26 @@ public sealed class FairChanceTests
 		fair.MaxMisses.ShouldBe(0);
 	}
 
-	[Theory]
-	[InlineData(0.0)]
-	[InlineData(1e-7)]
-	[InlineData(-0.5)]
-	[InlineData(1.5)]
-	[InlineData(double.NaN)]
-	public void Constructor_WithInvalidChance_Throws(double chance) =>
-		Should.Throw<ArgumentOutOfRangeException>(() => new FairChance(chance, new Seed(1).Dice()));
-
-	[Theory]
-	[InlineData(FairChance.MIN_CHANCE)]
-	[InlineData(0.001)]
-	public void Constructor_WithRareChances_Works(double chance)
-	{
-		FairChance fair = new(chance, new Seed(1).Dice());
-
-		fair.MaxMisses.ShouldBeGreaterThan((long)(1 / chance));
-	}
-
 	[Fact]
-	public void FirstChance_IsContinuousAcrossTheSwitchToTheClosedForm()
+	public void Constructor()
 	{
-		Dice dice = new Seed(1).Dice();
-		double below = new FairChance(Math.BitDecrement(1e-4), dice).CurrentChance;
-		double above = new FairChance(1e-4, dice).CurrentChance;
+		Cases.Each(
+			(double chance) =>
+				Should.Throw<ArgumentOutOfRangeException>(() =>
+					new FairChance(chance, new Seed(1).Dice())
+				),
+			[0.0, 1e-7, -0.5, 1.5, double.NaN]
+		);
 
-		(Math.Abs(above - below) / above).ShouldBeLessThan(0.001);
+		Cases.Each(
+			(double chance) =>
+			{
+				FairChance fair = new(chance, new Seed(1).Dice());
+
+				fair.MaxMisses.ShouldBeGreaterThan((long)(1 / chance));
+			},
+			[FairChance.MIN_CHANCE, 0.001]
+		);
 	}
 
 	[Fact]

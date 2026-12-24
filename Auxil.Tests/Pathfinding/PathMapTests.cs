@@ -4,22 +4,27 @@ namespace Auxil.Tests.Pathfinding;
 
 public sealed class PathMapTests
 {
-	[Theory]
-	[InlineData(0, 0, true)]
-	[InlineData(4, 4, true)]
-	[InlineData(-1, 0, false)]
-	[InlineData(0, -1, false)]
-	[InlineData(5, 0, false)]
-	[InlineData(0, 5, false)]
-	public void Contains_ReportsTheBounds(int x, int y, bool expected)
-	{
-		PathMap map = new(5, 5);
+	[Fact]
+	public void Contains_ReportsTheBounds() =>
+		Cases.Each(
+			(int x, int y, bool expected) =>
+			{
+				PathMap map = new(5, 5);
 
-		map.Contains(x, y).ShouldBe(expected);
-	}
+				map.Contains(x, y).ShouldBe(expected);
+			},
+			[
+				(0, 0, true),
+				(4, 4, true),
+				(-1, 0, false),
+				(0, -1, false),
+				(5, 0, false),
+				(0, 5, false),
+			]
+		);
 
 	[Fact]
-	public void SetBlocked_AndUnblocked_RoundTrips()
+	public void SetBlocked()
 	{
 		PathMap map = new(3, 3);
 
@@ -28,30 +33,22 @@ public sealed class PathMapTests
 		map.IsBlocked(1, 1).ShouldBeTrue();
 		map.SetBlocked(1, 1, blocked: false);
 		map.IsBlocked(1, 1).ShouldBeFalse();
-	}
 
-	[Fact]
-	public void SetBlocked_Rectangle_BlocksExactlyTheRectangle()
-	{
-		PathMap map = new(5, 5);
+		PathMap map2 = new(5, 5);
 
-		map.SetBlocked(1, 1, width: 3, height: 2);
+		map2.SetBlocked(1, 1, width: 3, height: 2);
 
-		map.IsBlocked(1, 1).ShouldBeTrue();
-		map.IsBlocked(3, 2).ShouldBeTrue();
-		map.IsBlocked(0, 1).ShouldBeFalse();
-		map.IsBlocked(4, 2).ShouldBeFalse();
-		map.IsBlocked(1, 3).ShouldBeFalse();
-	}
+		map2.IsBlocked(1, 1).ShouldBeTrue();
+		map2.IsBlocked(3, 2).ShouldBeTrue();
+		map2.IsBlocked(0, 1).ShouldBeFalse();
+		map2.IsBlocked(4, 2).ShouldBeFalse();
+		map2.IsBlocked(1, 3).ShouldBeFalse();
 
-	[Fact]
-	public void SetBlocked_OutsideTheMap_Throws()
-	{
-		PathMap map = new(3, 3);
+		PathMap map3 = new(3, 3);
 
-		Should.Throw<ArgumentOutOfRangeException>(() => map.SetBlocked(3, 0));
-		Should.Throw<ArgumentOutOfRangeException>(() => map.SetBlocked(0, 3));
-		Should.Throw<ArgumentOutOfRangeException>(() => map.SetBlocked(2, 2, width: 2, height: 1));
+		Should.Throw<ArgumentOutOfRangeException>(() => map3.SetBlocked(3, 0));
+		Should.Throw<ArgumentOutOfRangeException>(() => map3.SetBlocked(0, 3));
+		Should.Throw<ArgumentOutOfRangeException>(() => map3.SetBlocked(2, 2, width: 2, height: 1));
 	}
 
 	[Fact]
@@ -67,7 +64,7 @@ public sealed class PathMapTests
 	}
 
 	[Fact]
-	public void FromRows_BuildsTheBlockedPattern()
+	public void FromRows()
 	{
 		PathMap map = PathMap.FromRows(["..#..", ".....", "#...#"]);
 
@@ -77,11 +74,7 @@ public sealed class PathMapTests
 		map.IsBlocked(0, 2).ShouldBeTrue();
 		map.IsBlocked(4, 2).ShouldBeTrue();
 		map.IsBlocked(0, 0).ShouldBeFalse();
-	}
 
-	[Fact]
-	public void FromRows_RaggedRows_Throw()
-	{
 		Should.Throw<ArgumentException>(() => PathMap.FromRows(["...", ".."]));
 		Should.Throw<ArgumentException>(() => PathMap.FromRows([]));
 		Should.Throw<ArgumentException>(() => PathMap.FromRows([""]));

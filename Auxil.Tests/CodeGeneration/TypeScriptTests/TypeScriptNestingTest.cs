@@ -12,7 +12,7 @@ public sealed class TypeScriptNestingTest
 	}
 
 	[Fact]
-	public void NestedClassIsSkippedWithWarning()
+	public void ClassIsSkippedWithWarning()
 	{
 		CodeBuilder<TypeScript> ts = new();
 		ts.File("test.ts").Class("Outer").EndClass().EndFile();
@@ -23,30 +23,22 @@ public sealed class TypeScriptNestingTest
 		string result = ts.Render().Trim();
 		result.ShouldBe("class Outer {\n}");
 		ts.Warnings.ShouldContain("Nested class 'Inner' is not supported in TypeScript; skipped.");
-	}
 
-	[Fact]
-	public void EnumInsideClassIsSkippedWithWarning()
-	{
-		CodeBuilder<TypeScript> ts = new();
-		ts.File("test.ts").Class("C").Enum("E").Member("A").EndEnum().EndClass().EndFile();
+		CodeBuilder<TypeScript> ts2 = new();
+		ts2.File("test.ts").Class("C").Enum("E").Member("A").EndEnum().EndClass().EndFile();
 
-		string result = ts.Render().Trim();
-		result.ShouldBe("class C {\n}");
-		ts.Warnings.ShouldContain(
+		string result2 = ts2.Render().Trim();
+		result2.ShouldBe("class C {\n}");
+		ts2.Warnings.ShouldContain(
 			"Enum 'E' inside a class is not supported in TypeScript; skipped."
 		);
-	}
 
-	[Fact]
-	public void InterfaceInsideClassIsSkippedWithWarning()
-	{
-		CodeBuilder<TypeScript> ts = new();
-		ts.File("test.ts").Class("C").Interface("I").EndInterface().EndClass().EndFile();
+		CodeBuilder<TypeScript> ts3 = new();
+		ts3.File("test.ts").Class("C").Interface("I").EndInterface().EndClass().EndFile();
 
-		string result = ts.Render().Trim();
-		result.ShouldBe("class C {\n}");
-		ts.Warnings.ShouldContain(
+		string result3 = ts3.Render().Trim();
+		result3.ShouldBe("class C {\n}");
+		ts3.Warnings.ShouldContain(
 			"Interface 'I' inside a class is not supported in TypeScript; skipped."
 		);
 	}

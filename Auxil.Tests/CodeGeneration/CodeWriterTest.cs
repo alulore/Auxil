@@ -40,7 +40,7 @@ public sealed class CodeWriterTest
 	}
 
 	[Fact]
-	public void CloseBlockWithSuffixOnIndentationLanguage()
+	public void IndentationLanguage()
 	{
 		CodeWriter writer = CreateWriter<GDScript>();
 		writer.OpenBlock("func f");
@@ -48,15 +48,11 @@ public sealed class CodeWriterTest
 		writer.CloseBlock(";");
 
 		writer.ToString().ShouldBe("func f:\n    pass\n;\n");
-	}
 
-	[Fact]
-	public void SemicolonsTrueOverridesIndentationLanguage()
-	{
-		CodeWriter writer = CreateWriter<GDScript>(new CodeBuilderOptions { Semicolons = true });
-		writer.WriteStatement("return x");
+		CodeWriter writer2 = CreateWriter<GDScript>(new CodeBuilderOptions { Semicolons = true });
+		writer2.WriteStatement("return x");
 
-		writer.ToString().ShouldBe("return x;\n");
+		writer2.ToString().ShouldBe("return x;\n");
 	}
 
 	[Fact]

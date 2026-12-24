@@ -7,39 +7,31 @@ namespace Auxil.Tests.Common;
 public sealed class TagsTest
 {
 	[Fact]
-	public void Unique_AddReturnsFalseForDuplicateTag()
+	public void Unique()
 	{
 		Tags<string> tags = Tags<string>.Unique();
 
 		tags.Add("a").ShouldBeTrue();
 		tags.Add("a").ShouldBeFalse();
 		tags.Count("a").ShouldBe(1);
+
+		Tags<string> tags2 = Tags<string>.Unique();
+		tags2.Add("a");
+
+		tags2.Consume("a");
+
+		tags2.Has("a").ShouldBeFalse();
+		tags2.Count("a").ShouldBe(0);
+
+		Tags<string> tags3 = Tags<string>.Unique();
+
+		tags3.Consume("a");
+
+		tags3.Has("a").ShouldBeFalse();
 	}
 
 	[Fact]
-	public void Unique_ConsumeRemovesTag()
-	{
-		Tags<string> tags = Tags<string>.Unique();
-		tags.Add("a");
-
-		tags.Consume("a");
-
-		tags.Has("a").ShouldBeFalse();
-		tags.Count("a").ShouldBe(0);
-	}
-
-	[Fact]
-	public void Unique_ConsumeMissingTagIsNoOp()
-	{
-		Tags<string> tags = Tags<string>.Unique();
-
-		tags.Consume("a");
-
-		tags.Has("a").ShouldBeFalse();
-	}
-
-	[Fact]
-	public void Stackable_AddIncrementsCount()
+	public void Stackable()
 	{
 		Tags<string> tags = Tags<string>.Stackable();
 
@@ -49,32 +41,24 @@ public sealed class TagsTest
 
 		tags.Count("a").ShouldBe(3);
 		tags.Has("a").ShouldBeTrue();
-	}
 
-	[Fact]
-	public void Stackable_ConsumeDecrementsCount()
-	{
-		Tags<string> tags = Tags<string>.Stackable();
-		tags.Add("a");
-		tags.Add("a");
+		Tags<string> tags2 = Tags<string>.Stackable();
+		tags2.Add("a");
+		tags2.Add("a");
 
-		tags.Consume("a");
+		tags2.Consume("a");
 
-		tags.Count("a").ShouldBe(1);
-		tags.Has("a").ShouldBeTrue();
-	}
+		tags2.Count("a").ShouldBe(1);
+		tags2.Has("a").ShouldBeTrue();
 
-	[Fact]
-	public void Stackable_ConsumeToZeroRemovesTag()
-	{
-		Tags<string> tags = Tags<string>.Stackable();
-		tags.Add("a");
+		Tags<string> tags3 = Tags<string>.Stackable();
+		tags3.Add("a");
 
-		tags.Consume("a");
-		tags.Consume("a");
+		tags3.Consume("a");
+		tags3.Consume("a");
 
-		tags.Has("a").ShouldBeFalse();
-		tags.Count("a").ShouldBe(0);
+		tags3.Has("a").ShouldBeFalse();
+		tags3.Count("a").ShouldBe(0);
 	}
 
 	[Fact]

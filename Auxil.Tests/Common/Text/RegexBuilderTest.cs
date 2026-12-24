@@ -8,7 +8,7 @@ namespace Auxil.Tests.Common.Text;
 public sealed class RegexBuilderTest
 {
 	[Fact]
-	public void AnyBetween_MatchesEachAlternate()
+	public void AnyBetween()
 	{
 		RegexBuilder builder = new RegexBuilder()
 			.StartOfString()
@@ -19,23 +19,19 @@ public sealed class RegexBuilderTest
 		builder.IsMatch("dog").ShouldBeTrue();
 		builder.IsMatch("bird").ShouldBeFalse();
 		builder.IsMatch("cat|dog").ShouldBeFalse();
-	}
 
-	[Fact]
-	public void AnyBetween_EscapesMetacharactersInAlternates()
-	{
-		RegexBuilder builder = new RegexBuilder()
+		RegexBuilder builder2 = new RegexBuilder()
 			.StartOfString()
 			.AnyBetween("a.b", "c*d")
 			.EndOfString();
 
-		builder.IsMatch("a.b").ShouldBeTrue();
-		builder.IsMatch("axb").ShouldBeFalse();
-		builder.IsMatch("cd").ShouldBeFalse();
+		builder2.IsMatch("a.b").ShouldBeTrue();
+		builder2.IsMatch("axb").ShouldBeFalse();
+		builder2.IsMatch("cd").ShouldBeFalse();
 	}
 
 	[Fact]
-	public void GetRegex_CacheRespectsOptionChanges()
+	public void GetRegex()
 	{
 		RegexBuilder builder = new RegexBuilder().Text("hello");
 
@@ -46,25 +42,31 @@ public sealed class RegexBuilderTest
 
 		Regex caseInsensitive = builder.GetRegex();
 		caseInsensitive.IsMatch("HELLO").ShouldBeTrue();
-	}
 
-	[Fact]
-	public void GetRegex_CacheRespectsPatternChanges()
-	{
-		RegexBuilder builder = new RegexBuilder().Text("hello");
+		RegexBuilder builder2 = new RegexBuilder().Text("hello");
 
-		Regex first = builder.GetRegex();
-		builder.Clear().Text("world");
+		Regex first = builder2.GetRegex();
+		builder2.Clear().Text("world");
 
-		Regex second = builder.GetRegex();
+		Regex second = builder2.GetRegex();
 
 		second.IsMatch("world").ShouldBeTrue();
 		second.IsMatch("hello").ShouldBeFalse();
 		first.ShouldNotBeSameAs(second);
+
+		RegexBuilder builder3 = new RegexBuilder().Text("hello");
+
+		Regex first2 = builder3.GetRegex();
+		builder3.SetRegexTimeout(TimeSpan.FromSeconds(3));
+
+		Regex second2 = builder3.GetRegex();
+
+		second2.MatchTimeout.ShouldBe(TimeSpan.FromSeconds(3));
+		first2.ShouldNotBeSameAs(second2);
 	}
 
 	[Fact]
-	public void NonCapture_BuilderOverloadAppendsSingleGroup()
+	public void NonCapture()
 	{
 		RegexBuilder inner = new RegexBuilder().AnyDigit().OneOrMore();
 
@@ -73,24 +75,16 @@ public sealed class RegexBuilderTest
 		builder.GetRegexPattern().ShouldBe(@"\A(?:\d+)\Z");
 		builder.IsMatch("123").ShouldBeTrue();
 		builder.IsMatch("abc").ShouldBeFalse();
-	}
 
-	[Fact]
-	public void NonCapture_TextOverloadEscapesByDefault()
-	{
-		RegexBuilder builder = new RegexBuilder().NonCapture("a.b");
+		RegexBuilder builder2 = new RegexBuilder().NonCapture("a.b");
 
-		builder.GetRegexPattern().ShouldBe(@"(?:a\.b)");
-		builder.IsMatch("a.b").ShouldBeTrue();
-		builder.IsMatch("axb").ShouldBeFalse();
-	}
+		builder2.GetRegexPattern().ShouldBe(@"(?:a\.b)");
+		builder2.IsMatch("a.b").ShouldBeTrue();
+		builder2.IsMatch("axb").ShouldBeFalse();
 
-	[Fact]
-	public void NonCapture_TextOverloadCanSkipEscaping()
-	{
-		RegexBuilder builder = new RegexBuilder().NonCapture(@"\d+", escape: false);
+		RegexBuilder builder3 = new RegexBuilder().NonCapture(@"\d+", escape: false);
 
-		builder.IsMatch("123").ShouldBeTrue();
+		builder3.IsMatch("123").ShouldBeTrue();
 	}
 
 	[Fact]
@@ -125,7 +119,7 @@ public sealed class RegexBuilderTest
 	}
 
 	[Fact]
-	public void Between_AppliesRangeQuantifier()
+	public void Between()
 	{
 		RegexBuilder builder = new RegexBuilder()
 			.StartOfString()
@@ -137,15 +131,11 @@ public sealed class RegexBuilderTest
 		builder.IsMatch("aaaa").ShouldBeTrue();
 		builder.IsMatch("a").ShouldBeFalse();
 		builder.IsMatch("aaaaa").ShouldBeFalse();
-	}
 
-	[Fact]
-	public void Between_ValidatesArguments()
-	{
-		RegexBuilder builder = new();
+		RegexBuilder builder2 = new();
 
-		Should.Throw<ArgumentOutOfRangeException>(() => builder.Between(3, 2));
-		Should.Throw<ArgumentOutOfRangeException>(() => builder.Between(-1, 2));
+		Should.Throw<ArgumentOutOfRangeException>(() => builder2.Between(3, 2));
+		Should.Throw<ArgumentOutOfRangeException>(() => builder2.Between(-1, 2));
 	}
 
 	[Fact]
@@ -167,7 +157,7 @@ public sealed class RegexBuilderTest
 	}
 
 	[Fact]
-	public void Capture_WithBuilder_CreatesNamedGroup()
+	public void Capture()
 	{
 		RegexBuilder inner = new RegexBuilder().AnyDigit().OneOrMore();
 
@@ -182,29 +172,21 @@ public sealed class RegexBuilderTest
 
 		result.Success.ShouldBeTrue();
 		result.GetString("number").ShouldBe("123");
-	}
 
-	[Fact]
-	public void Capture_WithText_EscapesByDefault()
-	{
-		RegexBuilder builder = new RegexBuilder()
+		RegexBuilder builder2 = new RegexBuilder()
 			.StartOfString()
 			.Capture("value", "a.b")
 			.EndOfString();
 
-		builder.GetRegexPattern().ShouldBe(@"\A(?<value>a\.b)\Z");
-		builder.IsMatch("a.b").ShouldBeTrue();
-		builder.IsMatch("axb").ShouldBeFalse();
-	}
+		builder2.GetRegexPattern().ShouldBe(@"\A(?<value>a\.b)\Z");
+		builder2.IsMatch("a.b").ShouldBeTrue();
+		builder2.IsMatch("axb").ShouldBeFalse();
 
-	[Fact]
-	public void Capture_WithText_CanSkipEscaping()
-	{
-		RegexBuilder builder = new RegexBuilder().Capture("digits", @"\d+", escape: false);
+		RegexBuilder builder3 = new RegexBuilder().Capture("digits", @"\d+", escape: false);
 
-		RegexResult result = builder.Match("hello 42");
+		RegexResult result2 = builder3.Match("hello 42");
 
-		result.GetString("digits").ShouldBe("42");
+		result2.GetString("digits").ShouldBe("42");
 	}
 
 	[Fact]
@@ -281,7 +263,7 @@ public sealed class RegexBuilderTest
 	}
 
 	[Fact]
-	public void OneOrMore_AppliesQuantifier()
+	public void AppliesQuantifier()
 	{
 		RegexBuilder builder = new RegexBuilder()
 			.StartOfString()
@@ -292,33 +274,25 @@ public sealed class RegexBuilderTest
 		builder.IsMatch("a").ShouldBeTrue();
 		builder.IsMatch("aaa").ShouldBeTrue();
 		builder.IsMatch("").ShouldBeFalse();
-	}
 
-	[Fact]
-	public void ZeroOrMore_AppliesQuantifier()
-	{
-		RegexBuilder builder = new RegexBuilder()
+		RegexBuilder builder2 = new RegexBuilder()
 			.StartOfString()
 			.Text("a")
 			.ZeroOrMore()
 			.EndOfString();
 
-		builder.IsMatch("").ShouldBeTrue();
-		builder.IsMatch("aaa").ShouldBeTrue();
-	}
+		builder2.IsMatch("").ShouldBeTrue();
+		builder2.IsMatch("aaa").ShouldBeTrue();
 
-	[Fact]
-	public void ZeroOrOne_AppliesQuantifier()
-	{
-		RegexBuilder builder = new RegexBuilder()
+		RegexBuilder builder3 = new RegexBuilder()
 			.StartOfString()
 			.Text("a")
 			.ZeroOrOne()
 			.EndOfString();
 
-		builder.IsMatch("").ShouldBeTrue();
-		builder.IsMatch("a").ShouldBeTrue();
-		builder.IsMatch("aa").ShouldBeFalse();
+		builder3.IsMatch("").ShouldBeTrue();
+		builder3.IsMatch("a").ShouldBeTrue();
+		builder3.IsMatch("aa").ShouldBeFalse();
 	}
 
 	[Fact]
@@ -357,22 +331,18 @@ public sealed class RegexBuilderTest
 	}
 
 	[Fact]
-	public void Matches_ReturnsAllMatches()
+	public void Matches()
 	{
 		RegexBuilder builder = new RegexBuilder().Text("a");
 
 		List<RegexResult> results = builder.Matches("banana");
 
 		results.Count.ShouldBe(3);
-	}
 
-	[Fact]
-	public void Matches_StripsAnchorsForMultiMatch()
-	{
-		RegexBuilder builder = new RegexBuilder().StartOfString().Text("a").EndOfString();
+		RegexBuilder builder2 = new RegexBuilder().StartOfString().Text("a").EndOfString();
 
-		builder.Matches("a a a").Count.ShouldBe(3);
-		builder.Match("a a a").Success.ShouldBeFalse();
+		builder2.Matches("a a a").Count.ShouldBe(3);
+		builder2.Match("a a a").Success.ShouldBeFalse();
 	}
 
 	[Fact]
@@ -404,19 +374,5 @@ public sealed class RegexBuilderTest
 		builder.SetRegexTimeout(timeout);
 
 		builder.GetRegex().MatchTimeout.ShouldBe(timeout);
-	}
-
-	[Fact]
-	public void GetRegex_CacheRespectsTimeoutChanges()
-	{
-		RegexBuilder builder = new RegexBuilder().Text("hello");
-
-		Regex first = builder.GetRegex();
-		builder.SetRegexTimeout(TimeSpan.FromSeconds(3));
-
-		Regex second = builder.GetRegex();
-
-		second.MatchTimeout.ShouldBe(TimeSpan.FromSeconds(3));
-		first.ShouldNotBeSameAs(second);
 	}
 }

@@ -10,7 +10,7 @@ public sealed class RegistryWatchTests
 	private static readonly RegistryOptions Quiet = new() { Debounce = TimeSpan.FromHours(1) };
 
 	[Fact]
-	public void Reload_GoodChange_SwapsInTheNewRegistry()
+	public void Reload()
 	{
 		using RegistryFolder folder = new();
 		folder.Write("a.json", "{ \"id\": \"a\" }");
@@ -29,62 +29,52 @@ public sealed class RegistryWatchTests
 		result.IsSuccess.ShouldBeTrue();
 		watcher.Current.ShouldBeSameAs(result.Registry);
 		watcher.Current?.Count.ShouldBe(2);
-	}
 
-	[Fact]
-	public void Reload_BadChange_KeepsTheOldRegistryAndReportsErrors()
-	{
-		using RegistryFolder folder = new();
-		folder.Write("a.json", "{ \"id\": \"a\" }");
+		using RegistryFolder folder2 = new();
+		folder2.Write("a.json", "{ \"id\": \"a\" }");
 		List<RegistryLoadResult<RegPlace>> reported = [];
-		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(
-			folder.Root,
+		using RegistryWatcher<RegPlace> watcher2 = Registry<RegPlace>.Watch(
+			folder2.Root,
 			reported.Add,
 			Quiet
 		);
-		Registry<RegPlace>? before = watcher.Current;
+		Registry<RegPlace>? before2 = watcher2.Current;
 
-		folder.Write("b.json", "{ \"id\": \"B\" }");
-		RegistryLoadResult<RegPlace> result = watcher.Reload();
+		folder2.Write("b.json", "{ \"id\": \"B\" }");
+		RegistryLoadResult<RegPlace> result2 = watcher2.Reload();
 
-		result.IsSuccess.ShouldBeFalse();
-		watcher.Current.ShouldBeSameAs(before);
-		watcher.LastResult.ShouldBeSameAs(result);
-		reported.ShouldBe([result]);
-		result.Errors.Select(error => error.Location.Line).ShouldBe([1]);
-	}
+		result2.IsSuccess.ShouldBeFalse();
+		watcher2.Current.ShouldBeSameAs(before2);
+		watcher2.LastResult.ShouldBeSameAs(result2);
+		reported.ShouldBe([result2]);
+		result2.Errors.Select(error => error.Location.Line).ShouldBe([1]);
 
-	[Fact]
-	public void Reload_AfterTheBadFileIsFixed_RecoversTheNewData()
-	{
-		using RegistryFolder folder = new();
-		folder.Write("a.json", "{ \"id\": \"a\" }");
-		folder.Write("b.json", "{ \"id\": \"a\" }");
-		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(
-			folder.Root,
+		using RegistryFolder folder3 = new();
+		folder3.Write("a.json", "{ \"id\": \"a\" }");
+		folder3.Write("b.json", "{ \"id\": \"a\" }");
+		using RegistryWatcher<RegPlace> watcher3 = Registry<RegPlace>.Watch(
+			folder3.Root,
 			null,
 			Quiet
 		);
-		watcher.Current.ShouldBeNull();
-		watcher.LastResult.Errors.Count.ShouldBe(1);
+		watcher3.Current.ShouldBeNull();
+		watcher3.LastResult.Errors.Count.ShouldBe(1);
 
-		folder.Write("b.json", "{ \"id\": \"b\" }");
-		watcher.Reload();
+		folder3.Write("b.json", "{ \"id\": \"b\" }");
+		watcher3.Reload();
 
-		watcher.Current?.Ids.Select(id => id.Key).ShouldBe(["a", "b"]);
+		watcher3.Current?.Ids.Select(id => id.Key).ShouldBe(["a", "b"]);
 	}
 
 	[Fact]
-	public void Watch_FolderThatDoesNotExist_Throws() =>
+	public async Task Watch()
+	{
 		Should.Throw<DirectoryNotFoundException>(() =>
 			Registry<RegPlace>.Watch(
 				Path.Combine(Path.GetTempPath(), "auxil-missing-" + Guid.NewGuid().ToString("N"))
 			)
 		);
 
-	[Fact]
-	public async Task Watch_EditingAFile_ReloadsOnItsOwn()
-	{
 		using RegistryFolder folder = new();
 		folder.Write("a.json", "{ \"id\": \"a\" }");
 		TaskCompletionSource<RegistryLoadResult<RegPlace>> reloaded = new(
@@ -133,20 +123,16 @@ public sealed class RegistryWatchTests
 
 		result.IsSuccess.ShouldBeTrue();
 		result.Registry?.Count.ShouldBe(1);
-	}
 
-	[Fact]
-	public void Reload_FileOpenedWithDeleteAccessByAnotherProgram_StillReads()
-	{
-		using RegistryFolder folder = new();
-		folder.Write("a.json", "{ \"id\": \"a\" }");
-		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(
-			folder.Root,
+		using RegistryFolder folder2 = new();
+		folder2.Write("a.json", "{ \"id\": \"a\" }");
+		using RegistryWatcher<RegPlace> watcher2 = Registry<RegPlace>.Watch(
+			folder2.Root,
 			null,
 			Quiet
 		);
 		using FileStream mover = new(
-			Path.Combine(folder.Root, "a.json"),
+			Path.Combine(folder2.Root, "a.json"),
 			FileMode.Open,
 			FileAccess.Read,
 			FileShare.ReadWrite | FileShare.Delete,
@@ -154,35 +140,31 @@ public sealed class RegistryWatchTests
 			FileOptions.DeleteOnClose
 		);
 
-		RegistryLoadResult<RegPlace> result = watcher.Reload();
+		RegistryLoadResult<RegPlace> result2 = watcher2.Reload();
 
-		result.IsSuccess.ShouldBeTrue();
-		result.Registry?.Count.ShouldBe(1);
-	}
+		result2.IsSuccess.ShouldBeTrue();
+		result2.Registry?.Count.ShouldBe(1);
 
-	[Fact]
-	public void Reload_UnreadableFile_KeepsTheOldRegistry()
-	{
-		using RegistryFolder folder = new();
-		folder.Write("a.json", "{ \"id\": \"a\" }");
-		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(
-			folder.Root,
+		using RegistryFolder folder3 = new();
+		folder3.Write("a.json", "{ \"id\": \"a\" }");
+		using RegistryWatcher<RegPlace> watcher3 = Registry<RegPlace>.Watch(
+			folder3.Root,
 			null,
 			Quiet
 		);
-		Registry<RegPlace>? before = watcher.Current;
+		Registry<RegPlace>? before = watcher3.Current;
 		using FileStream locked = new(
-			Path.Combine(folder.Root, "a.json"),
+			Path.Combine(folder3.Root, "a.json"),
 			FileMode.Open,
 			FileAccess.ReadWrite,
 			FileShare.None
 		);
 
-		RegistryLoadResult<RegPlace> result = watcher.Reload();
+		RegistryLoadResult<RegPlace> result3 = watcher3.Reload();
 
-		result.IsSuccess.ShouldBeFalse();
-		result.Errors[0].Message.ShouldStartWith("the file cannot be read: ");
-		watcher.Current.ShouldBeSameAs(before);
+		result3.IsSuccess.ShouldBeFalse();
+		result3.Errors[0].Message.ShouldStartWith("the file cannot be read: ");
+		watcher3.Current.ShouldBeSameAs(before);
 		before.ShouldNotBeNull();
 	}
 

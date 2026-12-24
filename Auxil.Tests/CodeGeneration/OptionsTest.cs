@@ -3,7 +3,7 @@ namespace Auxil.Tests.CodeGeneration;
 public sealed class OptionsTest
 {
 	[Fact]
-	public void CustomIndentIsUsed()
+	public void IndentIsUsed()
 	{
 		CodeBuilderOptions options = new() { Indent = "\t" };
 		CodeBuilder<TypeScript> ts = new(options);
@@ -15,13 +15,9 @@ public sealed class OptionsTest
 			.EndFile();
 
 		ts.Render().ShouldContain("\tname: string;");
-	}
 
-	[Fact]
-	public void TwoSpaceIndentIsUsed()
-	{
-		CodeBuilderOptions options = new() { Indent = "  " };
-		CodeBuilder<GDScript> gd = new(options);
+		CodeBuilderOptions options2 = new() { Indent = "  " };
+		CodeBuilder<GDScript> gd = new(options2);
 		gd.File("test.gd").Method("m").Body("pass").EndMethod().EndFile();
 
 		gd.Render().ShouldContain("  pass");

@@ -36,17 +36,24 @@ public sealed class PathOracleEngineTests
 			{ PathfinderAlgorithm.JpsPlus, WorldKind.Maze, 5 },
 		};
 
-	[Theory]
-	[MemberData(nameof(Rows))]
-	public void IsOptimal(PathfinderAlgorithm algorithm, WorldKind kind, int worlds) =>
-		PathChecks.MatchesOracle(algorithm, CostGuarantee.Optimal, kind, worlds);
+	[Fact]
+	public void IsOptimal() =>
+		Cases.Each(
+			(PathfinderAlgorithm algorithm, WorldKind kind, int worlds) =>
+				PathChecks.MatchesOracle(algorithm, CostGuarantee.Optimal, kind, worlds),
+			[.. Rows.Select(row => row.Data)]
+		);
 
-	[Theory]
-	[InlineData(WorldKind.Plain, 100)]
-	[InlineData(WorldKind.Stacked, 100)]
-	[InlineData(WorldKind.Tower, 100)]
-	[InlineData(WorldKind.Large, 5)]
-	[InlineData(WorldKind.Maze, 5)]
-	public void HpaStarWithoutAPrecomputedTable_IsOptimal(WorldKind kind, int worlds) =>
-		OnDemandHpaChecks.MatchesOracle(kind, worlds);
+	[Fact]
+	public void HpaStarWithoutAPrecomputedTable_IsOptimal() =>
+		Cases.Each(
+			(WorldKind kind, int worlds) => OnDemandHpaChecks.MatchesOracle(kind, worlds),
+			[
+				(WorldKind.Plain, 100),
+				(WorldKind.Stacked, 100),
+				(WorldKind.Tower, 100),
+				(WorldKind.Large, 5),
+				(WorldKind.Maze, 5),
+			]
+		);
 }

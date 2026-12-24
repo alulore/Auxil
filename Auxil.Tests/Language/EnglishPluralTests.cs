@@ -5,210 +5,178 @@ namespace Auxil.Tests.Language;
 /// <summary>Plural nouns: irregulars, rules, exceptions, compounds and capitalization.</summary>
 public sealed class EnglishPluralTests
 {
-	[Theory]
-	[InlineData("child", "children")]
-	[InlineData("man", "men")]
-	[InlineData("woman", "women")]
-	[InlineData("person", "people")]
-	[InlineData("mouse", "mice")]
-	[InlineData("louse", "lice")]
-	[InlineData("goose", "geese")]
-	[InlineData("tooth", "teeth")]
-	[InlineData("foot", "feet")]
-	[InlineData("ox", "oxen")]
-	[InlineData("die", "dice")]
-	[InlineData("cactus", "cacti")]
-	[InlineData("crisis", "crises")]
-	[InlineData("phenomenon", "phenomena")]
-	[InlineData("criterion", "criteria")]
-	[InlineData("analysis", "analyses")]
-	[InlineData("bacterium", "bacteria")]
-	[InlineData("matrix", "matrices")]
-	[InlineData("quiz", "quizzes")]
-	[InlineData("fungus", "fungi")]
-	public void Plural_Irregular(string noun, string expected) =>
-		Languages.English.Plural(noun).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("fish")]
-	[InlineData("sheep")]
-	[InlineData("deer")]
-	[InlineData("moose")]
-	[InlineData("series")]
-	[InlineData("species")]
-	[InlineData("aircraft")]
-	[InlineData("news")]
-	[InlineData("salmon")]
-	[InlineData("trout")]
-	[InlineData("bighorn sheep")]
-	[InlineData("Sheep")]
-	public void Plural_Unchanged(string noun) => Languages.English.Plural(noun).ShouldBe(noun);
-
-	[Theory]
-	[InlineData("wolf", "wolves")]
-	[InlineData("knife", "knives")]
-	[InlineData("life", "lives")]
-	[InlineData("leaf", "leaves")]
-	[InlineData("half", "halves")]
-	[InlineData("shelf", "shelves")]
-	[InlineData("thief", "thieves")]
-	[InlineData("loaf", "loaves")]
-	[InlineData("wife", "wives")]
-	[InlineData("elf", "elves")]
-	[InlineData("calf", "calves")]
-	[InlineData("midwife", "midwives")]
-	[InlineData("bookshelf", "bookshelves")]
-	[InlineData("werewolf", "werewolves")]
-	public void Plural_FToVes(string noun, string expected) =>
-		Languages.English.Plural(noun).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("roof", "roofs")]
-	[InlineData("chief", "chiefs")]
-	[InlineData("belief", "beliefs")]
-	[InlineData("chef", "chefs")]
-	[InlineData("cliff", "cliffs")]
-	[InlineData("proof", "proofs")]
-	[InlineData("behalf", "behalfs")]
-	public void Plural_FExceptionsAreRegular(string noun, string expected) =>
-		Languages.English.Plural(noun).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("potato", "potatoes")]
-	[InlineData("tomato", "tomatoes")]
-	[InlineData("hero", "heroes")]
-	[InlineData("echo", "echoes")]
-	[InlineData("veto", "vetoes")]
-	[InlineData("photo", "photos")]
-	[InlineData("piano", "pianos")]
-	[InlineData("radio", "radios")]
-	[InlineData("zoo", "zoos")]
-	[InlineData("video", "videos")]
-	public void Plural_EndingInO(string noun, string expected) =>
-		Languages.English.Plural(noun).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("city", "cities")]
-	[InlineData("story", "stories")]
-	[InlineData("soliloquy", "soliloquies")]
-	[InlineData("key", "keys")]
-	[InlineData("boy", "boys")]
-	[InlineData("day", "days")]
-	[InlineData("toy", "toys")]
-	[InlineData("bus", "buses")]
-	[InlineData("kiss", "kisses")]
-	[InlineData("dish", "dishes")]
-	[InlineData("church", "churches")]
-	[InlineData("box", "boxes")]
-	[InlineData("buzz", "buzzes")]
-	[InlineData("waltz", "waltzes")]
-	[InlineData("stomach", "stomachs")]
-	[InlineData("monarch", "monarchs")]
-	[InlineData("dog", "dogs")]
-	[InlineData("café", "cafés")]
-	[InlineData("virus", "viruses")]
-	public void Plural_SuffixRules(string noun, string expected) =>
-		Languages.English.Plural(noun).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("mother-in-law", "mothers-in-law")]
-	[InlineData("passer-by", "passers-by")]
-	[InlineData("runner-up", "runners-up")]
-	[InlineData("commander-in-chief", "commanders-in-chief")]
-	[InlineData("cup of tea", "cups of tea")]
-	[InlineData("attorney general", "attorneys general")]
-	[InlineData("fishing boat", "fishing boats")]
-	[InlineData("grey wolf", "grey wolves")]
-	[InlineData("ex-wife", "ex-wives")]
-	[InlineData("X-ray", "X-rays")]
-	[InlineData("brother-in-arms", "brothers-in-arms")]
-	[InlineData("lady-in-waiting", "ladies-in-waiting")]
-	[InlineData("policewoman", "policewomen")]
-	[InlineData("fireman", "firemen")]
-	[InlineData("salesperson", "salespeople")]
-	[InlineData("grandchild", "grandchildren")]
-	[InlineData("dormouse", "dormice")]
-	[InlineData("man-of-war", "men-of-war")]
-	[InlineData("FBI agent", "FBI agents")]
-	public void Plural_Compounds(string noun, string expected) =>
-		Languages.English.Plural(noun).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("human", "humans")]
-	[InlineData("German", "Germans")]
-	[InlineData("shaman", "shamans")]
-	[InlineData("ottoman", "ottomans")]
-	public void Plural_ManWordsThatAreNotCompounds(string noun, string expected) =>
-		Languages.English.Plural(noun).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("Wolf", "Wolves")]
-	[InlineData("WOLF", "WOLFs")]
-	[InlineData("Child", "Children")]
-	[InlineData("MONSTER", "MONSTERS")]
-	[InlineData("Man", "Men")]
-	[InlineData("Mouse", "Mice")]
-	[InlineData("Person", "People")]
-	[InlineData("City", "Cities")]
-	[InlineData("CITY", "CITYs")]
-	[InlineData("BOX", "BOXes")]
-	[InlineData("UFO", "UFOs")]
-	[InlineData("SWORD", "SWORDs")]
-	[InlineData("CD", "CDs")]
-	[InlineData("NPC", "NPCs")]
-	[InlineData("BOSS", "BOSSes")]
-	[InlineData("MIX", "MIXes")]
-	[InlineData("LUNCH", "LUNCHes")]
-	[InlineData("DISH", "DISHes")]
-	[InlineData("Potato", "Potatoes")]
-	[InlineData("Fish", "Fish")]
-	[InlineData("The Wolf", "The Wolves")]
-	[InlineData("Mother-In-Law", "Mothers-In-Law")]
-	public void Plural_KeepsCapitalization(string noun, string expected) =>
-		Languages.English.Plural(noun).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("  wolf  ", "wolves")]
-	[InlineData("wolf.", "wolves.")]
-	[InlineData("(wolf)", "(wolves)")]
-	[InlineData("(fish)", "(fish)")]
-	[InlineData("\"elf\"", "\"elves\"")]
-	[InlineData("(ox)", "(oxen)")]
-	[InlineData("(mother-in-law)", "(mothers-in-law)")]
-	[InlineData("(Child", "(Children")]
-	public void Plural_TrimsWhiteSpaceAndKeepsTrailingPunctuation(string noun, string expected) =>
-		Languages.English.Plural(noun).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("")]
-	[InlineData(" ")]
-	[InlineData("\t\n")]
-	public void Plural_RejectsEmptyNoun(string noun) =>
-		Should.Throw<ArgumentException>(() => Languages.English.Plural(noun));
-
-	[Theory]
-	[InlineData(0, "wolves")]
-	[InlineData(1, "wolf")]
-	[InlineData(-1, "wolf")]
-	[InlineData(2, "wolves")]
-	[InlineData(1000, "wolves")]
-	public void PluralFor_UsesTheCountCategory(long count, string expected) =>
-		Languages.English.PluralFor(count, "wolf").ShouldBe(expected);
-
 	[Fact]
-	public void PluralFor_RejectsEmptyNoun() =>
-		Should.Throw<ArgumentException>(() => Languages.English.PluralFor(1, " "));
+	public void Plural()
+	{
+		Cases.Each(
+			(string noun, string expected) => Languages.English.Plural(noun).ShouldBe(expected),
+			[
+				("child", "children"),
+				("man", "men"),
+				("woman", "women"),
+				("person", "people"),
+				("mouse", "mice"),
+				("louse", "lice"),
+				("goose", "geese"),
+				("tooth", "teeth"),
+				("foot", "feet"),
+				("ox", "oxen"),
+				("die", "dice"),
+				("cactus", "cacti"),
+				("crisis", "crises"),
+				("phenomenon", "phenomena"),
+				("criterion", "criteria"),
+				("analysis", "analyses"),
+				("bacterium", "bacteria"),
+				("matrix", "matrices"),
+				("quiz", "quizzes"),
+				("fungus", "fungi"),
+				("wolf", "wolves"),
+				("knife", "knives"),
+				("life", "lives"),
+				("leaf", "leaves"),
+				("half", "halves"),
+				("shelf", "shelves"),
+				("thief", "thieves"),
+				("loaf", "loaves"),
+				("wife", "wives"),
+				("elf", "elves"),
+				("calf", "calves"),
+				("midwife", "midwives"),
+				("bookshelf", "bookshelves"),
+				("werewolf", "werewolves"),
+				("roof", "roofs"),
+				("chief", "chiefs"),
+				("belief", "beliefs"),
+				("chef", "chefs"),
+				("cliff", "cliffs"),
+				("proof", "proofs"),
+				("behalf", "behalfs"),
+				("potato", "potatoes"),
+				("tomato", "tomatoes"),
+				("hero", "heroes"),
+				("echo", "echoes"),
+				("veto", "vetoes"),
+				("photo", "photos"),
+				("piano", "pianos"),
+				("radio", "radios"),
+				("zoo", "zoos"),
+				("video", "videos"),
+				("city", "cities"),
+				("story", "stories"),
+				("soliloquy", "soliloquies"),
+				("key", "keys"),
+				("boy", "boys"),
+				("day", "days"),
+				("toy", "toys"),
+				("bus", "buses"),
+				("kiss", "kisses"),
+				("dish", "dishes"),
+				("church", "churches"),
+				("box", "boxes"),
+				("buzz", "buzzes"),
+				("waltz", "waltzes"),
+				("stomach", "stomachs"),
+				("monarch", "monarchs"),
+				("dog", "dogs"),
+				("café", "cafés"),
+				("virus", "viruses"),
+				("mother-in-law", "mothers-in-law"),
+				("passer-by", "passers-by"),
+				("runner-up", "runners-up"),
+				("commander-in-chief", "commanders-in-chief"),
+				("cup of tea", "cups of tea"),
+				("attorney general", "attorneys general"),
+				("fishing boat", "fishing boats"),
+				("grey wolf", "grey wolves"),
+				("ex-wife", "ex-wives"),
+				("X-ray", "X-rays"),
+				("brother-in-arms", "brothers-in-arms"),
+				("lady-in-waiting", "ladies-in-waiting"),
+				("policewoman", "policewomen"),
+				("fireman", "firemen"),
+				("salesperson", "salespeople"),
+				("grandchild", "grandchildren"),
+				("dormouse", "dormice"),
+				("man-of-war", "men-of-war"),
+				("FBI agent", "FBI agents"),
+				("human", "humans"),
+				("German", "Germans"),
+				("shaman", "shamans"),
+				("ottoman", "ottomans"),
+				("Wolf", "Wolves"),
+				("WOLF", "WOLFs"),
+				("Child", "Children"),
+				("MONSTER", "MONSTERS"),
+				("Man", "Men"),
+				("Mouse", "Mice"),
+				("Person", "People"),
+				("City", "Cities"),
+				("CITY", "CITYs"),
+				("BOX", "BOXes"),
+				("UFO", "UFOs"),
+				("SWORD", "SWORDs"),
+				("CD", "CDs"),
+				("NPC", "NPCs"),
+				("BOSS", "BOSSes"),
+				("MIX", "MIXes"),
+				("LUNCH", "LUNCHes"),
+				("DISH", "DISHes"),
+				("Potato", "Potatoes"),
+				("Fish", "Fish"),
+				("The Wolf", "The Wolves"),
+				("Mother-In-Law", "Mothers-In-Law"),
+				("  wolf  ", "wolves"),
+				("wolf.", "wolves."),
+				("(wolf)", "(wolves)"),
+				("(fish)", "(fish)"),
+				("\"elf\"", "\"elves\""),
+				("(ox)", "(oxen)"),
+				("(mother-in-law)", "(mothers-in-law)"),
+				("(Child", "(Children"),
+				("🐺", "🐺"),
+				("...", "..."),
+				("café", "cafés"),
+				("wolf́", "wolf́s"),
+				("🐺 wolf", "🐺 wolves"),
+			]
+		);
 
-	[Theory]
-	[InlineData("🐺", "🐺")]
-	[InlineData("...", "...")]
-	[InlineData("café", "cafés")]
-	[InlineData("wolf́", "wolf́s")]
-	[InlineData("🐺 wolf", "🐺 wolves")]
-	public void Plural_KeepsGraphemesIntact(string noun, string expected) =>
-		Languages.English.Plural(noun).ShouldBe(expected);
+		Cases.Each(
+			(string noun) => Languages.English.Plural(noun).ShouldBe(noun),
+			[
+				"fish",
+				"sheep",
+				"deer",
+				"moose",
+				"series",
+				"species",
+				"aircraft",
+				"news",
+				"salmon",
+				"trout",
+				"bighorn sheep",
+				"Sheep",
+			]
+		);
 
-	[Fact]
-	public void Plural_IgnoresTheCurrentCulture() =>
+		Cases.Each(
+			(string noun) => Should.Throw<ArgumentException>(() => Languages.English.Plural(noun)),
+			["", " ", "\t\n"]
+		);
+
 		CultureScope.Run("tr-TR", () => Languages.English.Plural("CITY")).ShouldBe("CITYs");
+	}
+
+	[Fact]
+	public void PluralFor()
+	{
+		Cases.Each(
+			(long count, string expected) =>
+				Languages.English.PluralFor(count, "wolf").ShouldBe(expected),
+			[(0, "wolves"), (1, "wolf"), (-1, "wolf"), (2, "wolves"), (1000, "wolves")]
+		);
+
+		Should.Throw<ArgumentException>(() => Languages.English.PluralFor(1, " "));
+	}
 }

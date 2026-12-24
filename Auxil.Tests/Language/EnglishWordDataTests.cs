@@ -20,15 +20,16 @@ public sealed class EnglishWordDataTests
 				.ThenBy(s => s, StringComparer.Ordinal)
 		);
 
-	[Theory]
-	[InlineData("a")]
-	[InlineData("the")]
-	[InlineData("of")]
-	[InlineData("via")]
-	[InlineData("with")]
-	[InlineData("than")]
-	public void TitleMinorWords_HoldTheAgreedList(string word) =>
-		EnglishWords.TitleMinorWords.ShouldContain(word);
+	[Fact]
+	public void TitleMinorWords()
+	{
+		Cases.Each(
+			(string word) => EnglishWords.TitleMinorWords.ShouldContain(word),
+			["a", "the", "of", "via", "with", "than"]
+		);
+
+		EnglishWords.TitleMinorWords.ShouldNotContain("up");
+	}
 
 	[Fact]
 	public void VerbThirdPerson_HoldsTheIrregularVerbs() =>
@@ -42,7 +43,4 @@ public sealed class EnglishWordDataTests
 				["quiz"] = "quizzes",
 			}
 		);
-
-	[Fact]
-	public void TitleMinorWords_LeaveOutUp() => EnglishWords.TitleMinorWords.ShouldNotContain("up");
 }

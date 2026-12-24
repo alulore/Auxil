@@ -8,28 +8,20 @@ namespace Auxil.Tests.Extensions;
 public sealed class XmlExtensionsTest
 {
 	[Fact]
-	public void GetAttributeValue_ReturnsAttributeValue()
+	public void GetAttributeValue()
 	{
 		XmlElement element = CreateElement();
 
 		element.GetAttributeValue("name").ShouldBe("value");
-	}
 
-	[Fact]
-	public void GetAttributeValue_ReturnsNullForMissingAttribute()
-	{
-		XmlElement element = CreateElement();
+		XmlElement element2 = CreateElement();
 
-		element.GetAttributeValue("missing").ShouldBeNull();
-	}
+		element2.GetAttributeValue("missing").ShouldBeNull();
 
-	[Fact]
-	public void GetAttributeValue_ReturnsNullForElementWithoutAttributes()
-	{
 		XmlDocument document = new();
-		XmlElement element = document.CreateElement("root");
+		XmlElement element3 = document.CreateElement("root");
 
-		element.GetAttributeValue("anything").ShouldBeNull();
+		element3.GetAttributeValue("anything").ShouldBeNull();
 	}
 
 	private static XmlElement CreateElement()

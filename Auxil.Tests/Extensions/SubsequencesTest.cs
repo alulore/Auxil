@@ -76,43 +76,42 @@ public sealed class SubsequencesTest
 	}
 
 	[Fact]
-	public void Longest_IsACommonSubsequenceAndMatchesLength() => RandomPairsAgree().ShouldBeTrue();
-
-	[Theory]
-	[InlineData("AGGTAB", "GXTXAYB", 4)]
-	[InlineData("", "abc", 0)]
-	[InlineData("abc", "", 0)]
-	[InlineData("abc", "xyz", 0)]
-	[InlineData("\U0001F642\U0001F642", "\U0001F643\U0001F642", 1)]
-	[InlineData("\U0001F642", "\U0001F643", 0)]
-	[InlineData("é", "e", 0)]
-	[InlineData("éé", "é", 1)]
-	public void LongestLength(string first, string second, int expected) =>
-		Subsequences.LongestLength(first, second).ShouldBe(expected);
-
-	/// <summary>
-	/// A full table for these texts would take 4,000 x 4,001 ints, 64 MB; the two-row version needs well under 1 MB.
-	/// </summary>
-	[Fact]
-	public void LongestLength_HandlesLongTextsInTwoRowsOfMemory()
+	public void Longest()
 	{
-		string first = new('a', 4_000);
-		string second = new string('a', 4_000) + "b";
+		RandomPairsAgree().ShouldBeTrue();
 
-		long before = GC.GetAllocatedBytesForCurrentThread();
-		int length = Subsequences.LongestLength(first, second);
-		long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-		length.ShouldBe(4_000);
-		allocated.ShouldBeLessThan(1_000_000);
-	}
-
-	[Fact]
-	public void Longest_HandlesLongInputs()
-	{
 		string first = new('a', 1_500);
 		string second = new string('a', 750) + new string('b', 750);
 
 		Subsequences.Longest(first, second).ShouldBe(new string('a', 750));
+	}
+
+	[Fact]
+	public void LongestLength()
+	{
+		Cases.Each(
+			(string first, string second, int expected) =>
+				Subsequences.LongestLength(first, second).ShouldBe(expected),
+			[
+				("AGGTAB", "GXTXAYB", 4),
+				("", "abc", 0),
+				("abc", "", 0),
+				("abc", "xyz", 0),
+				("\U0001F642\U0001F642", "\U0001F643\U0001F642", 1),
+				("\U0001F642", "\U0001F643", 0),
+				("é", "e", 0),
+				("éé", "é", 1),
+			]
+		);
+
+		string first2 = new('a', 4_000);
+		string second2 = new string('a', 4_000) + "b";
+
+		long before = GC.GetAllocatedBytesForCurrentThread();
+		int length = Subsequences.LongestLength(first2, second2);
+		long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+		length.ShouldBe(4_000);
+		allocated.ShouldBeLessThan(1_000_000);
 	}
 }

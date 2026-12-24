@@ -7,7 +7,7 @@ namespace Auxil.Tests.Common.Text;
 public sealed class FuzzySearchTest
 {
 	[Fact]
-	public void FindMatches_RanksExactMatchFirst()
+	public void FindMatches()
 	{
 		FuzzySearch fuzzySearch = new(["hello", "world", "hell"]);
 
@@ -15,27 +15,19 @@ public sealed class FuzzySearchTest
 
 		results[0].Text.ShouldBe("hello");
 		results.Count.ShouldBe(3);
-	}
 
-	[Fact]
-	public void FindMatches_QueryStrippedToEmptyByIgnoreCharactersDoesNotThrow()
-	{
 		FuzzySearchOptions options = new() { IgnoreCharacters = ['a'] };
 
-		FuzzySearch fuzzySearch = new(["hello"]);
+		FuzzySearch fuzzySearch2 = new(["hello"]);
 
-		List<FuzzySearchResult> results = fuzzySearch.FindMatches("aaa", options);
+		List<FuzzySearchResult> results2 = fuzzySearch2.FindMatches("aaa", options);
 
-		results.Count.ShouldBe(1);
-		results[0].Text.ShouldBe("hello");
-	}
+		results2.Count.ShouldBe(1);
+		results2[0].Text.ShouldBe("hello");
 
-	[Fact]
-	public void FindMatches_IsCaseInsensitiveByDefault()
-	{
-		FuzzySearch fuzzySearch = new(["hello"]);
+		FuzzySearch fuzzySearch3 = new(["hello"]);
 
-		fuzzySearch.FindMatches("HELLO")[0].Text.ShouldBe("hello");
+		fuzzySearch3.FindMatches("HELLO")[0].Text.ShouldBe("hello");
 	}
 
 	[Fact]
@@ -46,24 +38,16 @@ public sealed class FuzzySearchTest
 		FuzzySearch fuzzySearch = new(["hello", "HELLO"]);
 
 		fuzzySearch.FindMatches("HELLO", caseSensitive)[0].Text.ShouldBe("HELLO");
-	}
 
-	[Fact]
-	public void FindMatches_IgnoresWhitespaceByDefault()
-	{
-		FuzzySearch fuzzySearch = new(["helloworld"]);
+		FuzzySearch fuzzySearch2 = new(["helloworld"]);
 
-		fuzzySearch.FindMatches("hello world")[0].Text.ShouldBe("helloworld");
-	}
+		fuzzySearch2.FindMatches("hello world")[0].Text.ShouldBe("helloworld");
 
-	[Fact]
-	public void FindMatches_LimitsResults()
-	{
 		FuzzySearchOptions options = new() { MaxResults = 2 };
 
-		FuzzySearch fuzzySearch = new(["one", "two", "three", "four"]);
+		FuzzySearch fuzzySearch3 = new(["one", "two", "three", "four"]);
 
-		fuzzySearch.FindMatches("o", options).Count.ShouldBe(2);
+		fuzzySearch3.FindMatches("o", options).Count.ShouldBe(2);
 	}
 
 	[Fact]
@@ -74,23 +58,15 @@ public sealed class FuzzySearchTest
 		FuzzySearch fuzzySearch = new(["one", "two", "three"]);
 
 		fuzzySearch.FindMatches("o", options).Count.ShouldBe(3);
-	}
 
-	[Fact]
-	public void FindMatches_EmptyQueryReturnsNoResults()
-	{
-		FuzzySearch fuzzySearch = new(["hello"]);
+		FuzzySearch fuzzySearch2 = new(["hello"]);
 
-		fuzzySearch.FindMatches("").ShouldBeEmpty();
-		fuzzySearch.FindMatches("   ").ShouldBeEmpty();
-	}
+		fuzzySearch2.FindMatches("").ShouldBeEmpty();
+		fuzzySearch2.FindMatches("   ").ShouldBeEmpty();
 
-	[Fact]
-	public void FindMatches_NullQueryReturnsNoResults()
-	{
-		FuzzySearch fuzzySearch = new(["hello"]);
+		FuzzySearch fuzzySearch3 = new(["hello"]);
 
-		fuzzySearch.FindMatches(null).ShouldBeEmpty();
+		fuzzySearch3.FindMatches(null).ShouldBeEmpty();
 	}
 
 	[Fact]
@@ -102,24 +78,16 @@ public sealed class FuzzySearchTest
 
 		results.Count.ShouldBe(1);
 		results[0].Text.ShouldBe("a");
-	}
 
-	[Fact]
-	public void FindMatches_EmptySearchListEntryDoesNotThrow()
-	{
-		FuzzySearch fuzzySearch = new(["", "hello"]);
+		FuzzySearch fuzzySearch2 = new(["", "hello"]);
 
-		List<FuzzySearchResult> results = fuzzySearch.FindMatches("hello");
+		List<FuzzySearchResult> results2 = fuzzySearch2.FindMatches("hello");
 
-		results[0].Text.ShouldBe("hello");
-	}
+		results2[0].Text.ShouldBe("hello");
 
-	[Fact]
-	public void FindMatches_ShortQueryWithLongWordsDoesNotThrow()
-	{
-		FuzzySearch fuzzySearch = new(["ab"]);
+		FuzzySearch fuzzySearch3 = new(["ab"]);
 
-		fuzzySearch.FindMatches("a").Count.ShouldBe(1);
+		fuzzySearch3.FindMatches("a").Count.ShouldBe(1);
 	}
 
 	[Fact]
@@ -130,27 +98,19 @@ public sealed class FuzzySearchTest
 		List<FuzzySearchResult> results = fuzzySearch.FindMatches("hello");
 
 		results.Select(result => result.Text).ShouldBe(["hello", "help", "xyz"]);
-	}
 
-	[Fact]
-	public void FindMatches_DoesNotMatchDifferentEmojiThatShareASurrogate()
-	{
-		FuzzySearch fuzzySearch = new(["\U0001F643", "\U0001F642"]);
+		FuzzySearch fuzzySearch2 = new(["\U0001F643", "\U0001F642"]);
 
-		List<FuzzySearchResult> results = fuzzySearch.FindMatches("\U0001F642");
+		List<FuzzySearchResult> results2 = fuzzySearch2.FindMatches("\U0001F642");
 
-		results[0].Text.ShouldBe("\U0001F642");
-		results[0].Score.ShouldBeGreaterThan(results[1].Score);
-	}
+		results2[0].Text.ShouldBe("\U0001F642");
+		results2[0].Score.ShouldBeGreaterThan(results2[1].Score);
 
-	[Fact]
-	public void FindMatches_ScoresWholeGraphemesAtTheWordEdges()
-	{
-		FuzzySearch fuzzySearch = new(["\U0001F643", "\U0001F642"]);
+		FuzzySearch fuzzySearch3 = new(["\U0001F643", "\U0001F642"]);
 
-		List<FuzzySearchResult> results = fuzzySearch.FindMatches("\U0001F642");
+		List<FuzzySearchResult> results3 = fuzzySearch3.FindMatches("\U0001F642");
 
-		results.Select(result => result.Score).ShouldBe([6, 1]);
+		results3.Select(result => result.Score).ShouldBe([6, 1]);
 	}
 
 	[Fact]
@@ -159,22 +119,18 @@ public sealed class FuzzySearchTest
 		FuzzySearch fuzzySearch = new(["\U0001F642\U0001F642", "éé"]);
 
 		fuzzySearch.FindMatches("x").Select(result => result.MaxScore).ShouldBe([7, 7]);
-	}
 
-	[Fact]
-	public void FindMatches_ParallelOptionProducesSameResults()
-	{
 		List<string> searchList = Enumerable.Range(1, 200).Select(i => $"item{i}").ToList();
 		FuzzySearchOptions parallel = new() { UseParallel = true };
 
-		FuzzySearch fuzzySearch = new(searchList);
+		FuzzySearch fuzzySearch2 = new(searchList);
 
-		List<string> sequential = fuzzySearch
+		List<string> sequential = fuzzySearch2
 			.FindMatches("item1", new FuzzySearchOptions())
 			.Select(result => result.Text)
 			.ToList();
 
-		List<string> parallelResults = fuzzySearch
+		List<string> parallelResults = fuzzySearch2
 			.FindMatches("item1", parallel)
 			.Select(result => result.Text)
 			.ToList();

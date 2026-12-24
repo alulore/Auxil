@@ -37,11 +37,19 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Build.targets', '.agentfile/*.props', '.agentfile/*.targets', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      - name: Restore
-        run: dotnet restore Auxil.sln
+      # The build runs this check too, but alone. Compiled here, it takes the build half a second.
+      - name: Restore, and check the generated language files
+        run: |
+          dotnet restore Auxil.sln &
+          restore=$!
+          (cd tools/language && dotnet run --file generate.cs -- --check)
+          wait $restore
 
       - name: Build
         run: dotnet build Auxil.sln --configuration Release --no-restore
+        env:
+          # Compiles hot code once instead of in stages, which suits a build this short.
+          DOTNET_TieredCompilation: '0'
 
       - name: Test
         run: dotnet test Auxil.sln --configuration Release --no-build --verbosity normal

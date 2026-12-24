@@ -30,48 +30,36 @@ public sealed class ResultTest
 	}
 
 	[Fact]
-	public void GetValueOrDefault_ReturnsValueOnSuccess()
+	public void GetValueOrDefault()
 	{
 		Result<int> result = Result<int>.Ok(42);
 
 		result.GetValueOrDefault(0).ShouldBe(42);
+
+		Result<int> result2 = Result<int>.Error("boom");
+
+		result2.GetValueOrDefault(0).ShouldBe(0);
 	}
 
 	[Fact]
-	public void GetValueOrDefault_ReturnsDefaultOnFailure()
-	{
-		Result<int> result = Result<int>.Error("boom");
-
-		result.GetValueOrDefault(0).ShouldBe(0);
-	}
-
-	[Fact]
-	public void Match_Func_OnSuccess()
+	public void Match()
 	{
 		Result<int> result = Result<int>.Ok(42);
 
 		string output = result.Match(value => $"ok:{value}", error => $"error:{error}");
 
 		output.ShouldBe("ok:42");
-	}
 
-	[Fact]
-	public void Match_Func_OnError()
-	{
-		Result<int> result = Result<int>.Error("boom");
+		Result<int> result2 = Result<int>.Error("boom");
 
-		string output = result.Match(value => $"ok:{value}", error => $"error:{error}");
+		string output2 = result2.Match(value => $"ok:{value}", error => $"error:{error}");
 
-		output.ShouldBe("error:boom");
-	}
+		output2.ShouldBe("error:boom");
 
-	[Fact]
-	public void Match_Action_OnSuccess()
-	{
-		Result<int> result = Result<int>.Ok(42);
+		Result<int> result3 = Result<int>.Ok(42);
 		string? captured = null;
 
-		result.Match(
+		result3.Match(
 			value =>
 			{
 				captured = $"ok:{value}";
@@ -106,7 +94,7 @@ public sealed class ResultTest
 	}
 
 	[Fact]
-	public void Map_TransformsValueOnSuccess()
+	public void Map()
 	{
 		Result<int> result = Result<int>.Ok(21);
 
@@ -116,21 +104,17 @@ public sealed class ResultTest
 
 		mapped.IsSuccess.ShouldBeTrue();
 		mapped.Value.ShouldBe("42");
+
+		Result<int> result2 = Result<int>.Error("boom");
+
+		Result<string> mapped2 = result2.Map(value => value.ToString(CultureInfo.InvariantCulture));
+
+		mapped2.IsFailure.ShouldBeTrue();
+		mapped2.ErrorMessage.ShouldBe("boom");
 	}
 
 	[Fact]
-	public void Map_PreservesErrorOnFailure()
-	{
-		Result<int> result = Result<int>.Error("boom");
-
-		Result<string> mapped = result.Map(value => value.ToString(CultureInfo.InvariantCulture));
-
-		mapped.IsFailure.ShouldBeTrue();
-		mapped.ErrorMessage.ShouldBe("boom");
-	}
-
-	[Fact]
-	public void Bind_ChainsOnSuccess()
+	public void Bind()
 	{
 		Result<int> result = Result<int>.Ok(42);
 
@@ -140,22 +124,18 @@ public sealed class ResultTest
 
 		bound.IsSuccess.ShouldBeTrue();
 		bound.Value.ShouldBe("42");
-	}
 
-	[Fact]
-	public void Bind_ShortCircuitsOnFailure()
-	{
-		Result<int> result = Result<int>.Error("boom");
+		Result<int> result2 = Result<int>.Error("boom");
 		bool binderCalled = false;
 
-		Result<string> bound = result.Bind(value =>
+		Result<string> bound2 = result2.Bind(value =>
 		{
 			binderCalled = true;
 			return Result<string>.Ok(value.ToString(CultureInfo.InvariantCulture));
 		});
 
-		bound.IsFailure.ShouldBeTrue();
-		bound.ErrorMessage.ShouldBe("boom");
+		bound2.IsFailure.ShouldBeTrue();
+		bound2.ErrorMessage.ShouldBe("boom");
 		binderCalled.ShouldBeFalse();
 	}
 
@@ -175,59 +155,43 @@ public sealed class ResultTest
 	}
 
 	[Fact]
-	public void Catch_ReturnsOkWhenActionSucceeds()
+	public void Catch()
 	{
 		Result<int> result = Result<int>.Catch(() => 42);
 
 		result.IsSuccess.ShouldBeTrue();
 		result.Value.ShouldBe(42);
+
+		Result<int> result2 = Result<int>.Catch(() => throw new InvalidOperationException("kaput"));
+
+		result2.IsFailure.ShouldBeTrue();
+		result2.ErrorMessage.ShouldBe("kaput");
 	}
 
 	[Fact]
-	public void Catch_ReturnsErrorWhenActionThrows()
-	{
-		Result<int> result = Result<int>.Catch(() => throw new InvalidOperationException("kaput"));
-
-		result.IsFailure.ShouldBeTrue();
-		result.ErrorMessage.ShouldBe("kaput");
-	}
-
-	[Fact]
-	public void NonGeneric_Ok_IsSuccess()
+	public void NonGeneric()
 	{
 		Result result = Result.Ok();
 
 		result.IsSuccess.ShouldBeTrue();
 		result.ErrorMessage.ShouldBe(string.Empty);
-	}
 
-	[Fact]
-	public void NonGeneric_Error_IsFailure()
-	{
-		Result result = Result.Error("boom");
+		Result result2 = Result.Error("boom");
 
-		result.IsFailure.ShouldBeTrue();
-		result.ErrorMessage.ShouldBe("boom");
-	}
+		result2.IsFailure.ShouldBeTrue();
+		result2.ErrorMessage.ShouldBe("boom");
 
-	[Fact]
-	public void NonGeneric_Match_Func()
-	{
 		Result ok = Result.Ok();
 		Result error = Result.Error("boom");
 
 		ok.Match(() => "ok", message => $"error:{message}").ShouldBe("ok");
 		error.Match(() => "ok", message => $"error:{message}").ShouldBe("error:boom");
-	}
 
-	[Fact]
-	public void NonGeneric_Match_Action()
-	{
-		Result ok = Result.Ok();
-		Result error = Result.Error("boom");
+		Result ok2 = Result.Ok();
+		Result error2 = Result.Error("boom");
 		string? captured = null;
 
-		ok.Match(
+		ok2.Match(
 			() =>
 			{
 				captured = "ok";
@@ -239,7 +203,7 @@ public sealed class ResultTest
 		);
 		captured.ShouldBe("ok");
 
-		error.Match(
+		error2.Match(
 			() =>
 			{
 				captured = "ok";
@@ -250,17 +214,13 @@ public sealed class ResultTest
 			}
 		);
 		captured.ShouldBe("boom");
-	}
 
-	[Fact]
-	public void NonGeneric_Catch()
-	{
-		Result ok = Result.Catch(() => { });
-		Result error = Result.Catch(() => throw new InvalidOperationException("kaput"));
+		Result ok3 = Result.Catch(() => { });
+		Result error3 = Result.Catch(() => throw new InvalidOperationException("kaput"));
 
-		ok.IsSuccess.ShouldBeTrue();
-		error.IsFailure.ShouldBeTrue();
-		error.ErrorMessage.ShouldBe("kaput");
+		ok3.IsSuccess.ShouldBeTrue();
+		error3.IsFailure.ShouldBeTrue();
+		error3.ErrorMessage.ShouldBe("kaput");
 	}
 
 	[Fact]

@@ -132,7 +132,7 @@ public sealed class GDScriptStatementsTest
 	}
 
 	[Fact]
-	public void EmptyIfGetsPass()
+	public void GetsPass()
 	{
 		string result = Render(gd =>
 			gd.Method("guard").Body(b => b.If("enabled", _ => { }).Line("run()")).EndMethod()
@@ -146,6 +146,26 @@ public sealed class GDScriptStatementsTest
 			""";
 
 		result.ShouldBe(expected);
+
+		CodeBuilder<GDScript> gd2 = new();
+		gd2.File("test.gd").Method("guard").EndMethod().EndFile();
+		CodeMethod method = (CodeMethod)gd2.Model.ShouldNotBeNull().Children[0];
+		method.Body = new CodeBody();
+		CodeIf ifStatement = new() { Condition = "amount <= 0" };
+		ifStatement.Then.Add(new CodeThrow { Value = "Error(\"boom\")" });
+		method.Body.Statements.Add(ifStatement);
+		method.Body.Statements.Add(new CodeExpressionStatement { Line = "apply(amount)" });
+
+		string result2 = gd2.Render().Trim();
+
+		const string expected2 = """
+			func guard():
+			    if amount <= 0:
+			        pass
+			    apply(amount)
+			""";
+
+		result2.ShouldBe(expected2);
 	}
 
 	[Fact]
@@ -285,30 +305,6 @@ public sealed class GDScriptStatementsTest
 			func work():
 			    var i: int = 0
 			    return i
-			""";
-
-		result.ShouldBe(expected);
-	}
-
-	[Fact]
-	public void BlockWithOnlySkippedStatementsGetsPass()
-	{
-		CodeBuilder<GDScript> gd = new();
-		gd.File("test.gd").Method("guard").EndMethod().EndFile();
-		CodeMethod method = (CodeMethod)gd.Model.ShouldNotBeNull().Children[0];
-		method.Body = new CodeBody();
-		CodeIf ifStatement = new() { Condition = "amount <= 0" };
-		ifStatement.Then.Add(new CodeThrow { Value = "Error(\"boom\")" });
-		method.Body.Statements.Add(ifStatement);
-		method.Body.Statements.Add(new CodeExpressionStatement { Line = "apply(amount)" });
-
-		string result = gd.Render().Trim();
-
-		const string expected = """
-			func guard():
-			    if amount <= 0:
-			        pass
-			    apply(amount)
 			""";
 
 		result.ShouldBe(expected);

@@ -16,205 +16,212 @@ public sealed class TemplateGrammarRenderTests
 			{ Languages.English.Pronouns.I, "I look tired." },
 		};
 
-	[Theory]
-	[InlineData("{target}", "Maren")]
-	[InlineData("{target.name}", "Maren")]
-	[InlineData("{target.subject}", "she")]
-	[InlineData("{target.object}", "her")]
-	[InlineData("{target.possessive}", "her")]
-	[InlineData("{target.possessive_alone}", "hers")]
-	[InlineData("{target.reflexive}", "herself")]
-	[InlineData("{target.is}", "is")]
-	[InlineData("{target.was}", "was")]
-	[InlineData("{target.has}", "has")]
-	[InlineData("{other.possessive_alone}", "his")]
-	[InlineData("{target.owner}", "Maren's")]
-	[InlineData("{target.verb(\"look\")}", "looks")]
-	[InlineData("{other.verb(\"try\")}", "tries")]
-	[InlineData("{target.owner} cat and {other.owner} dog", "Maren's cat and Jory's dog")]
-	[InlineData("{target.subject.cap}", "She")]
-	[InlineData("{target.owner.upper}", "MAREN'S")]
-	[InlineData("{target.name.with_article}", "a Maren")]
-	[InlineData("{target.name.plural}", "Marens")]
-	public void Render_PersonMembers(string text, string expected) =>
-		GrammarKit.Render(text).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("{item.with_article}", "an old lantern")]
-	[InlineData("{wolf.with_article}", "a wolf")]
-	[InlineData("{item.plural}", "old lanterns")]
-	[InlineData("{wolf.plural}", "wolves")]
-	[InlineData("{wolf.plural(count)}", "wolves")]
-	[InlineData("{wolf.plural(1)}", "wolf")]
-	[InlineData("{wolf.plural(0)}", "wolves")]
-	[InlineData("{item.plural(2)}", "old lanterns")]
-	[InlineData("{wolf.owner}", "wolf's")]
-	[InlineData("{item.title_case}", "Old Lantern")]
-	[InlineData("{wolf.verb(\"howl\")}", "howls")]
-	[InlineData("{tag.obj.with_article}", "a tagged")]
-	[InlineData("{item.with_article.cap}", "An old lantern")]
-	public void Render_TextTransforms(string text, string expected) =>
-		GrammarKit.Render(text).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("{count.in_words}", "three")]
-	[InlineData("{n.in_words}", "twenty-one")]
-	[InlineData("{n.ordinal}", "21st")]
-	[InlineData("{n.ordinal_in_words}", "twenty-first")]
-	[InlineData("{count.roughly}", "a few")]
-	[InlineData("{count.count(\"wolf\")}", "3 wolves")]
-	[InlineData("{count.count_in_words(\"wolf\")}", "three wolves")]
-	[InlineData("{n.count_in_words(item)}", "twenty-one old lanterns")]
-	[InlineData("{count.time_ago}", "three days ago")]
-	[InlineData("{count.time_from_now}", "in three days")]
-	[InlineData("{count.verb(\"look\")}", "look")]
-	[InlineData("{count.in_words.cap}", "Three")]
-	[InlineData("{count.in_words.with_article}", "a three")]
-	public void Render_NumberTransforms(string text, string expected) =>
-		GrammarKit.Render(text).ShouldBe(expected);
-
 	[Fact]
-	public void Render_GivesAnArticleAndObjectPronounWithSentenceCapital() =>
+	public void Render()
+	{
+		Cases.Each(
+			(string text, string expected) => GrammarKit.Render(text).ShouldBe(expected),
+			[
+				("{target}", "Maren"),
+				("{target.name}", "Maren"),
+				("{target.subject}", "she"),
+				("{target.object}", "her"),
+				("{target.possessive}", "her"),
+				("{target.possessive_alone}", "hers"),
+				("{target.reflexive}", "herself"),
+				("{target.is}", "is"),
+				("{target.was}", "was"),
+				("{target.has}", "has"),
+				("{other.possessive_alone}", "his"),
+				("{target.owner}", "Maren's"),
+				("{target.verb(\"look\")}", "looks"),
+				("{other.verb(\"try\")}", "tries"),
+				("{target.owner} cat and {other.owner} dog", "Maren's cat and Jory's dog"),
+				("{target.subject.cap}", "She"),
+				("{target.owner.upper}", "MAREN'S"),
+				("{target.name.with_article}", "a Maren"),
+				("{target.name.plural}", "Marens"),
+				("{item.with_article}", "an old lantern"),
+				("{wolf.with_article}", "a wolf"),
+				("{item.plural}", "old lanterns"),
+				("{wolf.plural}", "wolves"),
+				("{wolf.plural(count)}", "wolves"),
+				("{wolf.plural(1)}", "wolf"),
+				("{wolf.plural(0)}", "wolves"),
+				("{item.plural(2)}", "old lanterns"),
+				("{wolf.owner}", "wolf's"),
+				("{item.title_case}", "Old Lantern"),
+				("{wolf.verb(\"howl\")}", "howls"),
+				("{tag.obj.with_article}", "a tagged"),
+				("{item.with_article.cap}", "An old lantern"),
+				("{count.in_words}", "three"),
+				("{n.in_words}", "twenty-one"),
+				("{n.ordinal}", "21st"),
+				("{n.ordinal_in_words}", "twenty-first"),
+				("{count.roughly}", "a few"),
+				("{count.count(\"wolf\")}", "3 wolves"),
+				("{count.count_in_words(\"wolf\")}", "three wolves"),
+				("{n.count_in_words(item)}", "twenty-one old lanterns"),
+				("{count.time_ago}", "three days ago"),
+				("{count.time_from_now}", "in three days"),
+				("{count.verb(\"look\")}", "look"),
+				("{count.in_words.cap}", "Three"),
+				("{count.in_words.with_article}", "a three"),
+			]
+		);
+
 		GrammarKit
 			.RenderTidy("{target.subject} gave {item.with_article} to {other.object}.")
 			.ShouldBe("She gave an old lantern to him.");
-
-	[Fact]
-	public void Render_TwoPossessivesInOneLineSurviveTidy() =>
 		GrammarKit
 			.RenderTidy("{target.owner} lantern and {other.owner} \"{other.owner}\" cat.")
 			.ShouldBe("Maren's lantern and Jory's \"Jory's\" cat.");
 
-	[Theory]
-	[InlineData(3, "3 wolves howled.")]
-	[InlineData(1, "1 wolf howled.")]
-	[InlineData(0, "0 wolves howled.")]
-	[InlineData(2.5, "2.5 wolves howled.")]
-	public void Render_PluralFollowsTheCount(double count, string expected) =>
-		GrammarKit
-			.RenderTidy("{count} {wolf.plural(count)} howled.", values =>
-				values.Set("count", count)
-			)
-			.ShouldBe(expected);
+		Cases.Each(
+			(double count, string expected) =>
+				GrammarKit
+					.RenderTidy("{count} {wolf.plural(count)} howled.", values =>
+						values.Set("count", count)
+					)
+					.ShouldBe(expected),
+			[
+				(3, "3 wolves howled."),
+				(1, "1 wolf howled."),
+				(0, "0 wolves howled."),
+				(2.5, "2.5 wolves howled."),
+			]
+		);
 
-	[Theory]
-	[MemberData(nameof(Pronouns))]
-	public void Render_VerbAgreesWithThePronoun(PronounSet pronouns, string expected) =>
-		GrammarKit
-			.RenderTidy("{target.subject} {target.verb(\"look\")} tired.", values =>
-				values.Person("target", "Maren", pronouns)
-			)
-			.ShouldBe(expected);
+		Cases.Each(
+			(PronounSet pronouns, string expected) =>
+				GrammarKit
+					.RenderTidy("{target.subject} {target.verb(\"look\")} tired.", values =>
+						values.Person("target", "Maren", pronouns)
+					)
+					.ShouldBe(expected),
+			[.. Pronouns.Select(row => row.Data)]
+		);
 
-	[Theory]
-	[InlineData("Maren", "Maren's lantern")]
-	[InlineData("James", "James's lantern")]
-	[InlineData("NASA", "NASA's lantern")]
-	public void Render_OwnerIsThePossessiveOfTheName(string name, string expected) =>
-		GrammarKit
-			.Render("{target.owner} lantern", values =>
-				values.Person("target", name, Languages.English.Pronouns.She)
-			)
-			.ShouldBe(expected);
+		Cases.Each(
+			(string name, string expected) =>
+				GrammarKit
+					.Render("{target.owner} lantern", values =>
+						values.Person("target", name, Languages.English.Pronouns.She)
+					)
+					.ShouldBe(expected),
+			[("Maren", "Maren's lantern"), ("James", "James's lantern"), ("NASA", "NASA's lantern")]
+		);
 
-	[Theory]
-	[InlineData(0, "no wolves")]
-	[InlineData(1, "one wolf")]
-	[InlineData(21, "twenty-one wolves")]
-	[InlineData(1000, "one thousand wolves")]
-	public void Render_CountInWords(double count, string expected) =>
-		GrammarKit
-			.Render("{count.count_in_words(\"wolf\")}", values => values.Set("count", count))
-			.ShouldBe(expected);
+		Cases.Each(
+			(double count, string expected) =>
+				GrammarKit
+					.Render("{count.count_in_words(\"wolf\")}", values =>
+						values.Set("count", count)
+					)
+					.ShouldBe(expected),
+			[
+				(0, "no wolves"),
+				(1, "one wolf"),
+				(21, "twenty-one wolves"),
+				(1000, "one thousand wolves"),
+			]
+		);
 
-	[Theory]
-	[InlineData(0, "none")]
-	[InlineData(2, "a couple")]
-	[InlineData(7, "several")]
-	[InlineData(1500, "thousands")]
-	public void Render_Roughly(double count, string expected) =>
-		GrammarKit
-			.Render("{count.roughly}", values => values.Set("count", count))
-			.ShouldBe(expected);
+		Cases.Each(
+			(double count, string expected) =>
+				GrammarKit
+					.Render("{count.roughly}", values => values.Set("count", count))
+					.ShouldBe(expected),
+			[(0, "none"), (2, "a couple"), (7, "several"), (1500, "thousands")]
+		);
 
-	[Theory]
-	[InlineData(1, "looks")]
-	[InlineData(2, "look")]
-	[InlineData(0, "look")]
-	public void Render_NumberVerbIsSingularOnlyForOne(double count, string expected) =>
-		GrammarKit
-			.Render("{count.verb(\"look\")}", values => values.Set("count", count))
-			.ShouldBe(expected);
+		Cases.Each(
+			(double count, string expected) =>
+				GrammarKit
+					.Render("{count.verb(\"look\")}", values => values.Set("count", count))
+					.ShouldBe(expected),
+			[(1, "looks"), (2, "look"), (0, "look")]
+		);
 
-	[Theory]
-	[InlineData(0.5, "12 hours ago", "in 12 hours")]
-	[InlineData(1, "yesterday", "tomorrow")]
-	[InlineData(-2, "in two days", "two days ago")]
-	[InlineData(0, "just now", "in a moment")]
-	public void Render_TimeUsesDays(double days, string ago, string fromNow)
-	{
-		string text = "{count.time_ago}|{count.time_from_now}";
+		Cases.Each(
+			(double days, string ago, string fromNow) =>
+			{
+				string text = "{count.time_ago}|{count.time_from_now}";
 
-		GrammarKit.Render(text, values => values.Set("count", days)).ShouldBe($"{ago}|{fromNow}");
-	}
+				GrammarKit
+					.Render(text, values => values.Set("count", days))
+					.ShouldBe($"{ago}|{fromNow}");
+			},
+			[
+				(0.5, "12 hours ago", "in 12 hours"),
+				(1, "yesterday", "tomorrow"),
+				(-2, "in two days", "two days ago"),
+				(0, "just now", "in a moment"),
+			]
+		);
 
-	[Theory]
-	[InlineData("fr", "{n.ordinal}", "21e")]
-	[InlineData("de", "{n.in_words}", "einundzwanzig")]
-	[InlineData("de", "{n.ordinal}", "21.")]
-	[InlineData("fr", "{n.in_words}", "vingt-et-un")]
-	[InlineData("ru", "{n.ordinal}", "21-й")]
-	[InlineData(
-		"fr",
-		"{target}, {target.subject}, {target.object}, {target.reflexive}",
-		"Maren, elle, elle, se"
-	)]
-	[InlineData("ru", "{target.subject} {target.possessive} {target.reflexive}", "она её себя")]
-	[InlineData("ja", "{target.subject}{target.possessive}", "彼女彼女の")]
-	public void Render_OtherLanguages(string code, string text, string expected) =>
-		GrammarKit.Render(text, null, Languages.Get(code)).ShouldBe(expected);
+		Cases.Each(
+			(string code, string text, string expected) =>
+				GrammarKit.Render(text, null, Languages.Get(code)).ShouldBe(expected),
+			[
+				("fr", "{n.ordinal}", "21e"),
+				("de", "{n.in_words}", "einundzwanzig"),
+				("de", "{n.ordinal}", "21."),
+				("fr", "{n.in_words}", "vingt-et-un"),
+				("ru", "{n.ordinal}", "21-й"),
+				(
+					"fr",
+					"{target}, {target.subject}, {target.object}, {target.reflexive}",
+					"Maren, elle, elle, se"
+				),
+				("ru", "{target.subject} {target.possessive} {target.reflexive}", "она её себя"),
+				("ja", "{target.subject}{target.possessive}", "彼女彼女の"),
+			]
+		);
 
-	[Theory]
-	[InlineData("{n.in_words}", 2.5, "2.5")]
-	[InlineData("{n.ordinal}", 0.1, "0.1")]
-	[InlineData("{n.roughly}", -3, "-3")]
-	[InlineData("{n.in_words}", -3, "minus three")]
-	[InlineData("{n.count(\"wolf\")}", 1.5, "1.5 wolves")]
-	[InlineData("{n.time_ago}", 1e300, "29,247 years ago")]
-	public void Render_NumbersThatAreNotWholeStayDigits(
-		string text,
-		double value,
-		string expected
-	) => GrammarKit.Render(text, values => values.Set("n", value)).ShouldBe(expected);
+		Cases.Each(
+			(string text, double value, string expected) =>
+				GrammarKit.Render(text, values => values.Set("n", value)).ShouldBe(expected),
+			[
+				("{n.in_words}", 2.5, "2.5"),
+				("{n.ordinal}", 0.1, "0.1"),
+				("{n.roughly}", -3, "-3"),
+				("{n.in_words}", -3, "minus three"),
+				("{n.count(\"wolf\")}", 1.5, "1.5 wolves"),
+				("{n.time_ago}", 1e300, "29,247 years ago"),
+			]
+		);
 
-	[Theory]
-	[InlineData("{n.in_words}")]
-	[InlineData("{n.ordinal}")]
-	[InlineData("{n.count(\"wolf\")}")]
-	[InlineData("{n.time_ago}")]
-	[InlineData("{n.verb(\"look\")}")]
-	public void Render_AnUnsetNumberIsEmpty(string text) =>
-		GrammarKit.Render(text, values => values.Clear()).ShouldBeEmpty();
+		Cases.Each(
+			(string text) => GrammarKit.Render(text, values => values.Clear()).ShouldBeEmpty(),
+			[
+				"{n.in_words}",
+				"{n.ordinal}",
+				"{n.count(\"wolf\")}",
+				"{n.time_ago}",
+				"{n.verb(\"look\")}",
+			]
+		);
 
-	[Theory]
-	[InlineData("{target.subject}")]
-	[InlineData("{target.owner}")]
-	[InlineData("{target.verb(\"look\")}")]
-	[InlineData("{item.with_article}")]
-	[InlineData("{item.plural(count)}")]
-	[InlineData("{item.verb(\"look\")}")]
-	public void Render_AnUnsetSlotIsEmpty(string text) =>
-		GrammarKit.Render(text, values => values.Clear().Set("count", 2)).ShouldBeEmpty();
+		Cases.Each(
+			(string text) =>
+				GrammarKit.Render(text, values => values.Clear().Set("count", 2)).ShouldBeEmpty(),
+			[
+				"{target.subject}",
+				"{target.owner}",
+				"{target.verb(\"look\")}",
+				"{item.with_article}",
+				"{item.plural(count)}",
+				"{item.verb(\"look\")}",
+			]
+		);
 
-	[Fact]
-	public void Render_OptionalAroundAPersonShowsOnlyWhenThePersonIsSet()
-	{
 		TemplateSchema schema = GrammarKit.Schema();
 		Template template = Template.Parse("Hi[ {target}, {target.subject} waves]!", schema);
-		TemplateValues values = GrammarKit.Values(schema);
-		string shown = template.Render(values);
+		TemplateValues values2 = GrammarKit.Values(schema);
+		string shown = template.Render(values2);
 
-		template.Render(values.Clear()).ShouldBe("Hi!");
+		template.Render(values2.Clear()).ShouldBe("Hi!");
 		shown.ShouldBe("Hi Maren, she waves!");
 	}
 }

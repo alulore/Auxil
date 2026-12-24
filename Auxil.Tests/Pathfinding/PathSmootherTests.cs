@@ -5,28 +5,20 @@ namespace Auxil.Tests.Pathfinding;
 public sealed class PathSmootherTests
 {
 	[Fact]
-	public void LineOfSight_OnAnEmptyMap_IsClear()
+	public void LineOfSight()
 	{
 		PathMap map = new(5, 5);
 
 		PathSmoother.HasLineOfSight(map, new PathPoint(0, 0), new PathPoint(4, 4)).ShouldBeTrue();
-	}
 
-	[Fact]
-	public void LineOfSight_ThroughAWall_IsBlocked()
-	{
-		PathMap map = PathMap.FromRows(["..#..", "..#..", "..#..", "..#..", "..#.."]);
+		PathMap map2 = PathMap.FromRows(["..#..", "..#..", "..#..", "..#..", "..#.."]);
 
-		PathSmoother.HasLineOfSight(map, new PathPoint(0, 2), new PathPoint(4, 2)).ShouldBeFalse();
-	}
+		PathSmoother.HasLineOfSight(map2, new PathPoint(0, 2), new PathPoint(4, 2)).ShouldBeFalse();
 
-	[Fact]
-	public void LineOfSight_AcrossACostedTile_IsBlocked()
-	{
-		PathMap map = new(3, 3);
-		map.SetExtraCost(1, 1, 5);
+		PathMap map3 = new(3, 3);
+		map3.SetExtraCost(1, 1, 5);
 
-		PathSmoother.HasLineOfSight(map, new PathPoint(0, 0), new PathPoint(2, 2)).ShouldBeFalse();
+		PathSmoother.HasLineOfSight(map3, new PathPoint(0, 0), new PathPoint(2, 2)).ShouldBeFalse();
 	}
 
 	[Fact]
@@ -35,38 +27,26 @@ public sealed class PathSmootherTests
 		PathMap map = PathMap.FromRows([".#", "#."]);
 
 		PathSmoother.HasLineOfSight(map, new PathPoint(0, 0), new PathPoint(1, 1)).ShouldBeFalse();
+
+		PathMap map2 = PathMap.FromRows([".#", ".."]);
+
+		PathSmoother.HasLineOfSight(map2, new PathPoint(0, 0), new PathPoint(1, 1)).ShouldBeTrue();
+
+		PathMap map3 = PathMap.FromRows(["...", ".#."]);
+
+		PathSmoother.HasLineOfSight(map3, new PathPoint(0, 0), new PathPoint(2, 1)).ShouldBeFalse();
 	}
 
 	[Fact]
-	public void LineOfSight_ThroughAOneBlockedCorner_IsClear()
-	{
-		PathMap map = PathMap.FromRows([".#", ".."]);
-
-		PathSmoother.HasLineOfSight(map, new PathPoint(0, 0), new PathPoint(1, 1)).ShouldBeTrue();
-	}
-
-	[Fact]
-	public void LineOfSight_WhereTheExactLineClipsABlockedTile_IsBlocked()
-	{
-		PathMap map = PathMap.FromRows(["...", ".#."]);
-
-		PathSmoother.HasLineOfSight(map, new PathPoint(0, 0), new PathPoint(2, 1)).ShouldBeFalse();
-	}
-
-	[Fact]
-	public void Smooth_LeavesShortRoutesAlone()
+	public void Smooth()
 	{
 		PathMap map = new(5, 5);
 		PathPoint[] path = [new(0, 0), new(4, 4)];
 
 		PathSmoother.Smooth(map, path).Count.ShouldBe(2);
-	}
 
-	[Fact]
-	public void Smooth_RemovesPointsItCanSkip()
-	{
-		PathMap map = new(9, 1);
-		PathPoint[] path =
+		PathMap map2 = new(9, 1);
+		PathPoint[] path2 =
 		[
 			new(0, 0),
 			new(1, 0),
@@ -79,7 +59,7 @@ public sealed class PathSmootherTests
 			new(8, 0),
 		];
 
-		IReadOnlyList<PathPoint> smoothed = PathSmoother.Smooth(map, path);
+		IReadOnlyList<PathPoint> smoothed = PathSmoother.Smooth(map2, path2);
 
 		smoothed.Count.ShouldBe(2);
 		smoothed[0].ShouldBe(new PathPoint(0, 0));

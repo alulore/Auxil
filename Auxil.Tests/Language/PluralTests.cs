@@ -5,73 +5,96 @@ namespace Auxil.Tests.Language;
 /// <summary>Plural categories on known numbers, including visible decimals.</summary>
 public sealed class PluralTests
 {
-	[Theory]
-	[InlineData(0, PluralCategory.Other)]
-	[InlineData(1, PluralCategory.One)]
-	[InlineData(2, PluralCategory.Other)]
-	[InlineData(-1, PluralCategory.One)]
-	public void English_Cardinal(long count, PluralCategory expected) =>
-		Languages.English.PluralOf(count).ShouldBe(expected);
+	[Fact]
+	public void English()
+	{
+		Cases.Each(
+			(long count, PluralCategory expected) =>
+				Languages.English.PluralOf(count).ShouldBe(expected),
+			[
+				(0, PluralCategory.Other),
+				(1, PluralCategory.One),
+				(2, PluralCategory.Other),
+				(-1, PluralCategory.One),
+			]
+		);
 
-	[Theory]
-	[InlineData("1", PluralCategory.One)]
-	[InlineData("1.0", PluralCategory.Other)]
-	[InlineData("1.00", PluralCategory.Other)]
-	[InlineData("0.5", PluralCategory.Other)]
-	[InlineData("-1", PluralCategory.One)]
-	public void English_DecimalKeepsTrailingZeros(string text, PluralCategory expected) =>
-		Languages
-			.English.PluralOf(
-				decimal.Parse(text, System.Globalization.CultureInfo.InvariantCulture)
-			)
-			.ShouldBe(expected);
+		Cases.Each(
+			(string text, PluralCategory expected) =>
+				Languages
+					.English.PluralOf(
+						decimal.Parse(text, System.Globalization.CultureInfo.InvariantCulture)
+					)
+					.ShouldBe(expected),
+			[
+				("1", PluralCategory.One),
+				("1.0", PluralCategory.Other),
+				("1.00", PluralCategory.Other),
+				("0.5", PluralCategory.Other),
+				("-1", PluralCategory.One),
+			]
+		);
 
-	[Theory]
-	[InlineData(0, PluralCategory.One)]
-	[InlineData(1, PluralCategory.One)]
-	[InlineData(2, PluralCategory.Other)]
-	[InlineData(1000000, PluralCategory.Many)]
-	public void French_Cardinal(long count, PluralCategory expected) =>
-		Languages.French.PluralOf(count).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(1, PluralCategory.One)]
-	[InlineData(2, PluralCategory.Few)]
-	[InlineData(5, PluralCategory.Many)]
-	[InlineData(11, PluralCategory.Many)]
-	[InlineData(21, PluralCategory.One)]
-	[InlineData(22, PluralCategory.Few)]
-	[InlineData(112, PluralCategory.Many)]
-	[InlineData(0, PluralCategory.Many)]
-	public void Russian_Cardinal(long count, PluralCategory expected) =>
-		Languages.Russian.PluralOf(count).ShouldBe(expected);
+		Cases.Each(
+			(long number, PluralCategory expected) =>
+				Languages.English.OrdinalPluralOf(number).ShouldBe(expected),
+			[
+				(1, PluralCategory.One),
+				(2, PluralCategory.Two),
+				(3, PluralCategory.Few),
+				(4, PluralCategory.Other),
+				(11, PluralCategory.Other),
+				(12, PluralCategory.Other),
+				(13, PluralCategory.Other),
+				(21, PluralCategory.One),
+				(22, PluralCategory.Two),
+				(23, PluralCategory.Few),
+				(111, PluralCategory.Other),
+				(112, PluralCategory.Other),
+			]
+		);
+	}
 
 	[Fact]
-	public void Russian_FractionIsOther() =>
+	public void French_Cardinal() =>
+		Cases.Each(
+			(long count, PluralCategory expected) =>
+				Languages.French.PluralOf(count).ShouldBe(expected),
+			[
+				(0, PluralCategory.One),
+				(1, PluralCategory.One),
+				(2, PluralCategory.Other),
+				(1000000, PluralCategory.Many),
+			]
+		);
+
+	[Fact]
+	public void Russian()
+	{
+		Cases.Each(
+			(long count, PluralCategory expected) =>
+				Languages.Russian.PluralOf(count).ShouldBe(expected),
+			[
+				(1, PluralCategory.One),
+				(2, PluralCategory.Few),
+				(5, PluralCategory.Many),
+				(11, PluralCategory.Many),
+				(21, PluralCategory.One),
+				(22, PluralCategory.Few),
+				(112, PluralCategory.Many),
+				(0, PluralCategory.Many),
+			]
+		);
+
 		Languages.Russian.PluralOf(1.5m).ShouldBe(PluralCategory.Other);
+	}
 
-	[Theory]
-	[InlineData(1, PluralCategory.One)]
-	[InlineData(2, PluralCategory.Two)]
-	[InlineData(3, PluralCategory.Few)]
-	[InlineData(4, PluralCategory.Other)]
-	[InlineData(11, PluralCategory.Other)]
-	[InlineData(12, PluralCategory.Other)]
-	[InlineData(13, PluralCategory.Other)]
-	[InlineData(21, PluralCategory.One)]
-	[InlineData(22, PluralCategory.Two)]
-	[InlineData(23, PluralCategory.Few)]
-	[InlineData(111, PluralCategory.Other)]
-	[InlineData(112, PluralCategory.Other)]
-	public void English_Ordinal(long number, PluralCategory expected) =>
-		Languages.English.OrdinalPluralOf(number).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("ja")]
-	[InlineData("ko")]
-	[InlineData("zh")]
-	public void EastAsianLanguages_AlwaysOther(string code) =>
-		Languages.Get(code).PluralOf(1).ShouldBe(PluralCategory.Other);
+	[Fact]
+	public void EastAsianLanguages_AlwaysOther() =>
+		Cases.Each(
+			(string code) => Languages.Get(code).PluralOf(1).ShouldBe(PluralCategory.Other),
+			["ja", "ko", "zh"]
+		);
 
 	[Fact]
 	public void LargeDecimals_DoNotOverflow() =>

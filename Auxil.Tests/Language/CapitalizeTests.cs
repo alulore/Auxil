@@ -6,34 +6,35 @@ namespace Auxil.Tests.Language;
 /// <summary>Capitalizing the first grapheme.</summary>
 public sealed class CapitalizeTests
 {
-	[Theory]
-	[InlineData("en", "hello world", "Hello world")]
-	[InlineData("en", "Hello", "Hello")]
-	[InlineData("en", "hELLO", "HELLO")]
-	[InlineData("en", "", "")]
-	[InlineData("en", "1st", "1st")]
-	[InlineData("fr", "éclair", "Éclair")]
-	[InlineData("de", "über", "Über")]
-	[InlineData("ru", "привет мир", "Привет мир")]
-	[InlineData("el", "ωραία", "Ωραία")]
-	[InlineData("ja", "こんにちは", "こんにちは")]
-	[InlineData("en", "éx", "Éx")]
-	public void Capitalize_UppercasesTheFirstGrapheme(string code, string text, string expected) =>
-		Languages.Get(code).Capitalize(text).ShouldBe(expected);
-
 	[Fact]
-	public void Capitalize_ReturnsTheSameStringWhenNothingChanges()
+	public void Capitalize()
 	{
-		string text = "Already";
+		Cases.Each(
+			(string code, string text, string expected) =>
+				Languages.Get(code).Capitalize(text).ShouldBe(expected),
+			[
+				("en", "hello world", "Hello world"),
+				("en", "Hello", "Hello"),
+				("en", "hELLO", "HELLO"),
+				("en", "", ""),
+				("en", "1st", "1st"),
+				("fr", "éclair", "Éclair"),
+				("de", "über", "Über"),
+				("ru", "привет мир", "Привет мир"),
+				("el", "ωραία", "Ωραία"),
+				("ja", "こんにちは", "こんにちは"),
+				("en", "éx", "Éx"),
+			]
+		);
 
-		Languages.English.Capitalize(text).ShouldBeSameAs(text);
-	}
+		string text2 = "Already";
 
-	[Fact]
-	public void Capitalize_IgnoresTheCurrentCulture() =>
+		Languages.English.Capitalize(text2).ShouldBeSameAs(text2);
+
 		CultureScope
 			.Run("tr-TR", () => Languages.English.Capitalize("istanbul"))
 			.ShouldBe("Istanbul");
+	}
 
 	[Fact]
 	public void Culture_IsNotTheCurrentCulture() =>

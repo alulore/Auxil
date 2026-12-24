@@ -16,7 +16,7 @@ public sealed class CooldownsTests
 	}
 
 	[Fact]
-	public void Start_BlocksUntilTheEndTime_AndIsReadyExactlyThen()
+	public void Start()
 	{
 		Cooldowns<string> cooldowns = new();
 
@@ -26,6 +26,20 @@ public sealed class CooldownsTests
 		cooldowns.IsReady("story", 12.9).ShouldBeFalse();
 		cooldowns.IsReady("story", 13.0).ShouldBeTrue();
 		cooldowns.IsReady("story", 20.0).ShouldBeTrue();
+
+		Cooldowns<string> cooldowns2 = new();
+		cooldowns2.Start("story", 0.0, 10.0);
+
+		cooldowns2.Start("story", 2.0, 1.0);
+
+		cooldowns2.Remaining("story", 2.0).ShouldBe(1.0);
+		cooldowns2.IsReady("story", 3.0).ShouldBeTrue();
+
+		Cooldowns<string> cooldowns3 = new();
+
+		cooldowns3.Start("story", 4.0, 0.0);
+
+		cooldowns3.IsReady("story", 4.0).ShouldBeTrue();
 	}
 
 	[Fact]
@@ -38,28 +52,6 @@ public sealed class CooldownsTests
 		cooldowns.Remaining("story", 11.5).ShouldBe(1.5);
 		cooldowns.Remaining("story", 13.0).ShouldBe(0.0);
 		cooldowns.Remaining("story", 99.0).ShouldBe(0.0);
-	}
-
-	[Fact]
-	public void Start_AgainReplacesTheCooldown_EvenWithAShorterOne()
-	{
-		Cooldowns<string> cooldowns = new();
-		cooldowns.Start("story", 0.0, 10.0);
-
-		cooldowns.Start("story", 2.0, 1.0);
-
-		cooldowns.Remaining("story", 2.0).ShouldBe(1.0);
-		cooldowns.IsReady("story", 3.0).ShouldBeTrue();
-	}
-
-	[Fact]
-	public void Start_WithZeroDuration_IsReadyAtOnce()
-	{
-		Cooldowns<string> cooldowns = new();
-
-		cooldowns.Start("story", 4.0, 0.0);
-
-		cooldowns.IsReady("story", 4.0).ShouldBeTrue();
 	}
 
 	[Fact]

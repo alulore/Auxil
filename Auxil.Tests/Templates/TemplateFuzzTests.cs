@@ -37,16 +37,14 @@ public sealed class TemplateFuzzTests
 	];
 
 	[Fact]
-	public void TryParse_NeverThrowsOnRandomText()
+	public void TryParse()
 	{
 		FuzzResult result = Fuzz(2_000, new Seed(2026));
 
 		result.ShouldBe(new FuzzResult(2_000, 0));
-	}
 
-	[Fact]
-	public void TryParse_SomeRandomTextIsValidSoTheRenderPathIsExercised() =>
 		CountParsed(2_000, new Seed(5)).ShouldBeGreaterThan(10);
+	}
 
 	[Fact]
 	public void Library_NeverThrowsOnRandomTextAndCheckRunsOnWhatParsed()

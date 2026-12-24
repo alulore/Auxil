@@ -17,34 +17,26 @@ public sealed class RecentListTests
 	}
 
 	[Fact]
-	public void Add_WhenFull_ForgetsTheOldest()
+	public void Add()
 	{
 		RecentList<int> list = Filled(3, 1, 2, 3, 4, 5);
 
 		list.ShouldBe([5, 4, 3]);
 		list.Count.ShouldBe(3);
 		list.Contains(2).ShouldBeFalse();
-	}
 
-	[Fact]
-	public void Add_AnItemAlreadyThere_MovesItToNewest()
-	{
-		RecentList<string> list = Filled(4, "a", "b", "c", "d");
+		RecentList<string> list2 = Filled(4, "a", "b", "c", "d");
 
-		list.Add("b");
+		list2.Add("b");
 
-		list.ShouldBe(["b", "d", "c", "a"]);
-		list.Count.ShouldBe(4);
-	}
+		list2.ShouldBe(["b", "d", "c", "a"]);
+		list2.Count.ShouldBe(4);
 
-	[Fact]
-	public void Add_TheNewestAgain_ChangesNothing()
-	{
-		RecentList<string> list = Filled(3, "a", "b");
+		RecentList<string> list3 = Filled(3, "a", "b");
 
-		list.Add("b");
+		list3.Add("b");
 
-		list.ShouldBe(["b", "a"]);
+		list3.ShouldBe(["b", "a"]);
 	}
 
 	[Fact]
@@ -80,7 +72,7 @@ public sealed class RecentListTests
 	}
 
 	[Fact]
-	public void Remove_ForgetsAnItemAndKeepsTheOrderOfTheRest()
+	public void Remove()
 	{
 		RecentList<int> list = Filled(5, 1, 2, 3, 4);
 
@@ -89,18 +81,14 @@ public sealed class RecentListTests
 
 		list.ShouldBe([4, 2, 1]);
 		list.Freshness(2).ShouldBe(0.8);
-	}
 
-	[Fact]
-	public void Remove_TheNewest_MakesThePreviousOneNewest()
-	{
-		RecentList<int> list = Filled(3, 1, 2, 3);
+		RecentList<int> list2 = Filled(3, 1, 2, 3);
 
-		list.Remove(3);
-		list.Add(4);
+		list2.Remove(3);
+		list2.Add(4);
 
-		list.Newest.ShouldBe(4);
-		list.ShouldBe([4, 2, 1]);
+		list2.Newest.ShouldBe(4);
+		list2.ShouldBe([4, 2, 1]);
 	}
 
 	[Fact]
@@ -116,12 +104,11 @@ public sealed class RecentListTests
 	}
 
 	[Fact]
-	public void Newest_WhenEmpty_Throws() =>
+	public void Throws()
+	{
 		Should.Throw<InvalidOperationException>(() => new RecentList<int>(2).Newest);
-
-	[Fact]
-	public void Constructor_WithNoCapacity_Throws() =>
 		Should.Throw<ArgumentOutOfRangeException>(() => new RecentList<int>(0));
+	}
 
 	[Fact]
 	public void Comparer_DecidesWhenItemsAreTheSame()
@@ -156,7 +143,7 @@ public sealed class RecentListTests
 	}
 
 	[Fact]
-	public void FromState_RestoresOrderAndContinuesIdentically()
+	public void FromState()
 	{
 		RecentList<int> list = Filled(4, 1, 2, 3, 4, 5, 3);
 
@@ -166,6 +153,13 @@ public sealed class RecentListTests
 
 		restored.ShouldBe(list);
 		restored.Capacity.ShouldBe(4);
+
+		Should.Throw<ArgumentException>(() =>
+			RecentList<int>.FromState(new RecentListState<int>([1, 2, 3], 2))
+		);
+		Should.Throw<ArgumentException>(() =>
+			RecentList<int>.FromState(new RecentListState<int>([1, 1], 3))
+		);
 	}
 
 	[Fact]
@@ -178,17 +172,6 @@ public sealed class RecentListTests
 
 		json.ShouldBe("{\"Items\":[\"b\",\"c\",\"d\"],\"Capacity\":3}");
 		RecentList<string>.FromState(state.ShouldNotBeNull()).ShouldBe(["d", "c", "b"]);
-	}
-
-	[Fact]
-	public void FromState_WithTooManyItemsOrARepeat_Throws()
-	{
-		Should.Throw<ArgumentException>(() =>
-			RecentList<int>.FromState(new RecentListState<int>([1, 2, 3], 2))
-		);
-		Should.Throw<ArgumentException>(() =>
-			RecentList<int>.FromState(new RecentListState<int>([1, 1], 3))
-		);
 	}
 
 	private static RecentList<T> Filled<T>(int capacity, params T[] items) =>

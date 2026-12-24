@@ -9,7 +9,7 @@ namespace Auxil.Tests.Pathfinding;
 public sealed class PathSearchTests
 {
 	[Fact]
-	public void SteppedSearch_MatchesTheOneShotSearch()
+	public void SteppedSearch()
 	{
 		using Pathfinder finder = new(new PathMap(20, 20));
 		finder.Options.Smooth = false;
@@ -28,6 +28,20 @@ public sealed class PathSearchTests
 		stepped.Cost.ShouldBe(oneShot.Cost);
 		stepped.Points.ShouldBe(oneShot.Points);
 		stepped.NodesExpanded.ShouldBe(oneShot.NodesExpanded);
+
+		PathMap map = PathMap.FromRows(["..#..", "..#..", "..#..", "..#..", "....."]);
+		using Pathfinder finder2 = new(map);
+		finder2.Options.Smooth = false;
+		finder2
+			.TryFindPath(new PathPoint(0, 0), new PathPoint(4, 0), out PathResult oneShot2)
+			.ShouldBeTrue();
+
+		PathSearch search2 = finder2.BeginSearch(new PathPoint(0, 0), new PathPoint(4, 0));
+		search2.RunToCompletion(2);
+
+		PathResult stepped2 = search2.GetResult();
+		stepped2.Cost.ShouldBe(oneShot2.Cost);
+		stepped2.Points.ShouldBe(oneShot2.Points);
 	}
 
 	[Fact]
@@ -46,18 +60,20 @@ public sealed class PathSearchTests
 		search.GetResult().Cost.ShouldBe(29 * 14);
 	}
 
-	[Theory]
-	[InlineData(0)]
-	[InlineData(-3)]
-	public void ABudgetBelowOne_ExpandsOneTile(int budget)
-	{
-		using Pathfinder finder = new(new PathMap(30, 30));
-		PathSearch search = finder.BeginSearch(new PathPoint(0, 0), new PathPoint(29, 29));
+	[Fact]
+	public void ABudgetBelowOne_ExpandsOneTile() =>
+		Cases.Each(
+			(int budget) =>
+			{
+				using Pathfinder finder = new(new PathMap(30, 30));
+				PathSearch search = finder.BeginSearch(new PathPoint(0, 0), new PathPoint(29, 29));
 
-		search.Step(budget).ShouldBeNull();
+				search.Step(budget).ShouldBeNull();
 
-		search.NodesExpanded.ShouldBe(1);
-	}
+				search.NodesExpanded.ShouldBe(1);
+			},
+			[0, -3]
+		);
 
 	[Fact]
 	public void StartEqualsGoal_CompletesImmediately()
@@ -122,24 +138,6 @@ public sealed class PathSearchTests
 		search.Step(1).ShouldBeNull();
 
 		Should.Throw<InvalidOperationException>(search.GetResult);
-	}
-
-	[Fact]
-	public void SteppedSearch_WorksThroughAMaze()
-	{
-		PathMap map = PathMap.FromRows(["..#..", "..#..", "..#..", "..#..", "....."]);
-		using Pathfinder finder = new(map);
-		finder.Options.Smooth = false;
-		finder
-			.TryFindPath(new PathPoint(0, 0), new PathPoint(4, 0), out PathResult oneShot)
-			.ShouldBeTrue();
-
-		PathSearch search = finder.BeginSearch(new PathPoint(0, 0), new PathPoint(4, 0));
-		search.RunToCompletion(2);
-
-		PathResult stepped = search.GetResult();
-		stepped.Cost.ShouldBe(oneShot.Cost);
-		stepped.Points.ShouldBe(oneShot.Points);
 	}
 
 	[Fact]

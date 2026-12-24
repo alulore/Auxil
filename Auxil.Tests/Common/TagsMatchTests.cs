@@ -15,22 +15,17 @@ public sealed class TagsMatchTests
 		return tags;
 	}
 
-	[Theory]
-	[ClassData(typeof(TagMatchCases))]
-	public void Matches_AppliesAllAnyAndNone(
-		string[] all,
-		string[] any,
-		string[] none,
-		bool expected
-	) => Sample().Matches(all, any, none).ShouldBe(expected);
-
 	[Fact]
-	public void Matches_WithNoListsAtAll_IsTrueEvenForNoTags() =>
+	public void Matches()
+	{
+		Cases.Each(
+			(string[] all, string[] any, string[] none, bool expected) =>
+				Sample().Matches(all, any, none).ShouldBe(expected),
+			[.. new TagMatchCases().Select(row => row.Data)]
+		);
+
 		Tags<string>.Unique().Matches().ShouldBeTrue();
 
-	[Fact]
-	public void Matches_NamedArguments_CheckOnlyThatList()
-	{
 		Tags<string> tags = Sample();
 
 		tags.Matches(all: ["guard"]).ShouldBeTrue();
@@ -43,10 +38,11 @@ public sealed class TagsMatchTests
 		Tags<string>.Unique().HasAny([]).ShouldBeTrue();
 
 	[Fact]
-	public void HasAll_EmptyList_IsTrue() => Tags<string>.Unique().HasAll([]).ShouldBeTrue();
-
-	[Fact]
-	public void HasNone_EmptyList_IsTrue() => Tags<string>.Unique().HasNone([]).ShouldBeTrue();
+	public void IsTrue()
+	{
+		Tags<string>.Unique().HasAll([]).ShouldBeTrue();
+		Tags<string>.Unique().HasNone([]).ShouldBeTrue();
+	}
 
 	[Fact]
 	public void HasAllAnyNone_LookAtPresenceNotCounts()

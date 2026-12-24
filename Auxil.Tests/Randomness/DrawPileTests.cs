@@ -6,7 +6,7 @@ namespace Auxil.Tests.Randomness;
 public sealed class DrawPileTests
 {
 	[Fact]
-	public void Draw_ReturnsExactlyTheAddedCopies()
+	public void Draw()
 	{
 		DrawPile<string> pile = new(new Seed(1).Dice()) { { "gold", 3 }, { "gem", 1 } };
 
@@ -14,10 +14,31 @@ public sealed class DrawPileTests
 
 		drawn.Order(StringComparer.Ordinal).ShouldBe(["gem", "gold", "gold", "gold"]);
 		pile.DrawCount.ShouldBe(0);
+
+		DrawPile<int> pile2 = new(new Seed(1).Dice());
+
+		Should.Throw<InvalidOperationException>(() => pile2.Draw());
+		pile2.TryDraw(out int item).ShouldBeFalse();
+		item.ShouldBe(0);
+
+		DrawPile<int> pile3 = new(new Seed(2).Dice())
+		{
+			{ 1 },
+			{ 2 },
+			{ 3 },
+		};
+		int[] first = [.. pile3.Draw(3)];
+		first.ToList().ForEach(pile3.Discard);
+
+		pile3.DiscardCount.ShouldBe(3);
+		int[] again = [.. pile3.Draw(3)];
+
+		again.Order().ShouldBe([1, 2, 3]);
+		pile3.DiscardCount.ShouldBe(0);
 	}
 
 	[Fact]
-	public void Add_PlacesTheGemUniformlyInThePile()
+	public void Add()
 	{
 		int[] positions =
 		[
@@ -39,43 +60,10 @@ public sealed class DrawPileTests
 			.ShouldAllBe(position =>
 				Math.Abs((positions.Count(p => p == position) / 4000.0) - 0.25) < 0.03
 			);
-	}
 
-	[Fact]
-	public void Add_WithNegativeCount_Throws()
-	{
 		DrawPile<int> pile = new(new Seed(1).Dice());
 
 		Should.Throw<ArgumentOutOfRangeException>(() => pile.Add(1, -1));
-	}
-
-	[Fact]
-	public void Draw_WhenEmpty_ThrowsAndTryDrawReturnsFalse()
-	{
-		DrawPile<int> pile = new(new Seed(1).Dice());
-
-		Should.Throw<InvalidOperationException>(() => pile.Draw());
-		pile.TryDraw(out int item).ShouldBeFalse();
-		item.ShouldBe(0);
-	}
-
-	[Fact]
-	public void Draw_AutoReshufflesTheDiscardsWhenTheDrawPileIsEmpty()
-	{
-		DrawPile<int> pile = new(new Seed(2).Dice())
-		{
-			{ 1 },
-			{ 2 },
-			{ 3 },
-		};
-		int[] first = [.. pile.Draw(3)];
-		first.ToList().ForEach(pile.Discard);
-
-		pile.DiscardCount.ShouldBe(3);
-		int[] again = [.. pile.Draw(3)];
-
-		again.Order().ShouldBe([1, 2, 3]);
-		pile.DiscardCount.ShouldBe(0);
 	}
 
 	[Fact]
@@ -87,6 +75,10 @@ public sealed class DrawPileTests
 		Should.Throw<InvalidOperationException>(() => pile.Draw());
 		pile.DiscardCount.ShouldBe(1);
 		pile.Discards.ShouldBe([5]);
+
+		DrawPile<int> pile2 = new(new Seed(4).Dice()) { { 7, 2 } };
+
+		pile2.Draw(5).ShouldBe([7, 7]);
 	}
 
 	[Fact]
@@ -110,14 +102,6 @@ public sealed class DrawPileTests
 
 		Should.Throw<InvalidOperationException>(() => pile.Peek());
 		pile.Peek(3).ShouldBeEmpty();
-	}
-
-	[Fact]
-	public void Draw_PastTheEnd_ReturnsFewerCards()
-	{
-		DrawPile<int> pile = new(new Seed(4).Dice()) { { 7, 2 } };
-
-		pile.Draw(5).ShouldBe([7, 7]);
 	}
 
 	[Fact]

@@ -11,7 +11,7 @@ public sealed class RegexExtensionsTest
 	private static readonly Regex NamedGroupRegex = new(@"(?<word>\w+)");
 
 	[Fact]
-	public void BetterMatch_RecordsMatchWithNamedGroups()
+	public void BetterMatch()
 	{
 		RegexResult result = NamedGroupRegex.BetterMatch("hello world");
 
@@ -22,30 +22,22 @@ public sealed class RegexExtensionsTest
 		result.InputText.ShouldBe("hello world");
 		result.GetCompleteMatch().ShouldBe("hello");
 		result.GetString("word").ShouldBe("hello");
-	}
 
-	[Fact]
-	public void BetterMatch_NoMatchReturnsFailureResult()
-	{
-		RegexResult result = NamedGroupRegex.BetterMatch("...");
+		RegexResult result2 = NamedGroupRegex.BetterMatch("...");
 
-		result.Success.ShouldBeFalse();
-		result.GetCompleteMatch().ShouldBe(string.Empty);
-	}
+		result2.Success.ShouldBeFalse();
+		result2.GetCompleteMatch().ShouldBe(string.Empty);
 
-	[Fact]
-	public void BetterMatch_UnmatchedOptionalGroupRecordsEmptyString()
-	{
 		Regex regex = new(@"(?<first>\w+)? (?<second>\w+)");
 
-		RegexResult result = regex.BetterMatch(" only");
+		RegexResult result3 = regex.BetterMatch(" only");
 
-		result.GetString("first").ShouldBe(string.Empty);
-		result.GetString("second").ShouldBe("only");
+		result3.GetString("first").ShouldBe(string.Empty);
+		result3.GetString("second").ShouldBe("only");
 	}
 
 	[Fact]
-	public void BetterMatches_ReturnsAllMatches()
+	public void BetterMatches()
 	{
 		Regex regex = new(@"\d+");
 
@@ -57,24 +49,16 @@ public sealed class RegexExtensionsTest
 		results[2].GetCompleteMatch().ShouldBe("333");
 		results[2].StartIndex.ShouldBe(6);
 		results[2].EndIndex.ShouldBe(9);
-	}
 
-	[Fact]
-	public void BetterMatches_NoMatchesReturnsEmptyList()
-	{
-		Regex regex = new(@"\d+");
+		Regex regex2 = new(@"\d+");
 
-		regex.BetterMatches("abc").ShouldBeEmpty();
-	}
+		regex2.BetterMatches("abc").ShouldBeEmpty();
 
-	[Fact]
-	public void BetterMatches_RecordsGroupNamesPerMatch()
-	{
-		Regex regex = new("(?<letter>[a-z])");
+		Regex regex3 = new("(?<letter>[a-z])");
 
-		List<RegexResult> results = regex.BetterMatches("ab");
+		List<RegexResult> results2 = regex3.BetterMatches("ab");
 
-		results[0].GetString("letter").ShouldBe("a");
-		results[1].GetString("letter").ShouldBe("b");
+		results2[0].GetString("letter").ShouldBe("a");
+		results2[1].GetString("letter").ShouldBe("b");
 	}
 }

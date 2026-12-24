@@ -13,7 +13,7 @@ public sealed class CodeBuilderCoverageTest
 	}
 
 	[Fact]
-	public void InsertBeforeNotFoundThrows()
+	public void NotFoundThrows()
 	{
 		CodeBuilder<GDScript> code = new();
 		code.File("t.gd").Method("go").Body(b => b.Line("run()")).EndMethod().EndFile();
@@ -21,16 +21,12 @@ public sealed class CodeBuilderCoverageTest
 		Should
 			.Throw<CodeBuilderException>(() => code.InsertBefore("nope", b => b.Line("x()")))
 			.Message.ShouldBe("No statement with id 'nope' found.");
-	}
 
-	[Fact]
-	public void RemoveNotFoundThrows()
-	{
-		CodeBuilder<GDScript> code = new();
-		code.File("t.gd").Method("go").Body(b => b.Line("run()")).EndMethod().EndFile();
+		CodeBuilder<GDScript> code2 = new();
+		code2.File("t.gd").Method("go").Body(b => b.Line("run()")).EndMethod().EndFile();
 
 		Should
-			.Throw<CodeBuilderException>(() => code.Remove("nope"))
+			.Throw<CodeBuilderException>(() => code2.Remove("nope"))
 			.Message.ShouldContain("'nope'");
 	}
 
@@ -123,15 +119,27 @@ public sealed class CodeBuilderCoverageTest
 	}
 
 	[Fact]
-	public void FileLevelPropertyWithStringType()
+	public void PropertyWithStringType()
 	{
 		string result = Render<GDScript>(gd => gd.Property("Name", "String").EndProperty());
 
 		result.ShouldBe("var Name: String");
+
+		string result2 = Render<TypeScript>(ts =>
+			ts.Interface("I").Property("Count", "number").GetOnly().EndProperty().EndInterface()
+		);
+
+		const string expected = """
+			interface I {
+			    Count: number;
+			}
+			""";
+
+		result2.ShouldBe(expected);
 	}
 
 	[Fact]
-	public void InterfaceCommentRendersInTypeScript()
+	public void CommentRendersInTypeScript()
 	{
 		string result = Render<TypeScript>(ts =>
 			ts.Interface("I")
@@ -150,22 +158,17 @@ public sealed class CodeBuilderCoverageTest
 			""";
 
 		result.ShouldBe(expected);
-	}
 
-	[Fact]
-	public void InterfacePropertyWithStringType()
-	{
-		string result = Render<TypeScript>(ts =>
-			ts.Interface("I").Property("Count", "number").GetOnly().EndProperty().EndInterface()
-		);
+		string result2 = Render<TypeScript>(ts => ts.Comment("A note").Class("C").EndClass());
 
-		const string expected = """
-			interface I {
-			    Count: number;
+		const string expected2 = """
+			// A note
+
+			class C {
 			}
 			""";
 
-		result.ShouldBe(expected);
+		result2.ShouldBe(expected2);
 	}
 
 	[Fact]
@@ -282,7 +285,7 @@ public sealed class CodeBuilderCoverageTest
 	}
 
 	[Fact]
-	public void UncommonModifiersRenderInCSharp()
+	public void InCSharp()
 	{
 		string result = Render<CSharp>(cs =>
 			cs.Class("Service")
@@ -319,6 +322,55 @@ public sealed class CodeBuilderCoverageTest
 			""";
 
 		result.ShouldBe(expected);
+
+		string result2 = Render<CSharp>(cs =>
+			cs.Class("C")
+				.Comment("note")
+				.Interface("I")
+				.EndInterface()
+				.Method("m")
+				.Body("pass")
+				.EndMethod()
+				.EndClass()
+		);
+
+		const string expected2 = """
+			class C
+			{
+			    // note
+			    interface I
+			    {
+			    }
+
+			    void m()
+			    {
+			        pass
+			    }
+			}
+			""";
+
+		result2.ShouldBe(expected2);
+
+		string result3 = Render<CSharp>(cs =>
+			cs.Interface("I")
+				.Comment("note")
+				.Field("count", CodeTypes.Int)
+				.EndField()
+				.Property("Name", CodeTypes.String)
+				.EndProperty()
+				.EndInterface()
+		);
+
+		const string expected3 = """
+			interface I
+			{
+			    // note
+			    int count { get; set; }
+			    string Name { get; set; }
+			}
+			""";
+
+		result3.ShouldBe(expected3);
 	}
 
 	[Fact]
@@ -378,7 +430,7 @@ public sealed class CodeBuilderCoverageTest
 	}
 
 	[Fact]
-	public void ElseTwiceThrows()
+	public void TwiceThrows()
 	{
 		CodeBuilder<GDScript> code = new();
 		MethodScope<GDScript, FileScope<GDScript>> method = code.File("t.gd").Method("go");
@@ -390,10 +442,23 @@ public sealed class CodeBuilderCoverageTest
 				)
 			)
 			.Message.ShouldBe("Else can only be added once per If statement.");
+
+		CodeBuilder<CSharp> code2 = new();
+		MethodScope<CSharp, FileScope<CSharp>> method2 = code2.File("t.cs").Method("go");
+
+		Should
+			.Throw<CodeBuilderException>(() =>
+				method2.Body(b =>
+					b.Try(t => t.Line("x()"))
+						.Finally(f => f.Line("y()"))
+						.Finally(f => f.Line("z()"))
+				)
+			)
+			.Message.ShouldBe("Finally can only be added once per Try statement.");
 	}
 
 	[Fact]
-	public void CatchWithoutTryThrows()
+	public void WithoutTryThrows()
 	{
 		CodeBuilder<CSharp> code = new();
 		MethodScope<CSharp, FileScope<CSharp>> method = code.File("t.cs").Method("go");
@@ -401,34 +466,13 @@ public sealed class CodeBuilderCoverageTest
 		Should
 			.Throw<CodeBuilderException>(() => method.Body(b => b.Catch("e", c => c.Line("x()"))))
 			.Message.ShouldBe("Catch requires a preceding Try statement.");
-	}
 
-	[Fact]
-	public void FinallyWithoutTryThrows()
-	{
-		CodeBuilder<CSharp> code = new();
-		MethodScope<CSharp, FileScope<CSharp>> method = code.File("t.cs").Method("go");
+		CodeBuilder<CSharp> code2 = new();
+		MethodScope<CSharp, FileScope<CSharp>> method2 = code2.File("t.cs").Method("go");
 
 		Should
-			.Throw<CodeBuilderException>(() => method.Body(b => b.Finally(f => f.Line("x()"))))
+			.Throw<CodeBuilderException>(() => method2.Body(b => b.Finally(f => f.Line("x()"))))
 			.Message.ShouldBe("Finally requires a preceding Try statement.");
-	}
-
-	[Fact]
-	public void FinallyTwiceThrows()
-	{
-		CodeBuilder<CSharp> code = new();
-		MethodScope<CSharp, FileScope<CSharp>> method = code.File("t.cs").Method("go");
-
-		Should
-			.Throw<CodeBuilderException>(() =>
-				method.Body(b =>
-					b.Try(t => t.Line("x()"))
-						.Finally(f => f.Line("y()"))
-						.Finally(f => f.Line("z()"))
-				)
-			)
-			.Message.ShouldBe("Finally can only be added once per Try statement.");
 	}
 
 	[Fact]
@@ -464,7 +508,7 @@ public sealed class CodeBuilderCoverageTest
 	}
 
 	[Fact]
-	public void FileLevelDeclarationsWarnInCSharp()
+	public void WarnInCSharp()
 	{
 		CodeBuilder<CSharp> cs = new();
 		cs.File("t.cs").Method("M").Body("pass").EndMethod().EndFile();
@@ -481,6 +525,15 @@ public sealed class CodeBuilderCoverageTest
 			"Top-level function 'F' is not supported in C#; skipped. Use Method() instead."
 		);
 		cs.Warnings.ShouldContain("Property 'P' at file level is not supported in C#; skipped.");
+
+		CodeBuilder<CSharp> cs2 = new();
+		cs2.File("t.cs").EndFile();
+		cs2.Model.ShouldNotBeNull().Children.Add(new CodeConstructor());
+		cs2.Model.Children.Add(new CodeSignal { Name = "s" });
+
+		cs2.Render().Trim().ShouldBeEmpty();
+		cs2.Warnings.ShouldContain("Constructor at file level is not supported in C#; skipped.");
+		cs2.Warnings.ShouldContain("Signal 's' is not supported in C#; skipped.");
 	}
 
 	[Fact]
@@ -510,21 +563,6 @@ public sealed class CodeBuilderCoverageTest
 	}
 
 	[Fact]
-	public void FileLevelCommentRendersInTypeScript()
-	{
-		string result = Render<TypeScript>(ts => ts.Comment("A note").Class("C").EndClass());
-
-		const string expected = """
-			// A note
-
-			class C {
-			}
-			""";
-
-		result.ShouldBe(expected);
-	}
-
-	[Fact]
 	public void FileLevelPropertyRendersAsTopLevelField()
 	{
 		string result = Render<TypeScript>(ts =>
@@ -535,7 +573,7 @@ public sealed class CodeBuilderCoverageTest
 	}
 
 	[Fact]
-	public void FileLevelMethodConstructorSignalWarnInTypeScript()
+	public void InTypeScript()
 	{
 		CodeBuilder<TypeScript> ts = new();
 		ts.File("t.ts").Method("m").Body("pass").EndMethod().EndFile();
@@ -550,13 +588,9 @@ public sealed class CodeBuilderCoverageTest
 			"Constructor at file level is not supported in TypeScript; skipped."
 		);
 		ts.Warnings.ShouldContain("Signal 's' is not supported in TypeScript; skipped.");
-	}
 
-	[Fact]
-	public void BodyBlankLineAndCommentInTypeScript()
-	{
-		string result = Render<TypeScript>(ts =>
-			ts.Class("C")
+		string result = Render<TypeScript>(ts2 =>
+			ts2.Class("C")
 				.Method("go")
 				.Body(b => b.Line("a()").BlankLine().Comment("note").Line("b()"))
 				.EndMethod()
@@ -575,21 +609,13 @@ public sealed class CodeBuilderCoverageTest
 			""";
 
 		result.ShouldBe(expected);
-	}
 
-	[Fact]
-	public void GenericConstraintRendersInTypeScript()
-	{
-		string result = Render<TypeScript>(ts => ts.Class("C").Generic("T", "Base").EndClass());
+		string result2 = Render<TypeScript>(ts3 => ts3.Class("C").Generic("T", "Base").EndClass());
 
-		result.ShouldContain("class C<T extends Base> {");
-	}
+		result2.ShouldContain("class C<T extends Base> {");
 
-	[Fact]
-	public void UnsupportedModifierWarnsInTypeScript()
-	{
-		CodeBuilder<TypeScript> ts = new();
-		ts.File("t.ts").Class("C").EndClass().EndFile();
+		CodeBuilder<TypeScript> ts4 = new();
+		ts4.File("t.ts").Class("C").EndClass().EndFile();
 		CodeMethod method = new()
 		{
 			Name = "m",
@@ -597,80 +623,10 @@ public sealed class CodeBuilderCoverageTest
 			Body = new CodeBody(),
 		};
 		method.Body.Statements.Add(new CodeExpressionStatement { Line = "pass" });
-		((CodeClass)ts.Model.ShouldNotBeNull().Children[0]).Members.Add(method);
+		((CodeClass)ts4.Model.ShouldNotBeNull().Children[0]).Members.Add(method);
 
-		ts.Render().Trim().ShouldBe("class C {\n    m() {\n        pass\n    }\n}");
-		ts.Warnings.ShouldContain("Virtual modifier is not supported in TypeScript; skipped.");
-	}
-
-	[Fact]
-	public void FileLevelConstructorAndSignalWarnInCSharp()
-	{
-		CodeBuilder<CSharp> cs = new();
-		cs.File("t.cs").EndFile();
-		cs.Model.ShouldNotBeNull().Children.Add(new CodeConstructor());
-		cs.Model.Children.Add(new CodeSignal { Name = "s" });
-
-		cs.Render().Trim().ShouldBeEmpty();
-		cs.Warnings.ShouldContain("Constructor at file level is not supported in C#; skipped.");
-		cs.Warnings.ShouldContain("Signal 's' is not supported in C#; skipped.");
-	}
-
-	[Fact]
-	public void ClassCommentAndNestedInterfaceInCSharp()
-	{
-		string result = Render<CSharp>(cs =>
-			cs.Class("C")
-				.Comment("note")
-				.Interface("I")
-				.EndInterface()
-				.Method("m")
-				.Body("pass")
-				.EndMethod()
-				.EndClass()
-		);
-
-		const string expected = """
-			class C
-			{
-			    // note
-			    interface I
-			    {
-			    }
-
-			    void m()
-			    {
-			        pass
-			    }
-			}
-			""";
-
-		result.ShouldBe(expected);
-	}
-
-	[Fact]
-	public void InterfaceCommentAndFieldInCSharp()
-	{
-		string result = Render<CSharp>(cs =>
-			cs.Interface("I")
-				.Comment("note")
-				.Field("count", CodeTypes.Int)
-				.EndField()
-				.Property("Name", CodeTypes.String)
-				.EndProperty()
-				.EndInterface()
-		);
-
-		const string expected = """
-			interface I
-			{
-			    // note
-			    int count { get; set; }
-			    string Name { get; set; }
-			}
-			""";
-
-		result.ShouldBe(expected);
+		ts4.Render().Trim().ShouldBe("class C {\n    m() {\n        pass\n    }\n}");
+		ts4.Warnings.ShouldContain("Virtual modifier is not supported in TypeScript; skipped.");
 	}
 
 	[Fact]
@@ -711,12 +667,8 @@ public sealed class CodeBuilderCoverageTest
 			""";
 
 		result.ShouldBe(expected);
-	}
 
-	[Fact]
-	public void BodyBlankLineAndCommentInCSharp()
-	{
-		string result = Render<CSharp>(cs =>
+		string result2 = Render<CSharp>(cs =>
 			cs.Class("C")
 				.Method("go")
 				.Body(b => b.Line("a();").BlankLine().Comment("note").Line("b();"))
@@ -724,7 +676,7 @@ public sealed class CodeBuilderCoverageTest
 				.EndClass()
 		);
 
-		const string expected = """
+		const string expected2 = """
 			class C
 			{
 			    void go()
@@ -737,7 +689,7 @@ public sealed class CodeBuilderCoverageTest
 			}
 			""";
 
-		result.ShouldBe(expected);
+		result2.ShouldBe(expected2);
 	}
 
 	[Fact]

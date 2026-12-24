@@ -26,7 +26,7 @@ public sealed class NearestTargetTests
 	}
 
 	[Fact]
-	public void BlockedTargetsAreSkipped()
+	public void AreSkipped()
 	{
 		PathMap map = new(10, 10);
 		map.SetBlocked(2, 2);
@@ -41,22 +41,18 @@ public sealed class NearestTargetTests
 
 		result.Goal.ShouldBe(new PathPoint(0, 5));
 		result.Cost.ShouldBe(50);
-	}
 
-	[Fact]
-	public void TargetsOutsideTheMapAreSkipped()
-	{
-		using Pathfinder finder = new(new PathMap(10, 10));
-		finder.Options.Smooth = false;
+		using Pathfinder finder2 = new(new PathMap(10, 10));
+		finder2.Options.Smooth = false;
 
-		PathPoint[] goals = [new(50, 50), new(3, 0)];
+		PathPoint[] goals2 = [new(50, 50), new(3, 0)];
 
-		finder
-			.TryFindPathToNearest(new PathPoint(0, 0), goals, out PathResult result)
+		finder2
+			.TryFindPathToNearest(new PathPoint(0, 0), goals2, out PathResult result2)
 			.ShouldBeTrue();
 
-		result.Goal.ShouldBe(new PathPoint(3, 0));
-		result.Cost.ShouldBe(30);
+		result2.Goal.ShouldBe(new PathPoint(3, 0));
+		result2.Cost.ShouldBe(30);
 	}
 
 	[Fact]
@@ -98,7 +94,7 @@ public sealed class NearestTargetTests
 	}
 
 	[Fact]
-	public void BlockedStart_ReturnsFalse()
+	public void ReturnsFalse()
 	{
 		PathMap map = new(5, 5);
 		map.SetBlocked(0, 0);
@@ -109,24 +105,20 @@ public sealed class NearestTargetTests
 			.ShouldBeFalse();
 
 		result.Status.ShouldBe(PathStatus.StartBlocked);
-	}
 
-	[Fact]
-	public void NoUsableTargets_ReturnsFalse()
-	{
-		PathMap map = new(5, 5);
-		map.SetBlocked(4, 4);
-		using Pathfinder finder = new(map);
+		PathMap map2 = new(5, 5);
+		map2.SetBlocked(4, 4);
+		using Pathfinder finder2 = new(map2);
 
-		finder
+		finder2
 			.TryFindPathToNearest(
 				new PathPoint(0, 0),
 				[new(4, 4), new(9, 9)],
-				out PathResult result
+				out PathResult result2
 			)
 			.ShouldBeFalse();
 
-		result.Status.ShouldBe(PathStatus.Invalid);
+		result2.Status.ShouldBe(PathStatus.Invalid);
 	}
 
 	[Fact]

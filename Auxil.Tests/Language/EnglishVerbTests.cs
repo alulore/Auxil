@@ -55,76 +55,70 @@ public sealed class EnglishVerbTests
 		}
 	}
 
-	[Theory]
-	[MemberData(nameof(Agreement))]
-	public void Verb_AgreesWithEveryPronoun(PronounSet subject, string verb, string expected) =>
-		Languages.English.Verb(verb, subject).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("can")]
-	[InlineData("must")]
-	[InlineData("will")]
-	[InlineData("should")]
-	[InlineData("may")]
-	[InlineData("could")]
-	[InlineData("would")]
-	[InlineData("might")]
-	[InlineData("shall")]
-	[InlineData("ought")]
-	public void Verb_ModalsNeverChange(string modal)
-	{
-		English english = Languages.English;
-		english.Verb(modal, english.Pronouns.She).ShouldBe(modal);
-		english.Verb(modal, english.Pronouns.They).ShouldBe(modal);
-		english.Verb(modal, english.Pronouns.I).ShouldBe(modal);
-	}
-
-	[Theory]
-	[InlineData("kiss", "kisses")]
-	[InlineData("buzz", "buzzes")]
-	[InlineData("push", "pushes")]
-	[InlineData("carry", "carries")]
-	[InlineData("obey", "obeys")]
-	[InlineData("echo", "echoes")]
-	[InlineData("veto", "vetoes")]
-	[InlineData("undo", "undoes")]
-	[InlineData("shampoo", "shampoos")]
-	[InlineData("quiz", "quizzes")]
-	[InlineData("run", "runs")]
-	[InlineData("fly", "flies")]
-	[InlineData("stay", "stays")]
-	[InlineData("focus", "focuses")]
-	public void Verb_ThirdPersonSpelling(string verb, string expected) =>
-		Languages.English.Verb(verb, Languages.English.Pronouns.He).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("Go", "Goes")]
-	[InlineData("GO", "GOES")]
-	[InlineData("Be", "Is")]
-	[InlineData("BE", "IS")]
-	[InlineData("Try", "Tries")]
-	public void Verb_KeepsCapitalization(string verb, string expected) =>
-		Languages.English.Verb(verb, Languages.English.Pronouns.She).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("give up", "gives up")]
-	[InlineData("look at", "looks at")]
-	[InlineData("be careful", "is careful")]
-	[InlineData("can see", "can see")]
-	public void Verb_ChangesOnlyTheFirstWordOfAPhrasalVerb(string verb, string expected) =>
-		Languages.English.Verb(verb, Languages.English.Pronouns.It).ShouldBe(expected);
-
 	[Fact]
-	public void Verb_CustomSingularTakesTheSForm() =>
+	public void Verb()
+	{
+		Cases.Each(
+			(PronounSet subject, string verb, string expected) =>
+				Languages.English.Verb(verb, subject).ShouldBe(expected),
+			[.. Agreement().Select(row => row.Data)]
+		);
+
+		Cases.Each(
+			(string modal) =>
+			{
+				English english = Languages.English;
+				english.Verb(modal, english.Pronouns.She).ShouldBe(modal);
+				english.Verb(modal, english.Pronouns.They).ShouldBe(modal);
+				english.Verb(modal, english.Pronouns.I).ShouldBe(modal);
+			},
+			["can", "must", "will", "should", "may", "could", "would", "might", "shall", "ought"]
+		);
+
+		Cases.Each(
+			(string verb, string expected) =>
+				Languages.English.Verb(verb, Languages.English.Pronouns.He).ShouldBe(expected),
+			[
+				("kiss", "kisses"),
+				("buzz", "buzzes"),
+				("push", "pushes"),
+				("carry", "carries"),
+				("obey", "obeys"),
+				("echo", "echoes"),
+				("veto", "vetoes"),
+				("undo", "undoes"),
+				("shampoo", "shampoos"),
+				("quiz", "quizzes"),
+				("run", "runs"),
+				("fly", "flies"),
+				("stay", "stays"),
+				("focus", "focuses"),
+			]
+		);
+
+		Cases.Each(
+			(string verb, string expected) =>
+				Languages.English.Verb(verb, Languages.English.Pronouns.She).ShouldBe(expected),
+			[("Go", "Goes"), ("GO", "GOES"), ("Be", "Is"), ("BE", "IS"), ("Try", "Tries")]
+		);
+
+		Cases.Each(
+			(string verb, string expected) =>
+				Languages.English.Verb(verb, Languages.English.Pronouns.It).ShouldBe(expected),
+			[
+				("give up", "gives up"),
+				("look at", "looks at"),
+				("be careful", "is careful"),
+				("can see", "can see"),
+			]
+		);
+
 		Languages
 			.English.Verb(
 				"go",
 				Languages.English.Pronouns.Custom("xe", "xem", "xyr", "xyrs", "xemself")
 			)
 			.ShouldBe("goes");
-
-	[Fact]
-	public void Verb_CustomPluralTakesTheBaseForm() =>
 		Languages
 			.English.Verb(
 				"be",
@@ -139,11 +133,12 @@ public sealed class EnglishVerbTests
 			)
 			.ShouldBe("are");
 
-	[Theory]
-	[InlineData("")]
-	[InlineData("  ")]
-	public void Verb_RejectsEmptyVerb(string verb) =>
-		Should.Throw<ArgumentException>(() =>
-			Languages.English.Verb(verb, Languages.English.Pronouns.He)
+		Cases.Each(
+			(string verb) =>
+				Should.Throw<ArgumentException>(() =>
+					Languages.English.Verb(verb, Languages.English.Pronouns.He)
+				),
+			["", "  "]
 		);
+	}
 }

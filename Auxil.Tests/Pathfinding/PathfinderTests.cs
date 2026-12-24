@@ -202,23 +202,28 @@ public sealed class PathfinderTests
 		);
 	}
 
-	[Theory]
-	[InlineData(PathfinderAlgorithm.Default)]
-	[InlineData(PathfinderAlgorithm.BitboardAStar)]
-	[InlineData(PathfinderAlgorithm.JumpPointSearch)]
-	[InlineData(PathfinderAlgorithm.JpsPlus)]
-	public void EveryAlgorithm_AgreesOnCost(PathfinderAlgorithm algorithm)
-	{
-		PathMap map = PathMap.FromRows(["..#..", "..#..", "..#..", "..#..", "....."]);
-		using Pathfinder finder = new(map, algorithm);
-		finder.Options.Smooth = false;
+	[Fact]
+	public void EveryAlgorithm_AgreesOnCost() =>
+		Cases.Each(
+			(PathfinderAlgorithm algorithm) =>
+			{
+				PathMap map = PathMap.FromRows(["..#..", "..#..", "..#..", "..#..", "....."]);
+				using Pathfinder finder = new(map, algorithm);
+				finder.Options.Smooth = false;
 
-		finder
-			.TryFindPath(new PathPoint(0, 0), new PathPoint(4, 0), out PathResult result)
-			.ShouldBeTrue();
+				finder
+					.TryFindPath(new PathPoint(0, 0), new PathPoint(4, 0), out PathResult result)
+					.ShouldBeTrue();
 
-		result.Cost.ShouldBe(ThroughTheOnlyCrossing);
-	}
+				result.Cost.ShouldBe(ThroughTheOnlyCrossing);
+			},
+			[
+				PathfinderAlgorithm.Default,
+				PathfinderAlgorithm.BitboardAStar,
+				PathfinderAlgorithm.JumpPointSearch,
+				PathfinderAlgorithm.JpsPlus,
+			]
+		);
 
 	[Fact]
 	public void TerrainCosts_WithAUniformOnlyAlgorithm_Throws()

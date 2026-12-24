@@ -51,7 +51,7 @@ public sealed class EaseTests
 		WorstSymmetryError(t => Ease.Apply(kind, t)).ShouldBeLessThan(1e-12);
 
 	[Fact]
-	public void Apply_MatchesTheNamedMethods()
+	public void Apply()
 	{
 		Ease.Apply(EaseKind.Linear, 0.3).ShouldBe(Ease.Linear(0.3));
 		Ease.Apply(EaseKind.InQuad, 0.3).ShouldBe(Ease.InQuad(0.3));
@@ -64,72 +64,68 @@ public sealed class EaseTests
 		Ease.Apply(EaseKind.InBack, 0.3).ShouldBe(Ease.InBack(0.3));
 		Ease.Apply(EaseKind.OutElastic, 0.3).ShouldBe(Ease.OutElastic(0.3));
 		Ease.Apply(EaseKind.InOutBounce, 0.3).ShouldBe(Ease.InOutBounce(0.3));
-	}
 
-	[Fact]
-	public void Apply_RejectsAnUnknownKind() =>
 		Should.Throw<ArgumentOutOfRangeException>(() => Ease.Apply((EaseKind)999, 0.5));
 
-	[Theory]
-	[InlineData(EaseKind.InQuad, 0.5, 0.25)]
-	[InlineData(EaseKind.OutQuad, 0.5, 0.75)]
-	[InlineData(EaseKind.InOutQuad, 0.25, 0.125)]
-	[InlineData(EaseKind.InOutQuad, 0.75, 0.875)]
-	[InlineData(EaseKind.InCubic, 0.5, 0.125)]
-	[InlineData(EaseKind.OutCubic, 0.5, 0.875)]
-	[InlineData(EaseKind.InOutCubic, 0.25, 0.0625)]
-	[InlineData(EaseKind.InQuart, 0.5, 0.0625)]
-	[InlineData(EaseKind.InOutQuart, 0.25, 0.03125)]
-	[InlineData(EaseKind.InQuint, 0.5, 0.03125)]
-	[InlineData(EaseKind.InOutQuint, 0.25, 0.015625)]
-	[InlineData(EaseKind.InExpo, 0.5, 0.03125)]
-	[InlineData(EaseKind.OutExpo, 0.5, 0.96875)]
-	[InlineData(EaseKind.InOutExpo, 0.25, 0.015625)]
-	[InlineData(EaseKind.InBounce, 0.5, 0.234375)]
-	[InlineData(EaseKind.OutBounce, 0.5, 0.765625)]
-	[InlineData(EaseKind.OutBounce, 0.2, 0.30250000000000005)]
-	[InlineData(EaseKind.Linear, 0.3, 0.3)]
-	public void Apply_GivesKnownValues(EaseKind kind, double t, double expected) =>
-		Ease.Apply(kind, t).ShouldBe(expected, 1e-12);
+		Cases.Each(
+			(EaseKind kind, double t, double expected) =>
+				Ease.Apply(kind, t).ShouldBe(expected, 1e-12),
+			[
+				(EaseKind.InQuad, 0.5, 0.25),
+				(EaseKind.OutQuad, 0.5, 0.75),
+				(EaseKind.InOutQuad, 0.25, 0.125),
+				(EaseKind.InOutQuad, 0.75, 0.875),
+				(EaseKind.InCubic, 0.5, 0.125),
+				(EaseKind.OutCubic, 0.5, 0.875),
+				(EaseKind.InOutCubic, 0.25, 0.0625),
+				(EaseKind.InQuart, 0.5, 0.0625),
+				(EaseKind.InOutQuart, 0.25, 0.03125),
+				(EaseKind.InQuint, 0.5, 0.03125),
+				(EaseKind.InOutQuint, 0.25, 0.015625),
+				(EaseKind.InExpo, 0.5, 0.03125),
+				(EaseKind.OutExpo, 0.5, 0.96875),
+				(EaseKind.InOutExpo, 0.25, 0.015625),
+				(EaseKind.InBounce, 0.5, 0.234375),
+				(EaseKind.OutBounce, 0.5, 0.765625),
+				(EaseKind.OutBounce, 0.2, 0.30250000000000005),
+				(EaseKind.Linear, 0.3, 0.3),
+				(EaseKind.InSine, 0.5, 0.2928932188134524),
+				(EaseKind.OutSine, 0.5, 0.7071067811865476),
+				(EaseKind.InOutSine, 0.25, 0.14644660940672624),
+				(EaseKind.InCirc, 0.5, 0.1339745962155614),
+				(EaseKind.OutCirc, 0.5, 0.8660254037844386),
+				(EaseKind.InBack, 0.5, -0.0876975),
+				(EaseKind.OutBack, 0.5, 1.0876975),
+			]
+		);
 
-	[Theory]
-	[InlineData(EaseKind.InSine, 0.5, 0.2928932188134524)]
-	[InlineData(EaseKind.OutSine, 0.5, 0.7071067811865476)]
-	[InlineData(EaseKind.InOutSine, 0.25, 0.14644660940672624)]
-	[InlineData(EaseKind.InCirc, 0.5, 0.1339745962155614)]
-	[InlineData(EaseKind.OutCirc, 0.5, 0.8660254037844386)]
-	[InlineData(EaseKind.InBack, 0.5, -0.0876975)]
-	[InlineData(EaseKind.OutBack, 0.5, 1.0876975)]
-	public void Apply_GivesKnownValuesForSineCircAndBack(
-		EaseKind kind,
-		double t,
-		double expected
-	) => Ease.Apply(kind, t).ShouldBe(expected, 1e-12);
-
-	[Theory]
-	[InlineData(EaseKind.InQuad)]
-	[InlineData(EaseKind.OutQuad)]
-	[InlineData(EaseKind.InOutQuad)]
-	[InlineData(EaseKind.InCubic)]
-	[InlineData(EaseKind.OutCubic)]
-	[InlineData(EaseKind.InOutCubic)]
-	[InlineData(EaseKind.InQuart)]
-	[InlineData(EaseKind.OutQuart)]
-	[InlineData(EaseKind.InOutQuart)]
-	[InlineData(EaseKind.InQuint)]
-	[InlineData(EaseKind.OutQuint)]
-	[InlineData(EaseKind.InOutQuint)]
-	[InlineData(EaseKind.InSine)]
-	[InlineData(EaseKind.OutSine)]
-	[InlineData(EaseKind.InOutSine)]
-	[InlineData(EaseKind.InExpo)]
-	[InlineData(EaseKind.OutExpo)]
-	[InlineData(EaseKind.InOutExpo)]
-	[InlineData(EaseKind.InCirc)]
-	[InlineData(EaseKind.OutCirc)]
-	[InlineData(EaseKind.InOutCirc)]
-	public void Apply_RisesWithoutGoingBackOrOvershooting(EaseKind kind) =>
-		StaysInsideAndNeverFalls(t => Ease.Apply(kind, t)).ShouldBeTrue();
+		Cases.Each(
+			(EaseKind kind) => StaysInsideAndNeverFalls(t => Ease.Apply(kind, t)).ShouldBeTrue(),
+			[
+				EaseKind.InQuad,
+				EaseKind.OutQuad,
+				EaseKind.InOutQuad,
+				EaseKind.InCubic,
+				EaseKind.OutCubic,
+				EaseKind.InOutCubic,
+				EaseKind.InQuart,
+				EaseKind.OutQuart,
+				EaseKind.InOutQuart,
+				EaseKind.InQuint,
+				EaseKind.OutQuint,
+				EaseKind.InOutQuint,
+				EaseKind.InSine,
+				EaseKind.OutSine,
+				EaseKind.InOutSine,
+				EaseKind.InExpo,
+				EaseKind.OutExpo,
+				EaseKind.InOutExpo,
+				EaseKind.InCirc,
+				EaseKind.OutCirc,
+				EaseKind.InOutCirc,
+			]
+		);
+	}
 
 	[Fact]
 	public void Back_DipsBelowZeroOrAboveOneOnPurpose()

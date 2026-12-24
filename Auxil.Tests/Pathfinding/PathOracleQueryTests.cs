@@ -5,67 +5,85 @@ namespace Auxil.Tests.Pathfinding;
 /// <summary>Nearest-target queries, flow fields and stepped searches against the reference search.</summary>
 public sealed class PathOracleQueryTests
 {
-	[Theory]
-	[InlineData(WorldKind.Plain)]
-	[InlineData(WorldKind.Terrain)]
-	[InlineData(WorldKind.Stacked)]
-	[InlineData(WorldKind.StackedTerrain)]
-	[InlineData(WorldKind.Tower)]
-	public void NearestTarget_PicksTheCheapestGoal(WorldKind kind) =>
-		NearestChecks.MatchesOracle(kind, 100);
+	[Fact]
+	public void NearestTarget_PicksTheCheapestGoal() =>
+		Cases.Each(
+			(WorldKind kind) => NearestChecks.MatchesOracle(kind, 100),
+			[
+				WorldKind.Plain,
+				WorldKind.Terrain,
+				WorldKind.Stacked,
+				WorldKind.StackedTerrain,
+				WorldKind.Tower,
+			]
+		);
 
-	[Theory]
-	[InlineData(WorldKind.Plain, 100)]
-	[InlineData(WorldKind.Stacked, 100)]
-	[InlineData(WorldKind.Tower, 100)]
-	[InlineData(WorldKind.Maze, 5)]
-	public void CrowdField_DistancesAndStepsMatchTheOracle(WorldKind kind, int worlds) =>
-		CrowdChecks.MatchesOracle(kind, worlds);
+	[Fact]
+	public void CrowdField_DistancesAndStepsMatchTheOracle() =>
+		Cases.Each(
+			(WorldKind kind, int worlds) => CrowdChecks.MatchesOracle(kind, worlds),
+			[
+				(WorldKind.Plain, 100),
+				(WorldKind.Stacked, 100),
+				(WorldKind.Tower, 100),
+				(WorldKind.Maze, 5),
+			]
+		);
 
-	[Theory]
-	[InlineData(WorldKind.Plain, 100, 1)]
-	[InlineData(WorldKind.Terrain, 100, 3)]
-	[InlineData(WorldKind.Tower, 100, 1)]
-	[InlineData(WorldKind.Large, 5, 17)]
-	public void SteppedSearch_OnDefault_MatchesTheOneShotSearch(
-		WorldKind kind,
-		int worlds,
-		int budget
-	) => SteppedChecks.MatchesOneShot(PathfinderAlgorithm.Default, kind, worlds, budget);
+	[Fact]
+	public void SteppedSearch()
+	{
+		Cases.Each(
+			(WorldKind kind, int worlds, int budget) =>
+				SteppedChecks.MatchesOneShot(PathfinderAlgorithm.Default, kind, worlds, budget),
+			[
+				(WorldKind.Plain, 100, 1),
+				(WorldKind.Terrain, 100, 3),
+				(WorldKind.Tower, 100, 1),
+				(WorldKind.Large, 5, 17),
+			]
+		);
 
-	[Theory]
-	[InlineData(PathfinderAlgorithm.BitboardAStar)]
-	[InlineData(PathfinderAlgorithm.JumpPointSearch)]
-	[InlineData(PathfinderAlgorithm.JpsPlus)]
-	[InlineData(PathfinderAlgorithm.HpaStar)]
-	public void SteppedSearch_OnOtherEngines_MatchesTheOneShotSearch(
-		PathfinderAlgorithm algorithm
-	) => SteppedChecks.MatchesOneShot(algorithm, WorldKind.Plain, 100, 2);
+		Cases.Each(
+			(PathfinderAlgorithm algorithm) =>
+				SteppedChecks.MatchesOneShot(algorithm, WorldKind.Plain, 100, 2),
+			[
+				PathfinderAlgorithm.BitboardAStar,
+				PathfinderAlgorithm.JumpPointSearch,
+				PathfinderAlgorithm.JpsPlus,
+				PathfinderAlgorithm.HpaStar,
+			]
+		);
+	}
 
-	[Theory]
-	[InlineData(PathfinderAlgorithm.Default, WorldKind.Plain, 100)]
-	[InlineData(PathfinderAlgorithm.Default, WorldKind.Terrain, 100)]
-	[InlineData(PathfinderAlgorithm.Default, WorldKind.Maze, 5)]
-	[InlineData(PathfinderAlgorithm.JumpPointSearch, WorldKind.Large, 5)]
-	[InlineData(PathfinderAlgorithm.HpaStar, WorldKind.Large, 5)]
-	public void TheFindersSmoothingShortcut_GivesTheSameWaypointsAsTheExhaustiveSmoother(
-		PathfinderAlgorithm algorithm,
-		WorldKind kind,
-		int worlds
-	) => SmootherChecks.FinderMatchesTheExhaustiveSmoother(algorithm, kind, worlds);
+	[Fact]
+	public void TheFindersSmoothingShortcut_GivesTheSameWaypointsAsTheExhaustiveSmoother() =>
+		Cases.Each(
+			(PathfinderAlgorithm algorithm, WorldKind kind, int worlds) =>
+				SmootherChecks.FinderMatchesTheExhaustiveSmoother(algorithm, kind, worlds),
+			[
+				(PathfinderAlgorithm.Default, WorldKind.Plain, 100),
+				(PathfinderAlgorithm.Default, WorldKind.Terrain, 100),
+				(PathfinderAlgorithm.Default, WorldKind.Maze, 5),
+				(PathfinderAlgorithm.JumpPointSearch, WorldKind.Large, 5),
+				(PathfinderAlgorithm.HpaStar, WorldKind.Large, 5),
+			]
+		);
 
-	[Theory]
-	[InlineData(PathfinderAlgorithm.Default, WorldKind.Plain, 100)]
-	[InlineData(PathfinderAlgorithm.Default, WorldKind.Stacked, 100)]
-	[InlineData(PathfinderAlgorithm.JpsPlus, WorldKind.Plain, 100)]
-	[InlineData(PathfinderAlgorithm.Default, WorldKind.Terrain, 100)]
-	[InlineData(PathfinderAlgorithm.BitboardAStar, WorldKind.Plain, 100)]
-	[InlineData(PathfinderAlgorithm.HpaStar, WorldKind.Plain, 100)]
-	[InlineData(PathfinderAlgorithm.Default, WorldKind.Large, 5)]
-	[InlineData(PathfinderAlgorithm.JpsPlus, WorldKind.Maze, 5)]
-	public void SmoothedRoutes_NeverClipABlockedTile(
-		PathfinderAlgorithm algorithm,
-		WorldKind kind,
-		int worlds
-	) => SmootherChecks.SmoothedSegmentsNeverEnterABlockedTile(algorithm, kind, worlds);
+	[Fact]
+	public void SmoothedRoutes_NeverClipABlockedTile() =>
+		Cases.Each(
+			(PathfinderAlgorithm algorithm, WorldKind kind, int worlds) =>
+				SmootherChecks.SmoothedSegmentsNeverEnterABlockedTile(algorithm, kind, worlds),
+			[
+				(PathfinderAlgorithm.Default, WorldKind.Plain, 100),
+				(PathfinderAlgorithm.Default, WorldKind.Stacked, 100),
+				(PathfinderAlgorithm.JpsPlus, WorldKind.Plain, 100),
+				(PathfinderAlgorithm.Default, WorldKind.Terrain, 100),
+				(PathfinderAlgorithm.BitboardAStar, WorldKind.Plain, 100),
+				(PathfinderAlgorithm.HpaStar, WorldKind.Plain, 100),
+				(PathfinderAlgorithm.Default, WorldKind.Large, 5),
+				(PathfinderAlgorithm.JpsPlus, WorldKind.Maze, 5),
+			]
+		);
 }

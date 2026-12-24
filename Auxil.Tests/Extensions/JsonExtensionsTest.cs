@@ -10,27 +10,28 @@ public sealed class JsonExtensionsTest
 	private static JsonNode? Parse(string json) => JsonNode.Parse(json);
 
 	[Fact]
-	public void Get_ReadsNestedPath()
+	public void Get()
 	{
 		JsonNode? node = Parse("""{"a":{"b":{"c":5}}}""");
 
 		node.Get<int>("a.b.c").ShouldBe(5);
-	}
 
-	[Fact]
-	public void Get_ReturnsDefaultForMissingProperty()
-	{
-		JsonNode? node = Parse("""{"a":{"b":5}}""");
+		JsonNode? node2 = Parse("""{"a":{"b":5}}""");
 
-		node.Get("a.c", 42).ShouldBe(42);
-	}
+		node2.Get("a.c", 42).ShouldBe(42);
 
-	[Fact]
-	public void Get_ReturnsDefaultForMissingPath()
-	{
-		JsonNode? node = Parse("""{"a":5}""");
+		JsonNode? node3 = Parse("""{"a":5}""");
 
-		node.Get("x.y.z", 42).ShouldBe(42);
+		node3.Get("x.y.z", 42).ShouldBe(42);
+
+		CultureScope.Run("tr-TR", () =>
+		{
+			JsonNode? node4 = Parse("""{"d":"1.5","i":"1234","b":"true"}""");
+
+			node4.Get<double>("d").ShouldBe(1.5);
+			node4.Get<int>("i").ShouldBe(1234);
+			node4.Get<bool>("b").ShouldBeTrue();
+		});
 	}
 
 	[Fact]
@@ -39,22 +40,14 @@ public sealed class JsonExtensionsTest
 		JsonNode? node = Parse("""{"a":5}""");
 
 		node.Get("a.b", 42).ShouldBe(42);
-	}
 
-	[Fact]
-	public void Get_ReturnsDefaultForNullNode()
-	{
-		JsonNode? node = null;
+		JsonNode? node2 = null;
 
-		node.Get("a", 42).ShouldBe(42);
-	}
+		node2.Get("a", 42).ShouldBe(42);
 
-	[Fact]
-	public void Get_ReadsBoolDirectly()
-	{
-		JsonNode? node = Parse("""{"flag":true}""");
+		JsonNode? node3 = Parse("""{"flag":true}""");
 
-		node.Get<bool>("flag").ShouldBeTrue();
+		node3.Get<bool>("flag").ShouldBeTrue();
 	}
 
 	[Fact]
@@ -64,22 +57,14 @@ public sealed class JsonExtensionsTest
 
 		node.Get<bool>("flag").ShouldBeTrue();
 		node.Get<bool>("other").ShouldBeFalse();
-	}
 
-	[Fact]
-	public void Get_ConvertsStringToInt()
-	{
-		JsonNode? node = Parse("""{"count":"5"}""");
+		JsonNode? node2 = Parse("""{"count":"5"}""");
 
-		node.Get<int>("count").ShouldBe(5);
-	}
+		node2.Get<int>("count").ShouldBe(5);
 
-	[Fact]
-	public void Get_ConvertsStringToDouble()
-	{
-		JsonNode? node = Parse("""{"pi":"3.5"}""");
+		JsonNode? node3 = Parse("""{"pi":"3.5"}""");
 
-		node.Get<double>("pi").ShouldBe(3.5);
+		node3.Get<double>("pi").ShouldBe(3.5);
 	}
 
 	[Fact]
@@ -88,22 +73,14 @@ public sealed class JsonExtensionsTest
 		JsonNode? node = Parse("""{"name":"hello"}""");
 
 		node.Get<string>("name").ShouldBe("hello");
-	}
 
-	[Fact]
-	public void Get_ReturnsDefaultForUnparseableString()
-	{
-		JsonNode? node = Parse("""{"count":"abc"}""");
+		JsonNode? node2 = Parse("""{"count":"abc"}""");
 
-		node.Get("count", 42).ShouldBe(42);
-	}
+		node2.Get("count", 42).ShouldBe(42);
 
-	[Fact]
-	public void Get_ReturnsDefaultForStringTargetOnNonStringNode()
-	{
-		JsonNode? node = Parse("""{"flag":true}""");
+		JsonNode? node3 = Parse("""{"flag":true}""");
 
-		node.Get<string>("flag", "fallback").ShouldBe("fallback");
+		node3.Get<string>("flag", "fallback").ShouldBe("fallback");
 	}
 
 	[Fact]
@@ -112,33 +89,15 @@ public sealed class JsonExtensionsTest
 		JsonNode node = JsonValue.Create(7);
 
 		node.Get<int>("").ShouldBe(7);
+
+		JsonNode? node2 = Parse("""{"a":1}""");
+
+		node2.Get<int>("").ShouldBe(0);
+
+		JsonNode? node3 = JsonValue.Create<string?>(null);
+
+		node3.Get("", 42).ShouldBe(42);
 	}
-
-	[Fact]
-	public void Get_ReturnsDefaultForNonValueRoot()
-	{
-		JsonNode? node = Parse("""{"a":1}""");
-
-		node.Get<int>("").ShouldBe(0);
-	}
-
-	[Fact]
-	public void Get_ReturnsDefaultForNullValueNode()
-	{
-		JsonNode? node = JsonValue.Create<string?>(null);
-
-		node.Get("", 42).ShouldBe(42);
-	}
-
-	[Fact]
-	public void Get_ParsesStringNumbersWithTheInvariantCulture() => CultureScope.Run("tr-TR", () =>
-		{
-			JsonNode? node = Parse("""{"d":"1.5","i":"1234","b":"true"}""");
-
-			node.Get<double>("d").ShouldBe(1.5);
-			node.Get<int>("i").ShouldBe(1234);
-			node.Get<bool>("b").ShouldBeTrue();
-		});
 
 	[Fact]
 	public void Get_NodeBuiltInCode_ReadsAsAnyNumberTypeThatHoldsTheValue()
@@ -156,13 +115,9 @@ public sealed class JsonExtensionsTest
 		node.Get<int>("big", -1).ShouldBe(-1);
 		node.Get<int>("half", -1).ShouldBe(-1);
 		node.Get<double>("half").ShouldBe(2.5);
-	}
 
-	[Fact]
-	public void Get_NumberAsText_StaysTheDefault()
-	{
-		JsonObject node = new() { ["count"] = 5 };
+		JsonObject node2 = new() { ["count"] = 5 };
 
-		node.Get<string>("count", "none").ShouldBe("none");
+		node2.Get<string>("count", "none").ShouldBe("none");
 	}
 }

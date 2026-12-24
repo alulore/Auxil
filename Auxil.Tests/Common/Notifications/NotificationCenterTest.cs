@@ -10,7 +10,7 @@ public sealed class NotificationCenterTest
 	private static readonly DateTimeOffset Start = new(2026, 8, 19, 12, 0, 0, TimeSpan.Zero);
 
 	[Fact]
-	public void Publish_AssignsStableSequenceAndRaisesAddedEvent()
+	public void Publish()
 	{
 		ManualTimeProvider clock = new(Start);
 		NotificationCenter center = CreateCenter(clock);
@@ -39,27 +39,19 @@ public sealed class NotificationCenterTest
 
 		changes[0].Notification.Id.ShouldBe(center.Active[0].Id);
 		changes[0].Notification.Sequence.ShouldBe(center.Active[0].Sequence);
-	}
 
-	[Fact]
-	public void Publish_RejectsDuplicateIdentifier()
-	{
-		NotificationCenter center = CreateCenter(new ManualTimeProvider(Start));
-		center.Publish(CreateNotification("same", "same"));
+		NotificationCenter center2 = CreateCenter(new ManualTimeProvider(Start));
+		center2.Publish(CreateNotification("same", "same"));
 
 		Should.Throw<ArgumentException>(() =>
-			center.Publish(CreateNotification("same again", "same"))
+			center2.Publish(CreateNotification("same again", "same"))
 		);
-		center.Count.ShouldBe(1);
-	}
+		center2.Count.ShouldBe(1);
 
-	[Fact]
-	public void Publish_ReturnsImmutableNotificationSnapshots()
-	{
-		ManualTimeProvider clock = new(Start);
-		NotificationCenter center = CreateCenter(clock);
+		ManualTimeProvider clock2 = new(Start);
+		NotificationCenter center3 = CreateCenter(clock2);
 
-		string id = center.Publish(
+		string id = center3.Publish(
 			CreateNotification("snapshot", "snapshot") with
 			{
 				Actions = [new NotificationAction("open", "Open")],
@@ -68,10 +60,10 @@ public sealed class NotificationCenterTest
 			}
 		);
 
-		Notification snapshot = center.Active[0];
+		Notification snapshot = center3.Active[0];
 
-		clock.Advance(TimeSpan.FromSeconds(1));
-		center.Update(id, CreateNotification("updated", id));
+		clock2.Advance(TimeSpan.FromSeconds(1));
+		center3.Update(id, CreateNotification("updated", id));
 
 		snapshot.Title.ShouldBe("snapshot");
 		snapshot.Status.ShouldBe(NotificationStatus.Active);
@@ -219,7 +211,7 @@ public sealed class NotificationCenterTest
 	}
 
 	[Fact]
-	public void HistoryLimit_RemovesOldestHistoricalRecords()
+	public void HistoryLimit_Works()
 	{
 		ManualTimeProvider clock = new(Start);
 		NotificationCenter center = CreateCenter(clock, historyLimit: 1);
@@ -239,25 +231,21 @@ public sealed class NotificationCenterTest
 				&& removedId == firstId
 			)
 			.ShouldBeTrue();
-	}
 
-	[Fact]
-	public void HistoryLimit_ZeroRetainsAllHistoricalRecords()
-	{
-		NotificationCenter center = CreateCenter(new ManualTimeProvider(Start), historyLimit: 0);
-		string firstId = center.Publish(CreateNotification("first", "first"));
-		string secondId = center.Publish(CreateNotification("second", "second"));
-		string thirdId = center.Publish(CreateNotification("third", "third"));
+		NotificationCenter center2 = CreateCenter(new ManualTimeProvider(Start), historyLimit: 0);
+		string firstId2 = center2.Publish(CreateNotification("first", "first"));
+		string secondId2 = center2.Publish(CreateNotification("second", "second"));
+		string thirdId = center2.Publish(CreateNotification("third", "third"));
 
-		center.Dismiss(firstId).ShouldBeTrue();
-		center.Dismiss(secondId).ShouldBeTrue();
-		center.Dismiss(thirdId).ShouldBeTrue();
+		center2.Dismiss(firstId2).ShouldBeTrue();
+		center2.Dismiss(secondId2).ShouldBeTrue();
+		center2.Dismiss(thirdId).ShouldBeTrue();
 
-		center.HistoryLimit.ShouldBe(0u);
-		center
+		center2.HistoryLimit.ShouldBe(0u);
+		center2
 			.History.Select(notification => notification.Id)
-			.ShouldBe([firstId, secondId, thirdId]);
-		center.Count.ShouldBe(3);
+			.ShouldBe([firstId2, secondId2, thirdId]);
+		center2.Count.ShouldBe(3);
 	}
 
 	[Fact]

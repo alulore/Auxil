@@ -12,19 +12,15 @@ public sealed class TypeScriptTypeAliasTest
 	}
 
 	[Fact]
-	public void TypeAliasRendersVerbatim()
+	public void RendersVerbatim()
 	{
 		string result = Render(ts =>
 			ts.TypeAlias("Headers", "Record<string, string>").EndTypeAlias()
 		);
 
 		result.ShouldBe("type Headers = Record<string, string>;");
-	}
 
-	[Fact]
-	public void ExportedTypeAliasWithGenericNameRendersVerbatim()
-	{
-		string result = Render(ts =>
+		string result2 = Render(ts =>
 			ts.TypeAlias(
 					"ApiResult<T>",
 					"{ data: T; error: null } | { data: null; error: ProblemDetail }"
@@ -33,7 +29,7 @@ public sealed class TypeScriptTypeAliasTest
 				.EndTypeAlias()
 		);
 
-		result.ShouldBe(
+		result2.ShouldBe(
 			"export type ApiResult<T> = { data: T; error: null } | { data: null; error: ProblemDetail };"
 		);
 	}

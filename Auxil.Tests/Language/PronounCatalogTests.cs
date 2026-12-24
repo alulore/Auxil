@@ -6,7 +6,7 @@ namespace Auxil.Tests.Language;
 public sealed class PronounCatalogTests
 {
 	[Fact]
-	public void French_HasAllSets()
+	public void HasAllSets()
 	{
 		PronounCatalog pronouns = Languages.French.Pronouns;
 		pronouns.He.ShouldBe(
@@ -25,46 +25,38 @@ public sealed class PronounCatalogTests
 			new PronounForms("iel", "ellui", null, null, "se", Gender.None, false)
 		);
 		pronouns.It.ShouldBeNull();
-	}
 
-	[Fact]
-	public void German_HasAllSets()
-	{
-		PronounCatalog pronouns = Languages.German.Pronouns;
-		pronouns.He.ShouldBe(
+		PronounCatalog pronouns2 = Languages.German.Pronouns;
+		pronouns2.He.ShouldBe(
 			new PronounForms("er", "ihn", null, null, "sich", Gender.Masculine, false)
 		);
-		pronouns.She.ShouldBe(
+		pronouns2.She.ShouldBe(
 			new PronounForms("sie", "sie", null, null, "sich", Gender.Feminine, false)
 		);
-		pronouns.It.ShouldBe(
+		pronouns2.It.ShouldBe(
 			new PronounForms("es", "es", null, null, "sich", Gender.Neuter, false)
 		);
-		pronouns.They.ShouldBe(
+		pronouns2.They.ShouldBe(
 			new PronounForms("sie", "sie", null, null, "sich", Gender.None, true)
 		);
-		pronouns.TheyFeminine.ShouldBeSameAs(pronouns.They);
-		pronouns.Neutral.ShouldBeNull();
-	}
+		pronouns2.TheyFeminine.ShouldBeSameAs(pronouns2.They);
+		pronouns2.Neutral.ShouldBeNull();
 
-	[Fact]
-	public void Russian_HasAllSets()
-	{
-		PronounCatalog pronouns = Languages.Russian.Pronouns;
-		pronouns.He.ShouldBe(
+		PronounCatalog pronouns3 = Languages.Russian.Pronouns;
+		pronouns3.He.ShouldBe(
 			new PronounForms("он", "его", "его", "его", "себя", Gender.Masculine, false)
 		);
-		pronouns.She.ShouldBe(
+		pronouns3.She.ShouldBe(
 			new PronounForms("она", "её", "её", "её", "себя", Gender.Feminine, false)
 		);
-		pronouns.It.ShouldBe(
+		pronouns3.It.ShouldBe(
 			new PronounForms("оно", "его", "его", "его", "себя", Gender.Neuter, false)
 		);
-		pronouns.They.ShouldBe(
+		pronouns3.They.ShouldBe(
 			new PronounForms("они", "их", "их", "их", "себя", Gender.None, true)
 		);
-		pronouns.TheyFeminine.ShouldBeSameAs(pronouns.They);
-		pronouns.Neutral.ShouldBeNull();
+		pronouns3.TheyFeminine.ShouldBeSameAs(pronouns3.They);
+		pronouns3.Neutral.ShouldBeNull();
 	}
 
 	[Fact]
@@ -111,16 +103,12 @@ public sealed class PronounCatalogTests
 			)
 		);
 		pronouns.Neutral.ShouldBeNull();
-	}
 
-	[Fact]
-	public void Japanese_HasAllSets()
-	{
-		PronounCatalog pronouns = Languages.Japanese.Pronouns;
-		pronouns.He.ShouldBe(
+		PronounCatalog pronouns2 = Languages.Japanese.Pronouns;
+		pronouns2.He.ShouldBe(
 			new PronounForms("彼", "彼", "彼の", "彼のもの", "彼自身", Gender.Masculine, false)
 		);
-		pronouns.She.ShouldBe(
+		pronouns2.She.ShouldBe(
 			new PronounForms(
 				"彼女",
 				"彼女",
@@ -131,10 +119,10 @@ public sealed class PronounCatalogTests
 				false
 			)
 		);
-		pronouns.It.ShouldBe(
+		pronouns2.It.ShouldBe(
 			new PronounForms("それ", "それ", "その", null, "それ自体", Gender.Neuter, false)
 		);
-		pronouns.They.ShouldBe(
+		pronouns2.They.ShouldBe(
 			new PronounForms(
 				"彼ら",
 				"彼ら",
@@ -145,19 +133,15 @@ public sealed class PronounCatalogTests
 				true
 			)
 		);
-		pronouns.TheyFeminine.Subject.ShouldBe("彼女たち");
-		pronouns.TheyFeminine.Reflexive.ShouldBe("彼女たち自身");
-		pronouns.Neutral.ShouldBeNull();
-	}
+		pronouns2.TheyFeminine.Subject.ShouldBe("彼女たち");
+		pronouns2.TheyFeminine.Reflexive.ShouldBe("彼女たち自身");
+		pronouns2.Neutral.ShouldBeNull();
 
-	[Fact]
-	public void Korean_HasAllSets()
-	{
-		PronounCatalog pronouns = Languages.Korean.Pronouns;
-		pronouns.He.ShouldBe(
+		PronounCatalog pronouns3 = Languages.Korean.Pronouns;
+		pronouns3.He.ShouldBe(
 			new PronounForms("그", "그", "그의", "그의 것", "그 자신", Gender.Masculine, false)
 		);
-		pronouns.She.ShouldBe(
+		pronouns3.She.ShouldBe(
 			new PronounForms(
 				"그녀",
 				"그녀",
@@ -168,10 +152,10 @@ public sealed class PronounCatalogTests
 				false
 			)
 		);
-		pronouns.It.ShouldBe(
+		pronouns3.It.ShouldBe(
 			new PronounForms("그것", "그것", "그것의", null, "그것 자체", Gender.Neuter, false)
 		);
-		pronouns.They.ShouldBe(
+		pronouns3.They.ShouldBe(
 			new PronounForms(
 				"그들",
 				"그들",
@@ -182,8 +166,8 @@ public sealed class PronounCatalogTests
 				true
 			)
 		);
-		pronouns.TheyFeminine.Subject.ShouldBe("그녀들");
-		pronouns.Neutral.ShouldBeNull();
+		pronouns3.TheyFeminine.Subject.ShouldBe("그녀들");
+		pronouns3.Neutral.ShouldBeNull();
 	}
 
 	[Fact]

@@ -9,7 +9,7 @@ public sealed class RegistryLoadTests
 	private static Id<RegPlace> Place(string key) => Id<RegPlace>.Parse(key);
 
 	[Fact]
-	public void Load_SingleObjectsAndArraysInSubfolders_GivesOneOrderedRegistry()
+	public void Load()
 	{
 		using RegistryFolder folder = new();
 		folder.Write("places/market.json", "{ \"id\": \"market\", \"name\": \"Market\" }");
@@ -27,6 +27,32 @@ public sealed class RegistryLoadTests
 		result.Registry.All.Select(place => place.Name).ShouldBe(["Docks", "The Inn", "Market"]);
 		result.Errors.ShouldBeEmpty();
 		result.ToString().ShouldBe("ok");
+
+		using RegistryFolder folder2 = new();
+
+		RegistryLoadResult<RegPlace> result2 = folder2.Load<RegPlace>();
+
+		result2.IsSuccess.ShouldBeTrue();
+		result2.Registry.Count.ShouldBe(0);
+
+		using RegistryFolder folder3 = new();
+		folder3.WriteBytes(
+			"n.json",
+			[
+				0xEF,
+				0xBB,
+				0xBF,
+				.. System.Text.Encoding.UTF8.GetBytes(
+					"{\n  // the baker\n  \"ID\": \"maren\",\n  \"name\": \"Maren\",\n  \"haunts\": [\"market\",],\n}"
+				),
+			]
+		);
+
+		RegNpc? npc = folder3.Load<RegNpc>().Registry?.Get(Id<RegNpc>.Parse("maren"));
+
+		npc.ShouldNotBeNull();
+		npc.Name.ShouldBe("Maren");
+		npc.Haunts.ShouldBe([Place("market")]);
 	}
 
 	[Fact]
@@ -69,40 +95,6 @@ public sealed class RegistryLoadTests
 	}
 
 	[Fact]
-	public void Load_EmptyFolder_GivesAnEmptyRegistry()
-	{
-		using RegistryFolder folder = new();
-
-		RegistryLoadResult<RegPlace> result = folder.Load<RegPlace>();
-
-		result.IsSuccess.ShouldBeTrue();
-		result.Registry.Count.ShouldBe(0);
-	}
-
-	[Fact]
-	public void Load_ReadsCamelCaseCaseInsensitiveNamesCommentsTrailingCommasAndBom()
-	{
-		using RegistryFolder folder = new();
-		folder.WriteBytes(
-			"n.json",
-			[
-				0xEF,
-				0xBB,
-				0xBF,
-				.. System.Text.Encoding.UTF8.GetBytes(
-					"{\n  // the baker\n  \"ID\": \"maren\",\n  \"name\": \"Maren\",\n  \"haunts\": [\"market\",],\n}"
-				),
-			]
-		);
-
-		RegNpc? npc = folder.Load<RegNpc>().Registry?.Get(Id<RegNpc>.Parse("maren"));
-
-		npc.ShouldNotBeNull();
-		npc.Name.ShouldBe("Maren");
-		npc.Haunts.ShouldBe([Place("market")]);
-	}
-
-	[Fact]
 	public void Load_UnknownPropertyAllowedByOption_IsIgnored()
 	{
 		using RegistryFolder folder = new();
@@ -113,26 +105,18 @@ public sealed class RegistryLoadTests
 		);
 
 		result.IsSuccess.ShouldBeTrue();
-	}
 
-	[Fact]
-	public void Load_TypeWithoutAnIdProperty_Throws()
-	{
-		using RegistryFolder folder = new();
+		using RegistryFolder folder2 = new();
 
 		Should
-			.Throw<InvalidOperationException>(() => folder.Load<RegNoId>())
+			.Throw<InvalidOperationException>(() => folder2.Load<RegNoId>())
 			.Message.ShouldContain("needs a readable property named 'id' of type Id<RegNoId>");
-	}
 
-	[Fact]
-	public void Load_FilesAreReadInOrdinalPathOrder_SoSubfolderFilesCanComeBeforeLaterRootFiles()
-	{
-		using RegistryFolder folder = new();
-		folder.Write("z.json", "{ \"id\": \"x\", \"name\": \"second\" }");
-		folder.Write("a/b.json", "{ \"id\": \"x\", \"name\": \"first\" }");
+		using RegistryFolder folder3 = new();
+		folder3.Write("z.json", "{ \"id\": \"x\", \"name\": \"second\" }");
+		folder3.Write("a/b.json", "{ \"id\": \"x\", \"name\": \"first\" }");
 
-		folder
+		folder3
 			.ErrorTexts<RegPlace>()
 			.ShouldBe(["duplicate place id 'x' in z.json:1:1. First defined in a/b.json:1:1."]);
 	}
