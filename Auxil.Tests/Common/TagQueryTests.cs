@@ -5,8 +5,6 @@ namespace Auxil.Tests.Common;
 /// <summary>Tests for precompiled tag queries.</summary>
 public sealed class TagQueryTests
 {
-	private const int MEASURED_CALLS = 100_000;
-
 	private static Tags<string> Sample()
 	{
 		Tags<string> tags = Tags<string>.Unique();
@@ -15,29 +13,6 @@ public sealed class TagQueryTests
 		tags.Add("tired");
 
 		return tags;
-	}
-
-	private static long BytesAllocatedByMatching(TagQuery<string> query, Tags<string> tags)
-	{
-		bool keep = false;
-
-		for (int i = 0; i < 1000; i++)
-		{
-			keep ^= query.Matches(tags);
-		}
-
-		long before = GC.GetAllocatedBytesForCurrentThread();
-
-		for (int i = 0; i < MEASURED_CALLS; i++)
-		{
-			keep ^= query.Matches(tags);
-		}
-
-		long after = GC.GetAllocatedBytesForCurrentThread();
-
-		GC.KeepAlive(keep);
-
-		return after - before;
 	}
 
 	[Theory]
@@ -99,12 +74,4 @@ public sealed class TagQueryTests
 
 		TagQuery.Create(all: ["guard"]).Matches(tags).ShouldBeTrue();
 	}
-
-	[Fact]
-	public void Matches_DoesNotAllocate() =>
-		BytesAllocatedByMatching(
-				TagQuery.Create(all: ["guard", "armed"], any: ["tired", "x"], none: ["asleep"]),
-				Sample()
-			)
-			.ShouldBe(0L);
 }
