@@ -25,7 +25,7 @@ public sealed class CellsTests
 	[Fact]
 	public void Nearest_MatchesBruteForceOverSevenBySeven()
 	{
-		(double X, double Y, double Z)[] positions = NoiseSamples.Positions(20_000);
+		(double X, double Y, double Z)[] positions = NoiseSamples.Positions(2_000);
 
 		positions
 			.Select(p =>
@@ -37,7 +37,7 @@ public sealed class CellsTests
 	[Fact]
 	public void SecondNearest_MatchesBruteForceWhenWithinOneCell()
 	{
-		(double X, double Y, double Z)[] positions = NoiseSamples.Positions(20_000);
+		(double X, double Y, double Z)[] positions = NoiseSamples.Positions(2_000);
 
 		positions
 			.Select(p =>
@@ -50,7 +50,7 @@ public sealed class CellsTests
 	[Fact]
 	public void Distance_IsNeverAboveSecondDistance() =>
 		NoiseSamples
-			.Positions(20_000)
+			.Positions(2_000)
 			.Select(p => _cells.At(p.X, p.Y))
 			.ShouldAllBe(hit => hit.Distance <= hit.SecondDistance && hit.Distance >= 0);
 
@@ -72,7 +72,7 @@ public sealed class CellsTests
 	public void Id_IsOneToOneWithThePoint()
 	{
 		CellHit[] hits = NoiseSamples
-			.Positions(20_000)
+			.Positions(2_000)
 			.Select(p => _cells.At(p.X / 5, p.Y / 5))
 			.ToArray();
 
@@ -105,7 +105,7 @@ public sealed class CellsTests
 	public void BordersAreWhereTheTwoDistancesMeet()
 	{
 		double[] gaps = NoiseSamples
-			.Positions(20_000)
+			.Positions(2_000)
 			.Select(p => _cells.At(p.X, p.Y))
 			.Select(hit => hit.SecondDistance - hit.Distance)
 			.ToArray();

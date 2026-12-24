@@ -75,6 +75,7 @@ Detected by `agentfile sync`. Set `"briefing": false` in `agentfile.json` to omi
 - Build: `dotnet build` · Test: `dotnet test` · Coverage: `dotnet test --collect:"XPlat Code Coverage"`
 - While working, run one test class: `dotnet test --project Auxil.Tests/Auxil.Tests.csproj --filter-class "*.<Class>Tests"`. It fails when no class matches.
 - Tests catch bugs, not numbers — every test must assert behavior a regression could break; there are no coverage targets.
+- Keep the tests few and fast. Random checks use about 100 small cases each. Test file watching by handing it events (`EnqueueEvent`) and a `ManualClock`, not by waiting for the operating system. A test that fails now and then is deleted or rewritten without the timing, not retried.
 - Always use braces on all block constructs, even single-line bodies.
 - Extension members (C# 14): blocks take no access modifier; sibling members are called with the
   explicit receiver; extension properties work on reference/interface receivers only (value-type

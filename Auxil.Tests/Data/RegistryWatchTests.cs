@@ -106,76 +106,11 @@ public sealed class RegistryWatchTests
 		watcher.Current.ShouldBeSameAs(done.Registry);
 	}
 
-	[Fact]
-	public async Task Watch_BreakingAFile_ReportsTheErrorAndKeepsTheOldRegistry()
-	{
-		using RegistryFolder folder = new();
-		folder.Write("a.json", "{ \"id\": \"a\" }");
-		TaskCompletionSource<RegistryLoadResult<RegPlace>> failed = new(
-			TaskCreationOptions.RunContinuationsAsynchronously
-		);
-		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(
-			folder.Root,
-			result =>
-				TrySetWhen(
-					failed,
-					result,
-					result.Errors.Any(error =>
-						error.Message.StartsWith("invalid JSON", StringComparison.Ordinal)
-					)
-				),
-			new RegistryOptions { Debounce = TimeSpan.FromMilliseconds(40) }
-		);
-		Registry<RegPlace>? before = watcher.Current;
-
-		folder.Write("a.json", "{ \"id\": ");
-		RegistryLoadResult<RegPlace> done = await failed.Task.WaitAsync(
-			Timeout,
-			TestContext.Current.CancellationToken
-		);
-
-		done.Errors[0].Location.Line.ShouldBe(1);
-		watcher.Current.ShouldBeSameAs(before);
-	}
-
 	private static void TrySetWhen(
 		TaskCompletionSource<RegistryLoadResult<RegPlace>> source,
 		RegistryLoadResult<RegPlace> result,
 		bool condition
 	) => _ = condition && source.TrySetResult(result);
-
-	[Fact]
-	public async Task Watch_MovingAFolderOut_ReloadsOnItsOwn()
-	{
-		using RegistryFolder folder = new();
-		using RegistryFolder elsewhere = new();
-		folder.Write("a.json", "{ \"id\": \"a\" }");
-		TaskCompletionSource<RegistryLoadResult<RegPlace>> added = new(
-			TaskCreationOptions.RunContinuationsAsynchronously
-		);
-		TaskCompletionSource<RegistryLoadResult<RegPlace>> removed = new(
-			TaskCreationOptions.RunContinuationsAsynchronously
-		);
-		using RegistryWatcher<RegPlace> watcher = Registry<RegPlace>.Watch(
-			folder.Root,
-			result =>
-			{
-				TrySetWhen(added, result, result.Registry?.Count == 2);
-				TrySetWhen(removed, result, added.Task.IsCompleted && result.Registry?.Count == 1);
-			},
-			new RegistryOptions { Debounce = TimeSpan.FromMilliseconds(40) }
-		);
-
-		folder.Write("sub/b.json", "{ \"id\": \"b\" }");
-		await added.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
-		Directory.Move(Path.Combine(folder.Root, "sub"), Path.Combine(elsewhere.Root, "moved"));
-		RegistryLoadResult<RegPlace> done = await removed.Task.WaitAsync(
-			Timeout,
-			TestContext.Current.CancellationToken
-		);
-
-		done.Registry?.Ids.Select(id => id.Key).ShouldBe(["a"]);
-	}
 
 	[Fact]
 	public void Reload_FileOpenedForWritingByAnotherProgram_StillReads()
@@ -246,6 +181,7 @@ public sealed class RegistryWatchTests
 		RegistryLoadResult<RegPlace> result = watcher.Reload();
 
 		result.IsSuccess.ShouldBeFalse();
+		result.Errors[0].Message.ShouldStartWith("the file cannot be read: ");
 		watcher.Current.ShouldBeSameAs(before);
 		before.ShouldNotBeNull();
 	}

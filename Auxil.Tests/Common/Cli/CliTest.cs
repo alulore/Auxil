@@ -6,10 +6,12 @@ namespace Auxil.Tests.Common.Cli;
 [TestSubject(typeof(CliCommand))]
 public sealed class CliTest
 {
+	private static string ShellFlag => OperatingSystem.IsWindows() ? "/c" : "-c";
+
 	[Fact]
 	public void Execute_ReturnsZeroExitCodeForSuccessfulCommand()
 	{
-		CliResult result = new CliCommand().Call("dotnet").SetArguments("--version").Execute();
+		CliResult result = Echo("hello").Execute();
 
 		result.ExitCode.ShouldBe(0);
 		result.Success.ShouldBeTrue();
@@ -19,12 +21,9 @@ public sealed class CliTest
 	[Fact]
 	public void Execute_ReturnsNonZeroExitCodeForFailingCommand()
 	{
-		CliResult result = new CliCommand()
-			.Call("dotnet")
-			.SetArguments("definitely-not-a-real-command-xyz")
-			.Execute();
+		CliResult result = Shell().SetArguments([ShellFlag, "exit 3"]).Execute();
 
-		result.ExitCode.ShouldNotBe(0);
+		result.ExitCode.ShouldBe(3);
 		result.Success.ShouldBeFalse();
 	}
 
@@ -114,20 +113,19 @@ public sealed class CliTest
 	[Fact]
 	public void SetArguments_EachOverloadReplacesWhatTheOtherOneSet()
 	{
-		CliResult rawThenList = new CliCommand()
-			.Call("dotnet")
-			.SetArguments("definitely-not-a-real-command-xyz")
-			.SetArguments(["--version"])
+		CliResult rawThenList = Shell()
+			.SetArguments($"{ShellFlag} \"exit 3\"")
+			.SetArguments([ShellFlag, "echo yes"])
 			.Execute();
-		CliResult listThenRaw = new CliCommand()
-			.Call("dotnet")
-			.SetArguments(["definitely-not-a-real-command-xyz"])
-			.SetArguments("--version")
+		CliResult listThenRaw = Shell()
+			.SetArguments([ShellFlag, "exit 3"])
+			.SetArguments($"{ShellFlag} \"echo yes\"")
 			.Execute();
 
 		rawThenList.ExitCode.ShouldBe(0);
 		listThenRaw.ExitCode.ShouldBe(0);
-		listThenRaw.Output.ShouldBe(rawThenList.Output);
+		rawThenList.Output.ShouldBe("yes\n");
+		listThenRaw.Output.ShouldBe("yes\n");
 	}
 
 	[Fact]
@@ -178,6 +176,9 @@ public sealed class CliTest
 			LongRunning().ExecuteAsync(TimeSpan.FromSeconds(10), cancellation.Token)
 		);
 	}
+
+	private static CliCommand Shell() =>
+		new CliCommand().Call(OperatingSystem.IsWindows() ? "cmd" : "sh");
 
 	private static CliCommand Echo(string text) =>
 		OperatingSystem.IsWindows()

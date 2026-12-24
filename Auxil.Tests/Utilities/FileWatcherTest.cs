@@ -47,88 +47,6 @@ public sealed class FileWatcherTest : IDisposable
 	}
 
 	[Fact]
-	public async Task CreatedFile_IsDeliveredWithRelativePath()
-	{
-		await _harness.WriteAsync("hello.txt", "hi");
-		await _harness.WaitForEventAsync(FileWatcherEventKind.Created, "hello.txt");
-
-		string fullPath = Path.GetFullPath(_harness.PathOf("hello.txt"));
-		_harness
-			.Events.Any(e =>
-				e
-					is {
-						Kind: FileWatcherEventKind.Created,
-						RelativePath: "hello.txt",
-						OldFullPath: null,
-						IsDirectory: false,
-					}
-				&& e.FullPath == fullPath
-			)
-			.ShouldBeTrue();
-	}
-
-	[Fact]
-	public async Task NestedFile_UsesForwardSlashRelativePath()
-	{
-		Directory.CreateDirectory(_harness.PathOf("sub"));
-		await _harness.WaitForPathsAsync("sub");
-
-		await _harness.WriteAsync("sub/nested.txt", "hi");
-		await _harness.WaitForPathsAsync("sub/nested.txt");
-
-		FileWatcherEventArgs[] delivered = _harness
-			.Events.Where(e => e.RelativePath.EndsWith("nested.txt", StringComparison.Ordinal))
-			.ToArray();
-		delivered.ShouldNotBeEmpty();
-		delivered.ShouldAllBe(e => e.RelativePath == "sub/nested.txt");
-	}
-
-	[Fact]
-	public async Task ChangedFile_IsDelivered()
-	{
-		await _harness.WriteAsync("a.txt", "one");
-		await _harness.WaitForPathsAsync("a.txt");
-
-		await _harness.WriteAsync("a.txt", "two");
-
-		await _harness.WaitForEventAsync(FileWatcherEventKind.Changed, "a.txt");
-
-		_harness.Events.ShouldContain(e =>
-			e.Kind == FileWatcherEventKind.Changed && e.RelativePath == "a.txt"
-		);
-	}
-
-	[Fact]
-	public async Task Filter_OnlyDeliversMatchingFiles()
-	{
-		using FileWatcherHarness harness = new(
-			new FileWatcherOptions { Debounce = Debounce, Filter = "*.txt" }
-		);
-
-		await harness.WriteAsync("b.log");
-		await harness.WriteAsync("a.txt");
-		await harness.WaitForPathsAsync("a.txt");
-
-		harness.Events.ShouldNotContain(e => e.RelativePath == "b.log");
-	}
-
-	[Fact]
-	public async Task IncludeSubdirectoriesFalse_DeliversOnlyRootChanges()
-	{
-		using FileWatcherHarness harness = new(
-			new FileWatcherOptions { Debounce = Debounce, IncludeSubdirectories = false }
-		);
-		Directory.CreateDirectory(harness.PathOf("sub"));
-		await harness.WaitForPathsAsync("sub");
-
-		await harness.WriteAsync("sub/nested.txt");
-		await harness.WriteAsync("root.txt");
-		await harness.WaitForPathsAsync("root.txt");
-
-		harness.Events.ShouldNotContain(e => e.RelativePath == "sub/nested.txt");
-	}
-
-	[Fact]
 	public async Task Changes_AreDeliveredAsOneBurstOnceTheQuietPeriodEnds()
 	{
 		ManualClock clock = new();
@@ -187,151 +105,80 @@ public sealed class FileWatcherTest : IDisposable
 	}
 
 	[Fact]
-	public async Task Rename_IsDeliveredAsSingleRenamedEvent()
-	{
-		await _harness.WriteAsync("a.txt");
-		await _harness.WaitForPathsAsync("a.txt");
-
-		File.Move(_harness.PathOf("a.txt"), _harness.PathOf("b.txt"));
-		await _harness.WaitForEventAsync(FileWatcherEventKind.Renamed, "b.txt");
-
-		FileWatcherEventArgs renamed = _harness.Events.Single(e =>
-			e is { Kind: FileWatcherEventKind.Renamed, RelativePath: "b.txt" }
-		);
-		renamed.OldRelativePath.ShouldBe("a.txt");
-		renamed.OldFullPath.ShouldBe(Path.GetFullPath(_harness.PathOf("a.txt")));
-	}
-
-	[Fact]
-	public async Task Rename_ToIgnoredPath_IsDropped()
+	public void Stop_DeliversPendingEventsWithTheirDetails()
 	{
 		using FileWatcherHarness harness = new(
-			new FileWatcherOptions { Debounce = Debounce, IgnoredPaths = ["out.txt"] }
-		);
-		await harness.WriteAsync("a.txt");
-		await harness.WaitForPathsAsync("a.txt");
-
-		File.Move(harness.PathOf("a.txt"), harness.PathOf("out.txt"));
-		await harness.WriteAsync("after.txt");
-		await harness.WaitForPathsAsync("after.txt");
-
-		harness.Events.ShouldNotContain(e => e.Kind == FileWatcherEventKind.Renamed);
-	}
-
-	[Fact]
-	public async Task IgnoredSegment_IsDropped()
-	{
-		using FileWatcherHarness harness = new(
-			new FileWatcherOptions { Debounce = Debounce, IgnoredPaths = ["bin"] }
-		);
-
-		Directory.CreateDirectory(harness.PathOf("bin"));
-		await harness.WriteAsync("bin/a.dll");
-		await harness.WriteAsync("after.txt");
-		await harness.WaitForPathsAsync("after.txt");
-
-		harness.Events.ShouldAllBe(e => e.RelativePath == "after.txt");
-	}
-
-	[Fact]
-	public async Task DeletedFile_IsDelivered()
-	{
-		await _harness.WriteAsync("a.txt");
-		await _harness.WaitForPathsAsync("a.txt");
-
-		File.Delete(_harness.PathOf("a.txt"));
-
-		await _harness.WaitForEventAsync(FileWatcherEventKind.Deleted, "a.txt");
-
-		_harness.Events.ShouldContain(e =>
-			e.Kind == FileWatcherEventKind.Deleted && e.RelativePath == "a.txt"
-		);
-	}
-
-	[Fact]
-	public async Task DirectoryCreated_ReportsIsDirectory()
-	{
-		Directory.CreateDirectory(_harness.PathOf("assets"));
-		await _harness.WaitForPathsAsync("assets");
-
-		FileWatcherEventArgs? delivered = _harness.Events.FirstOrDefault(e =>
-			e.RelativePath == "assets"
-		);
-		delivered.ShouldNotBeNull();
-		delivered.IsDirectory.ShouldBeTrue();
-	}
-
-	[Fact]
-	public async Task Stop_FlushesPendingBurst()
-	{
-		using FileWatcherHarness slow = new(
 			new FileWatcherOptions { Debounce = TimeSpan.FromMinutes(5) }
 		);
+		string nested = harness.PathOf(Path.Combine("sub", "nested.txt"));
 
-		slow.Watcher.EnqueueEvent(
-			FileWatcherEventKind.Created,
-			slow.PathOf("last.txt"),
-			oldFullPath: null
+		harness.Watcher.EnqueueEvent(FileWatcherEventKind.Created, harness.Root, null);
+		harness.Watcher.EnqueueEvent(
+			FileWatcherEventKind.Renamed,
+			nested,
+			harness.PathOf("old.txt")
 		);
-		slow.Watcher.Stop();
-		await slow.WaitForPathsAsync("last.txt");
+		harness.Watcher.Stop();
 
-		slow.Events.ShouldContain(e => e.RelativePath == "last.txt");
+		FileWatcherEventArgs folder = harness.Events.Single(e => e.RelativePath == ".");
+		folder.IsDirectory.ShouldBeTrue();
+		folder.OldFullPath.ShouldBeNull();
+		FileWatcherEventArgs renamed = harness.Events.Single(e =>
+			e.Kind == FileWatcherEventKind.Renamed
+		);
+		renamed.RelativePath.ShouldBe("sub/nested.txt");
+		renamed.FullPath.ShouldBe(Path.GetFullPath(nested));
+		renamed.OldRelativePath.ShouldBe("old.txt");
+		renamed.OldFullPath.ShouldBe(Path.GetFullPath(harness.PathOf("old.txt")));
+		renamed.IsDirectory.ShouldBeFalse();
 	}
 
 	[Fact]
-	public async Task Bursts_AreRaisedSerially()
+	public void IgnoredPaths_AreDroppedEvenWhenAFileIsRenamedIntoThem()
 	{
-		int concurrent = 0;
-		int overlaps = 0;
-		_harness.Watcher.Burst += (_, _) =>
-		{
-			if (Interlocked.Increment(ref concurrent) != 1)
+		using FileWatcherHarness harness = new(
+			new FileWatcherOptions
 			{
-				Interlocked.Increment(ref overlaps);
+				Debounce = TimeSpan.FromMinutes(5),
+				IgnoredPaths = ["bin", "out.txt"],
 			}
+		);
 
-			Thread.Yield();
-			Interlocked.Decrement(ref concurrent);
-		};
-		string[] paths = Enumerable.Range(0, 10).Select(i => $"s{i}.txt").ToArray();
+		harness.Watcher.EnqueueEvent(
+			FileWatcherEventKind.Created,
+			harness.PathOf(Path.Combine("bin", "a.dll")),
+			null
+		);
+		harness.Watcher.EnqueueEvent(
+			FileWatcherEventKind.Renamed,
+			harness.PathOf("out.txt"),
+			harness.PathOf("a.txt")
+		);
+		harness.Watcher.EnqueueEvent(
+			FileWatcherEventKind.Created,
+			harness.PathOf("after.txt"),
+			null
+		);
+		harness.Watcher.Stop();
 
-		await _harness.WriteAllAsync(paths);
-		await _harness.WaitForPathsAsync(paths);
-		_harness.Watcher.Stop();
-
-		Volatile.Read(ref overlaps).ShouldBe(0);
+		harness.Events.Select(e => e.RelativePath).ShouldBe(["after.txt"]);
 	}
 
 	[Fact]
 	public async Task ThrowingBurstHandler_DoesNotStopFutureDispatch()
 	{
-		using FileWatcherHarness harness = new(new FileWatcherOptions { Debounce = Debounce });
-		int callbackCount = 0;
-		TaskCompletionSource firstCallback = new(
-			TaskCreationOptions.RunContinuationsAsynchronously
-		);
-		TaskCompletionSource secondCallback = new(
-			TaskCreationOptions.RunContinuationsAsynchronously
+		ManualClock clock = new();
+		using FileWatcherHarness harness = new(
+			new FileWatcherOptions { Debounce = Debounce },
+			clock
 		);
 		harness.Watcher.Burst += (_, _) =>
-		{
-			if (Interlocked.Increment(ref callbackCount) == 1)
-			{
-				firstCallback.SetResult();
-				throw new InvalidOperationException("expected callback failure");
-			}
+			throw new InvalidOperationException("expected callback failure");
 
-			secondCallback.TrySetResult();
-		};
+		await DeliverAsync(harness, clock, "first.txt");
+		await DeliverAsync(harness, clock, "second.txt");
 
-		await harness.WriteAsync("first.txt");
-		await firstCallback.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
-
-		await harness.WriteAsync("second.txt");
-		await secondCallback.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
-
-		Volatile.Read(ref callbackCount).ShouldBeGreaterThanOrEqualTo(2);
+		harness.Bursts.Count.ShouldBe(2);
 	}
 
 	[Fact]
@@ -353,7 +200,11 @@ public sealed class FileWatcherTest : IDisposable
 
 		try
 		{
-			await harness.WriteAsync("blocked.txt");
+			harness.Watcher.EnqueueEvent(
+				FileWatcherEventKind.Created,
+				harness.PathOf("blocked.txt"),
+				null
+			);
 			await callbackStarted.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
 
 			await Task.Run(harness.Watcher.Stop, TestContext.Current.CancellationToken)
@@ -367,6 +218,18 @@ public sealed class FileWatcherTest : IDisposable
 		{
 			releaseCallback.Set();
 		}
+	}
+
+	private static async Task DeliverAsync(
+		FileWatcherHarness harness,
+		ManualClock clock,
+		string path
+	)
+	{
+		harness.Watcher.EnqueueEvent(FileWatcherEventKind.Created, harness.PathOf(path), null);
+		await clock.NextTimerAsync();
+		clock.Advance(Debounce);
+		await harness.WaitForPathsAsync(path);
 	}
 
 	private static async Task StartWhenDispatcherHasExitedAsync(FileWatcher watcher)

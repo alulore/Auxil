@@ -47,21 +47,6 @@ internal sealed class FileWatcherHarness : IDisposable
 
 	public string PathOf(string relativePath) => Path.Combine(Root, relativePath);
 
-	public async Task WriteAsync(string relativePath, string content = "x")
-	{
-		string path = PathOf(relativePath);
-		Directory.CreateDirectory(Path.GetDirectoryName(path) ?? Root);
-		await File.WriteAllTextAsync(path, content, TestContext.Current.CancellationToken);
-	}
-
-	public async Task WriteAllAsync(IEnumerable<string> relativePaths)
-	{
-		foreach (string relativePath in relativePaths)
-		{
-			await WriteAsync(relativePath);
-		}
-	}
-
 	public Task WaitForPathsAsync(params string[] paths) =>
 		WaitUntilAsync(
 			bursts =>
@@ -69,15 +54,6 @@ internal sealed class FileWatcherHarness : IDisposable
 					bursts.SelectMany(b => b.Events).Any(e => e.RelativePath == path)
 				),
 			$"events for [{string.Join(", ", paths)}]"
-		);
-
-	public Task WaitForEventAsync(FileWatcherEventKind kind, string relativePath) =>
-		WaitUntilAsync(
-			bursts =>
-				bursts
-					.SelectMany(b => b.Events)
-					.Any(e => e.Kind == kind && e.RelativePath == relativePath),
-			$"{kind} event for {relativePath}"
 		);
 
 	public async Task WaitUntilAsync(
