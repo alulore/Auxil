@@ -164,7 +164,7 @@ public sealed class PathMapStackTests
 	}
 
 	[Fact]
-	public void ConnectStairs_OnBlockedTiles_Throws()
+	public void ConnectStairs()
 	{
 		PathMapStack stack = new();
 		stack.AddLayer(new PathMap(5, 5));
@@ -172,16 +172,12 @@ public sealed class PathMapStackTests
 		stack.SetBlocked(new PathPoint(2, 2, 0));
 
 		Should.Throw<InvalidOperationException>(() => stack.ConnectStairs(2, 2, 0));
-	}
 
-	[Fact]
-	public void ConnectStairs_BeyondTheTopLayer_Throws()
-	{
-		PathMapStack stack = new();
-		stack.AddLayer(new PathMap(5, 5));
-		stack.AddLayer(new PathMap(5, 5));
+		PathMapStack stack2 = new();
+		stack2.AddLayer(new PathMap(5, 5));
+		stack2.AddLayer(new PathMap(5, 5));
 
-		Should.Throw<ArgumentOutOfRangeException>(() => stack.ConnectStairs(2, 2, lowerLayer: 1));
+		Should.Throw<ArgumentOutOfRangeException>(() => stack2.ConnectStairs(2, 2, lowerLayer: 1));
 	}
 
 	[Fact]
@@ -201,7 +197,7 @@ public sealed class PathMapStackTests
 	}
 
 	[Fact]
-	public void Bitboard_WorksOnStackedMaps()
+	public void WorksOnStackedMaps()
 	{
 		PathMapStack stack = new();
 		stack.AddLayer(new PathMap(5, 5));
@@ -216,36 +212,28 @@ public sealed class PathMapStackTests
 			.ShouldBeTrue();
 
 		result.Cost.ShouldBe(TwoDiagonalsEachSideOfTheStairs);
-	}
 
-	[Fact]
-	public void SteppedSearch_WorksOnStackedMaps()
-	{
-		PathMapStack stack = new();
-		stack.AddLayer(new PathMap(5, 5));
-		stack.AddLayer(new PathMap(5, 5));
-		stack.ConnectStairs(2, 2, 0);
+		PathMapStack stack2 = new();
+		stack2.AddLayer(new PathMap(5, 5));
+		stack2.AddLayer(new PathMap(5, 5));
+		stack2.ConnectStairs(2, 2, 0);
 
-		using Pathfinder finder = new(stack);
-		finder.Options.Smooth = false;
+		using Pathfinder finder2 = new(stack2);
+		finder2.Options.Smooth = false;
 
-		PathSearch search = finder.BeginSearch(new PathPoint(0, 0, 0), new PathPoint(4, 4, 1));
+		PathSearch search = finder2.BeginSearch(new PathPoint(0, 0, 0), new PathPoint(4, 4, 1));
 		search.RunToCompletion(3);
 
 		search.GetResult().Cost.ShouldBe(TwoDiagonalsEachSideOfTheStairs);
-	}
 
-	[Fact]
-	public void CrowdField_WorksOnStackedMaps()
-	{
-		PathMapStack stack = new();
-		stack.AddLayer(new PathMap(5, 5));
-		stack.AddLayer(new PathMap(5, 5));
-		stack.ConnectStairs(2, 2, 0);
+		PathMapStack stack3 = new();
+		stack3.AddLayer(new PathMap(5, 5));
+		stack3.AddLayer(new PathMap(5, 5));
+		stack3.ConnectStairs(2, 2, 0);
 
-		using CrowdField field = new(stack);
+		using CrowdField field = new(stack3);
 		field.SetGoal(new PathPoint(4, 4, 1));
-		field.Stack.ShouldBeSameAs(stack);
+		field.Stack.ShouldBeSameAs(stack3);
 		field.Map.ShouldBeNull();
 
 		field.TryFindPath(new PathPoint(0, 0, 0), out PathResult route).ShouldBeTrue();

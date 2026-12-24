@@ -10,12 +10,10 @@ public sealed class FileWatcherIgnoreTest
 	public void EmptyList_IgnoresNothing() => FileWatcher.IsIgnored("a.txt", []).ShouldBeFalse();
 
 	[Fact]
-	public void ExactFileMatch_IsIgnored() =>
+	public void IsIgnored()
+	{
 		FileWatcher.IsIgnored("src/generated.cs", ["src/generated.cs"]).ShouldBeTrue();
 
-	[Fact]
-	public void DirectoryPrefix_IsIgnored()
-	{
 		FileWatcher.IsIgnored("bin/x/a.dll", ["bin"]).ShouldBeTrue();
 		FileWatcher.IsIgnored("bin", ["bin"]).ShouldBeTrue();
 	}

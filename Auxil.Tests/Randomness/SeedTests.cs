@@ -37,36 +37,28 @@ public sealed class SeedTests
 	public void Fresh_GivesDifferentSeedsEachTime() => Seed.Fresh().ShouldNotBe(Seed.Fresh());
 
 	[Fact]
-	public void At_SplitsTextBoundaries()
+	public void At()
 	{
 		Seed seed = new(7);
 
 		seed.At("ab", "c").ShouldNotBe(seed.At("a", "bc"));
-	}
 
-	[Fact]
-	public void At_ChainsInOrder()
-	{
-		Seed seed = new(7);
+		Seed seed2 = new(7);
 		SeedPart a = "a";
 		SeedPart b = 2;
 		SeedPart c = 3L;
 
-		seed.At(a, b).ShouldBe(seed.At(a).At(b));
-		seed.At(a, b, c).ShouldBe(seed.At(a).At(b).At(c));
-		seed.At(a, b).ShouldNotBe(seed.At(b, a));
-		seed.At([a, b, c, "d"]).ShouldBe(seed.At(a).At(b).At(c).At("d"));
-	}
+		seed2.At(a, b).ShouldBe(seed2.At(a).At(b));
+		seed2.At(a, b, c).ShouldBe(seed2.At(a).At(b).At(c));
+		seed2.At(a, b).ShouldNotBe(seed2.At(b, a));
+		seed2.At([a, b, c, "d"]).ShouldBe(seed2.At(a).At(b).At(c).At("d"));
 
-	[Fact]
-	public void At_TextAndNumberDiffer_AndFromBitsIsUsedAsIs()
-	{
-		Seed seed = new(7);
+		Seed seed3 = new(7);
 
-		seed.At("12").ShouldNotBe(seed.At(12));
-		seed.At(12).ShouldBe(seed.At(12L));
-		seed.At(SeedPart.FromBits(5)).ShouldBe(seed.At(SeedPart.FromBits(5)));
-		seed.At(SeedPart.FromBits(5)).ShouldNotBe(seed.At(SeedPart.FromBits(6)));
+		seed3.At("12").ShouldNotBe(seed3.At(12));
+		seed3.At(12).ShouldBe(seed3.At(12L));
+		seed3.At(SeedPart.FromBits(5)).ShouldBe(seed3.At(SeedPart.FromBits(5)));
+		seed3.At(SeedPart.FromBits(5)).ShouldNotBe(seed3.At(SeedPart.FromBits(6)));
 	}
 
 	[Fact]

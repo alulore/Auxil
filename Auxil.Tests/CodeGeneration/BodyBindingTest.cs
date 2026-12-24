@@ -173,7 +173,7 @@ public sealed class BodyBindingTest
 	}
 
 	[Fact]
-	public void ElseBindsToMostRecentIf()
+	public void BindsToMostRecentIf()
 	{
 		string result = Render(b =>
 			b.If("a", i => i.Line("x()")).If("b", i => i.Line("y()")).Else(e => e.Line("z()"))
@@ -201,18 +201,14 @@ public sealed class BodyBindingTest
 			""";
 
 		result.ShouldBe(expected);
-	}
 
-	[Fact]
-	public void ElseIfBindsToMostRecentIf()
-	{
-		string result = Render(b =>
+		string result2 = Render(b =>
 			b.If("a", i => i.Line("x()"))
 				.If("b", i => i.Line("y()"))
 				.ElseIf("c", e => e.Line("z()"))
 		);
 
-		const string expected = """
+		const string expected2 = """
 			class C
 			{
 			    void go()
@@ -233,6 +229,6 @@ public sealed class BodyBindingTest
 			}
 			""";
 
-		result.ShouldBe(expected);
+		result2.ShouldBe(expected2);
 	}
 }

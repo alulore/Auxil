@@ -7,21 +7,17 @@ namespace Auxil.Tests.Extensions;
 public sealed class ArrayExtensionsTest
 {
 	[Fact]
-	public void Add_SingleElement()
+	public void Add()
 	{
 		int[] array = [1, 2];
 
 		array.Add(3).ShouldBe([1, 2, 3]);
-	}
 
-	[Fact]
-	public void Add_DoesNotMutateOriginal()
-	{
-		int[] array = [1, 2];
+		int[] array2 = [1, 2];
 
-		array.Add(3);
+		array2.Add(3);
 
-		array.ShouldBe([1, 2]);
+		array2.ShouldBe([1, 2]);
 	}
 
 	[Fact]

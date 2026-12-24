@@ -5,98 +5,111 @@ namespace Auxil.Tests.Language;
 /// <summary>Counts with a noun, in digits and in words, and rough amounts.</summary>
 public sealed class EnglishCountTests
 {
-	[Theory]
-	[InlineData(1, "1 wolf")]
-	[InlineData(3, "3 wolves")]
-	[InlineData(0, "0 wolves")]
-	[InlineData(1000, "1,000 wolves")]
-	[InlineData(1234567, "1,234,567 wolves")]
-	[InlineData(-1, "-1 wolf")]
-	[InlineData(-5, "-5 wolves")]
-	public void Count_WritesDigits(long count, string expected) =>
-		Languages.English.Count(count, "wolf").ShouldBe(expected);
-
-	[Theory]
-	[InlineData(1, "one wolf")]
-	[InlineData(3, "three wolves")]
-	[InlineData(0, "no wolves")]
-	[InlineData(21, "twenty-one wolves")]
-	[InlineData(100, "one hundred wolves")]
-	[InlineData(-2, "minus two wolves")]
-	public void CountInWords_WritesWords(long count, string expected) =>
-		Languages.English.CountInWords(count, "wolf").ShouldBe(expected);
-
-	[Theory]
-	[InlineData(2, "child", "2 children")]
-	[InlineData(1, "city", "1 city")]
-	[InlineData(7, "city", "7 cities")]
-	[InlineData(2, "fishing boat", "2 fishing boats")]
-	public void Count_UsesPluralRules(long count, string noun, string expected) =>
-		Languages.English.Count(count, noun).ShouldBe(expected);
-
 	[Fact]
-	public void CountInWords_ZeroUsesThePlural() =>
-		Languages.English.CountInWords(0, "child").ShouldBe("no children");
+	public void Count()
+	{
+		Cases.Each(
+			(long count, string expected) =>
+				Languages.English.Count(count, "wolf").ShouldBe(expected),
+			[
+				(1, "1 wolf"),
+				(3, "3 wolves"),
+				(0, "0 wolves"),
+				(1000, "1,000 wolves"),
+				(1234567, "1,234,567 wolves"),
+				(-1, "-1 wolf"),
+				(-5, "-5 wolves"),
+			]
+		);
 
-	[Fact]
-	public void Count_RejectsEmptyNoun() =>
+		Cases.Each(
+			(long count, string noun, string expected) =>
+				Languages.English.Count(count, noun).ShouldBe(expected),
+			[
+				(2, "child", "2 children"),
+				(1, "city", "1 city"),
+				(7, "city", "7 cities"),
+				(2, "fishing boat", "2 fishing boats"),
+			]
+		);
+
 		Should.Throw<ArgumentException>(() => Languages.English.Count(2, ""));
+	}
 
 	[Fact]
-	public void CountInWords_RejectsEmptyNounEvenForZero() =>
+	public void CountInWords()
+	{
+		Cases.Each(
+			(long count, string expected) =>
+				Languages.English.CountInWords(count, "wolf").ShouldBe(expected),
+			[
+				(1, "one wolf"),
+				(3, "three wolves"),
+				(0, "no wolves"),
+				(21, "twenty-one wolves"),
+				(100, "one hundred wolves"),
+				(-2, "minus two wolves"),
+			]
+		);
+
+		Languages.English.CountInWords(0, "child").ShouldBe("no children");
 		Should.Throw<ArgumentException>(() => Languages.English.CountInWords(0, " "));
-
-	[Theory]
-	[InlineData(0, "none")]
-	[InlineData(1, "one")]
-	[InlineData(2, "a couple")]
-	[InlineData(3, "a few")]
-	[InlineData(4, "a few")]
-	[InlineData(5, "several")]
-	[InlineData(9, "several")]
-	[InlineData(10, "about a dozen")]
-	[InlineData(14, "about a dozen")]
-	[InlineData(15, "over a dozen")]
-	[InlineData(19, "over a dozen")]
-	[InlineData(20, "dozens")]
-	[InlineData(99, "dozens")]
-	[InlineData(100, "hundreds")]
-	[InlineData(999, "hundreds")]
-	[InlineData(1000, "thousands")]
-	[InlineData(999999, "thousands")]
-	[InlineData(1000000, "millions")]
-	[InlineData(long.MaxValue, "millions")]
-	public void Roughly_Bands(long count, string expected) =>
-		Languages.English.Roughly(count).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(0, "no wolves")]
-	[InlineData(1, "one wolf")]
-	[InlineData(2, "a couple of wolves")]
-	[InlineData(3, "a few wolves")]
-	[InlineData(7, "several wolves")]
-	[InlineData(12, "about a dozen wolves")]
-	[InlineData(17, "over a dozen wolves")]
-	[InlineData(40, "dozens of wolves")]
-	[InlineData(400, "hundreds of wolves")]
-	[InlineData(4000, "thousands of wolves")]
-	[InlineData(4000000, "millions of wolves")]
-	public void RoughlyWithNoun_Bands(long count, string expected) =>
-		Languages.English.Roughly(count, "wolf").ShouldBe(expected);
+	}
 
 	[Fact]
-	public void RoughlyWithNoun_UsesIrregularPlurals() =>
-		Languages.English.Roughly(300, "child").ShouldBe("hundreds of children");
+	public void Roughly()
+	{
+		Cases.Each(
+			(long count, string expected) => Languages.English.Roughly(count).ShouldBe(expected),
+			[
+				(0, "none"),
+				(1, "one"),
+				(2, "a couple"),
+				(3, "a few"),
+				(4, "a few"),
+				(5, "several"),
+				(9, "several"),
+				(10, "about a dozen"),
+				(14, "about a dozen"),
+				(15, "over a dozen"),
+				(19, "over a dozen"),
+				(20, "dozens"),
+				(99, "dozens"),
+				(100, "hundreds"),
+				(999, "hundreds"),
+				(1000, "thousands"),
+				(999999, "thousands"),
+				(1000000, "millions"),
+				(long.MaxValue, "millions"),
+			]
+		);
 
-	[Fact]
-	public void Roughly_RejectsNegativeCount() =>
 		Should.Throw<ArgumentOutOfRangeException>(() => Languages.English.Roughly(-1));
+	}
 
 	[Fact]
-	public void RoughlyWithNoun_RejectsNegativeCount() =>
+	public void RoughlyWithNoun()
+	{
+		Cases.Each(
+			(long count, string expected) =>
+				Languages.English.Roughly(count, "wolf").ShouldBe(expected),
+			[
+				(0, "no wolves"),
+				(1, "one wolf"),
+				(2, "a couple of wolves"),
+				(3, "a few wolves"),
+				(7, "several wolves"),
+				(12, "about a dozen wolves"),
+				(17, "over a dozen wolves"),
+				(40, "dozens of wolves"),
+				(400, "hundreds of wolves"),
+				(4000, "thousands of wolves"),
+				(4000000, "millions of wolves"),
+			]
+		);
+
+		Languages.English.Roughly(300, "child").ShouldBe("hundreds of children");
 		Should.Throw<ArgumentOutOfRangeException>(() => Languages.English.Roughly(-1, "wolf"));
-
-	[Fact]
-	public void RoughlyWithNoun_RejectsEmptyNoun() =>
 		Should.Throw<ArgumentException>(() => Languages.English.Roughly(1, ""));
+	}
 }

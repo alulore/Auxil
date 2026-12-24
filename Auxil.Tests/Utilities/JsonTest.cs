@@ -8,92 +8,31 @@ namespace Auxil.Tests.Utilities;
 public sealed class JsonTest
 {
 	[Fact]
-	public void Serialize_IsIndentedByDefault()
+	public void Serialize()
 	{
 		string json = Json.Serialize(new { Name = "test", Value = 1 });
 
 		json.ShouldContain("\n  \"Name\": \"test\"");
 		json.ShouldContain("\n  \"Value\": 1");
-	}
 
-	[Fact]
-	public void Serialize_CompactWithOptions()
-	{
 		JsonSerializerOptions compact = new() { WriteIndented = false };
 
-		string json = Json.Serialize(new { Name = "test" }, compact);
+		string json2 = Json.Serialize(new { Name = "test" }, compact);
 
-		json.ShouldBe("{\"Name\":\"test\"}");
+		json2.ShouldBe("{\"Name\":\"test\"}");
+
+		Json.Serialize<object?>(null).ShouldBe("null");
 	}
 
 	[Fact]
-	public void Serialize_NullProducesNullLiteral() =>
-		Json.Serialize<object?>(null).ShouldBe("null");
-
-	[Fact]
-	public void Deserialize_RoundTripsValue()
+	public void Deserialize()
 	{
 		TestPayload payload = new() { Name = "hello", Count = 42 };
 
 		string json = Json.Serialize(payload);
 
 		Json.Deserialize<TestPayload>(json).ShouldBe(payload);
-	}
 
-	[Theory]
-	[InlineData("[1, 2, 3]")]
-	[InlineData("[1,2,3]")]
-	public void DeserializeSingleOrList_ArrayInput(string json) =>
-		Json.DeserializeSingleOrList<int>(json).ShouldBe(new[] { 1, 2, 3 });
-
-	[Fact]
-	public void DeserializeSingleOrList_SingleObjectInput()
-	{
-		List<TestPayload> result = Json.DeserializeSingleOrList<TestPayload>(
-			"""{"Name":"single","Count":1}"""
-		);
-
-		result.Count.ShouldBe(1);
-		result[0].Name.ShouldBe("single");
-		result[0].Count.ShouldBe(1);
-	}
-
-	[Theory]
-	[InlineData("")]
-	[InlineData("   ")]
-	[InlineData("null")]
-	public void DeserializeSingleOrList_ReturnsEmptyListForNonContent(string json) =>
-		Json.DeserializeSingleOrList<int>(json).ShouldBeEmpty();
-
-	[Fact]
-	public void DeserializeSingleOrList_ScalarGivesOneItem() =>
-		Json.DeserializeSingleOrList<int>("5").ShouldBe([5]);
-
-	[Fact]
-	public void DeserializeSingleOrList_ScalarOfTheWrongTypeThrows() =>
-		Should.Throw<JsonException>(() => Json.DeserializeSingleOrList<int>("\"five\""));
-
-	[Fact]
-	public void DeserializeSingleOrList_NullEntriesAreLeftOut() =>
-		Json.DeserializeSingleOrList<string>("[\"a\", null, \"b\"]").ShouldBe(["a", "b"]);
-
-	[Fact]
-	public void DeserializeSingleOrList_UsesTheOptions()
-	{
-		JsonSerializerOptions options = new() { PropertyNameCaseInsensitive = true };
-
-		List<TestPayload> result = Json.DeserializeSingleOrList<TestPayload>(
-			"""[{"name":"a","count":1},{"NAME":"b","COUNT":2}]""",
-			options
-		);
-
-		result.Select(item => item.Name).ShouldBe(["a", "b"]);
-		result.Select(item => item.Count).ShouldBe([1, 2]);
-	}
-
-	[Fact]
-	public void Deserialize_UsesTheOptions()
-	{
 		JsonSerializerOptions options = new() { PropertyNameCaseInsensitive = true };
 
 		Json.Deserialize<TestPayload>("""{"name":"x","count":3}""", options)
@@ -101,8 +40,42 @@ public sealed class JsonTest
 	}
 
 	[Fact]
-	public void DeserializeSingleOrList_ThrowsForInvalidJson() =>
+	public void DeserializeSingleOrList()
+	{
+		Cases.Each(
+			(string json) => Json.DeserializeSingleOrList<int>(json).ShouldBe(new[] { 1, 2, 3 }),
+			["[1, 2, 3]", "[1,2,3]"]
+		);
+
+		List<TestPayload> result = Json.DeserializeSingleOrList<TestPayload>(
+			"""{"Name":"single","Count":1}"""
+		);
+
+		result.Count.ShouldBe(1);
+		result[0].Name.ShouldBe("single");
+		result[0].Count.ShouldBe(1);
+
+		Cases.Each(
+			(string json) => Json.DeserializeSingleOrList<int>(json).ShouldBeEmpty(),
+			["", "   ", "null"]
+		);
+
+		Json.DeserializeSingleOrList<int>("5").ShouldBe([5]);
+		Should.Throw<JsonException>(() => Json.DeserializeSingleOrList<int>("\"five\""));
+		Json.DeserializeSingleOrList<string>("[\"a\", null, \"b\"]").ShouldBe(["a", "b"]);
+
+		JsonSerializerOptions options = new() { PropertyNameCaseInsensitive = true };
+
+		List<TestPayload> result2 = Json.DeserializeSingleOrList<TestPayload>(
+			"""[{"name":"a","count":1},{"NAME":"b","COUNT":2}]""",
+			options
+		);
+
+		result2.Select(item => item.Name).ShouldBe(["a", "b"]);
+		result2.Select(item => item.Count).ShouldBe([1, 2]);
+
 		Should.Throw<JsonException>(() => Json.DeserializeSingleOrList<int>("not json"));
+	}
 
 	private sealed class TestPayload : IEquatable<TestPayload>
 	{

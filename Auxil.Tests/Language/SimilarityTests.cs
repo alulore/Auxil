@@ -6,37 +6,20 @@ namespace Auxil.Tests.Language;
 public sealed class SimilarityTests
 {
 	[Fact]
-	public void Similarity_IsOneForIdenticalLines() =>
+	public void Similarity()
+	{
 		Languages.English.Similarity("Grand weather today.", "Grand weather today.").ShouldBe(1.0);
-
-	[Fact]
-	public void Similarity_IsHighForTheSameWordsInAnotherOrder() =>
 		Languages
 			.English.Similarity("Grand weather today.", "Weather's grand today.")
 			.ShouldBe(5.0 / 6.0, 1e-9);
-
-	[Fact]
-	public void Similarity_IgnoresStopWordsAndEndings() =>
 		Languages.English.Similarity("The boats are in.", "A boat is in.").ShouldBe(1.0);
-
-	[Fact]
-	public void Similarity_IsLowForUnrelatedLines() =>
 		Languages
 			.English.Similarity("Where is the blacksmith?", "Quantum physics is hard.")
 			.ShouldBeLessThan(0.2);
-
-	[Fact]
-	public void Similarity_MixesSetOverlapAndOrder() =>
 		Languages
 			.English.Similarity("red apple pie", "red apple tart")
 			.ShouldBe(0.5 * 0.5 + 0.5 * (2.0 / 3.0), 1e-9);
-
-	[Fact]
-	public void Similarity_ScoresTheSameWordsInAnotherOrderBelowOne() =>
 		Languages.English.Similarity("red apple", "apple red").ShouldBe(0.75, 1e-9);
-
-	[Fact]
-	public void Similarity_IsSymmetric() =>
 		Languages
 			.English.Similarity("The old blacksmith mends swords", "Swords are mended by the smith")
 			.ShouldBe(
@@ -46,35 +29,43 @@ public sealed class SimilarityTests
 				),
 				1e-12
 			);
-
-	[Fact]
-	public void Similarity_IgnoresCase() =>
 		Languages.English.Similarity("GRAND WEATHER", "grand weather").ShouldBe(1.0);
 
-	[Theory]
-	[InlineData("", "", 1.0)]
-	[InlineData("the", "a is", 1.0)]
-	[InlineData("", "weather", 0.0)]
-	[InlineData("weather", "", 0.0)]
-	[InlineData("the", "weather", 0.0)]
-	public void Similarity_HandlesLinesWithoutContentWords(string a, string b, double expected) =>
-		Languages.English.Similarity(a, b).ShouldBe(expected);
+		Cases.Each(
+			(string a, string b, double expected) =>
+				Languages.English.Similarity(a, b).ShouldBe(expected),
+			[
+				("", "", 1.0),
+				("the", "a is", 1.0),
+				("", "weather", 0.0),
+				("weather", "", 0.0),
+				("the", "weather", 0.0),
+			]
+		);
+	}
 
-	[Theory]
-	[InlineData("The boats are running quickly", new[] { "boat", "run", "quick" })]
-	[InlineData("Weather's grand today", new[] { "weather", "grand", "today" })]
-	[InlineData("I don't know what you mean", new[] { "know", "mean" })]
-	[InlineData("The AND of", new string[0])]
-	public void ContentWords_LowerCaseRemoveStopWordsAndStem(string text, string[] expected) =>
-		Languages.English.ContentWords(text).ShouldBe(expected);
+	[Fact]
+	public void ContentWords()
+	{
+		Cases.Each(
+			(string text, string[] expected) =>
+				Languages.English.ContentWords(text).ShouldBe(expected),
+			[
+				("The boats are running quickly", ["boat", "run", "quick"]),
+				("Weather's grand today", ["weather", "grand", "today"]),
+				("I don't know what you mean", ["know", "mean"]),
+				("The AND of", []),
+			]
+		);
 
-	[Theory]
-	[InlineData("de", "Der Hund läuft", new[] { "der", "hund", "läuft" })]
-	[InlineData("fr", "Le Chat dort", new[] { "le", "chat", "dort" })]
-	[InlineData("ru", "Привет МИР", new[] { "привет", "мир" })]
-	public void ContentWords_OnlyLowerCaseOtherLanguages(
-		string code,
-		string text,
-		string[] expected
-	) => Languages.Get(code).ContentWords(text).ShouldBe(expected);
+		Cases.Each(
+			(string code, string text, string[] expected) =>
+				Languages.Get(code).ContentWords(text).ShouldBe(expected),
+			[
+				("de", "Der Hund läuft", ["der", "hund", "läuft"]),
+				("fr", "Le Chat dort", ["le", "chat", "dort"]),
+				("ru", "Привет МИР", ["привет", "мир"]),
+			]
+		);
+	}
 }

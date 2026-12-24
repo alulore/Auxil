@@ -8,7 +8,7 @@ public sealed class TemplateCheckTests
 	private static readonly TemplateCheckOptions Quiet = new() { ReportEmptySlots = false };
 
 	[Fact]
-	public void Run_CleanTemplatesHaveNoIssues()
+	public void Run()
 	{
 		IReadOnlyList<TemplateCheckIssue> issues = Check(
 			TemplateKit.Schema(),
@@ -18,35 +18,48 @@ public sealed class TemplateCheckTests
 		);
 
 		issues.ShouldBeEmpty();
-	}
 
-	[Fact]
-	public void Run_FindsATemplateThatRendersEmptyForOneFlagValue()
-	{
-		IReadOnlyList<TemplateCheckIssue> issues = Check(
+		IReadOnlyList<TemplateCheckIssue> issues2 = Check(
 			TemplateKit.Schema(),
 			("nap", "{if tired}He yawns.{end}")
 		);
 
-		TemplateCheckIssue issue = issues.Single();
+		TemplateCheckIssue issue = issues2.Single();
 
 		(issue.Template, issue.Code, issue.Input, issue.Count).ShouldBe(
 			("nap", "C001", "tired=false", 1)
 		);
 		issue.Message.ShouldBe("the template renders empty");
-	}
 
-	[Fact]
-	public void Run_ReportsTheInputThatTriggeredTheIssue()
-	{
-		IReadOnlyList<TemplateCheckIssue> issues = Check(
+		IReadOnlyList<TemplateCheckIssue> issues3 = Check(
 			TemplateKit.Schema(),
 			("mix", "{if tired and angry}Grr{else if tired}Yawn{else if angry}Hey{end}")
 		);
 
-		issues
-			.Select(issue => (issue.Code, issue.Input))
+		issues3
+			.Select(issue2 => (issue2.Code, issue2.Input))
 			.ShouldBe([("C001", "tired=false, angry=false")]);
+
+		TemplateLibrary library = new(TemplateKit.Schema());
+		library.Add("bad", "{tagret}");
+
+		TemplateCheck.Run(library, Quiet).ShouldBeEmpty();
+
+		TemplateSchema schema = new TemplateSchema()
+			.Flag("a")
+			.Flag("b")
+			.Flag("c")
+			.Flag("d")
+			.Flag("e")
+			.Flag("f");
+		TemplateLibrary library2 = new(schema);
+		library2.Add("many", "{if a and b and c and d and e and f}x{end}");
+		TemplateCheckOptions options = new() { MaxCombinations = 10 };
+
+		IReadOnlyList<TemplateCheckIssue> first = TemplateCheck.Run(library2, options);
+		IReadOnlyList<TemplateCheckIssue> second = TemplateCheck.Run(library2, options);
+
+		first.ShouldBe(second);
 	}
 
 	[Fact]
@@ -59,24 +72,16 @@ public sealed class TemplateCheckTests
 
 		issues.Select(issue => issue.Code).ShouldBe(["C007"]);
 		issues[0].Message.ShouldContain("else if tired");
-	}
 
-	[Fact]
-	public void Run_FindsAnUnreachedElseBranch()
-	{
-		IReadOnlyList<TemplateCheckIssue> issues = Check(
+		IReadOnlyList<TemplateCheckIssue> issues2 = Check(
 			TemplateKit.Schema(),
 			("always", "A{if mood >= 0}x{else}y{end}")
 		);
 
-		issues.Select(issue => issue.Code).ShouldBe(["C007"]);
-		issues[0].Message.ShouldContain("{else}");
-	}
+		issues2.Select(issue => issue.Code).ShouldBe(["C007"]);
+		issues2[0].Message.ShouldContain("{else}");
 
-	[Fact]
-	public void Run_NumberThresholdsReachEveryBranch()
-	{
-		IReadOnlyList<TemplateCheckIssue> issues = Check(
+		IReadOnlyList<TemplateCheckIssue> issues3 = Check(
 			TemplateKit.Schema(),
 			(
 				"moods",
@@ -84,7 +89,7 @@ public sealed class TemplateCheckTests
 			)
 		);
 
-		issues.ShouldBeEmpty();
+		issues3.ShouldBeEmpty();
 	}
 
 	[Fact]
@@ -99,28 +104,20 @@ public sealed class TemplateCheckTests
 		);
 
 		issues.ShouldBeEmpty();
-	}
 
-	[Fact]
-	public void Run_FindsADoubleSpaceThatSurvivesTidy()
-	{
 		TemplateSchema schema = TemplateKit
 			.Schema()
 			.WithTidy(new TemplateTidy { CollapseSpaces = false });
 
-		IReadOnlyList<TemplateCheckIssue> issues = Check(schema, ("sp", "Hello  there"));
+		IReadOnlyList<TemplateCheckIssue> issues2 = Check(schema, ("sp", "Hello  there"));
 
-		issues.Select(issue => issue.Code).ShouldBe(["C003"]);
-	}
+		issues2.Select(issue => issue.Code).ShouldBe(["C003"]);
 
-	[Fact]
-	public void Run_FindsASpaceBeforeACommaAndADoubleComma()
-	{
-		TemplateSchema schema = TemplateKit.Schema().WithTidy(TemplateTidy.None);
+		TemplateSchema schema2 = TemplateKit.Schema().WithTidy(TemplateTidy.None);
 
-		IReadOnlyList<TemplateCheckIssue> issues = Check(schema, ("p", "Hello , there,, you"));
+		IReadOnlyList<TemplateCheckIssue> issues3 = Check(schema2, ("p", "Hello , there,, you"));
 
-		issues
+		issues3
 			.Select(issue => issue.Message)
 			.ShouldBe(["the output has a space before a comma", "the output has a double comma"]);
 	}
@@ -134,28 +131,20 @@ public sealed class TemplateCheckTests
 		);
 
 		(issues.Single().Code, issues.Single().Input).ShouldBe(("C005", "choice#0=1"));
-	}
 
-	[Fact]
-	public void Run_FindsARepeatedWord()
-	{
-		IReadOnlyList<TemplateCheckIssue> issues = Check(
+		IReadOnlyList<TemplateCheckIssue> issues2 = Check(
 			TemplateKit.Schema(),
 			("r", "Go to the the market")
 		);
 
-		issues.Single().Code.ShouldBe("C006");
-		issues.Single().Message.ShouldContain("\"the\"");
-	}
+		issues2.Single().Code.ShouldBe("C006");
+		issues2.Single().Message.ShouldContain("\"the\"");
 
-	[Fact]
-	public void Run_FindsALeftoverBracketFromATransform()
-	{
 		TemplateSchema schema = TemplateKit.Schema().Transform("leak", (value, _) => value + "{");
 
-		IReadOnlyList<TemplateCheckIssue> issues = Check(schema, ("l", "Hi{name.leak}"));
+		IReadOnlyList<TemplateCheckIssue> issues3 = Check(schema, ("l", "Hi{name.leak}"));
 
-		issues.Select(issue => issue.Code).ShouldBe(["C002"]);
+		issues3.Select(issue => issue.Code).ShouldBe(["C002"]);
 	}
 
 	[Fact]
@@ -167,65 +156,28 @@ public sealed class TemplateCheckTests
 		);
 
 		issues.ShouldBeEmpty();
-	}
 
-	[Fact]
-	public void Run_FindsAnEmptyTextSlotOutsideAnOptional()
-	{
 		TemplateLibrary library = new(TemplateKit.Schema());
 		library.Add("hi", "Hello {name}, meet {target.obj}[ and {target}]");
 
-		IReadOnlyList<TemplateCheckIssue> issues = TemplateCheck.Run(
+		IReadOnlyList<TemplateCheckIssue> issues2 = TemplateCheck.Run(
 			library,
 			new TemplateCheckOptions { ReportEmptySlots = true }
 		);
 
-		issues
+		issues2
 			.Select(issue => (issue.Code, issue.Input))
 			.ShouldBe([("C008", "name=\"\""), ("C008", "target.obj=\"\"")]);
-	}
 
-	[Fact]
-	public void Run_SeesThroughSnippets()
-	{
-		TemplateLibrary library = new(TemplateKit.Schema());
-		library.Add("part", "{if tired}x{end}");
-		library.Add("main", "{>part}");
+		TemplateLibrary library2 = new(TemplateKit.Schema());
+		library2.Add("part", "{if tired}x{end}");
+		library2.Add("main", "{>part}");
 
-		IReadOnlyList<TemplateCheckIssue> issues = TemplateCheck.Run(library, Quiet);
+		IReadOnlyList<TemplateCheckIssue> issues3 = TemplateCheck.Run(library2, Quiet);
 
-		issues
+		issues3
 			.Select(issue => (issue.Template, issue.Code))
 			.ShouldBe([("part", "C001"), ("main", "C001")]);
-	}
-
-	[Fact]
-	public void Run_SkipsTemplatesWithErrors()
-	{
-		TemplateLibrary library = new(TemplateKit.Schema());
-		library.Add("bad", "{tagret}");
-
-		TemplateCheck.Run(library, Quiet).ShouldBeEmpty();
-	}
-
-	[Fact]
-	public void Run_SamplesDeterministicallyBeyondTheCap()
-	{
-		TemplateSchema schema = new TemplateSchema()
-			.Flag("a")
-			.Flag("b")
-			.Flag("c")
-			.Flag("d")
-			.Flag("e")
-			.Flag("f");
-		TemplateLibrary library = new(schema);
-		library.Add("many", "{if a and b and c and d and e and f}x{end}");
-		TemplateCheckOptions options = new() { MaxCombinations = 10 };
-
-		IReadOnlyList<TemplateCheckIssue> first = TemplateCheck.Run(library, options);
-		IReadOnlyList<TemplateCheckIssue> second = TemplateCheck.Run(library, options);
-
-		first.ShouldBe(second);
 	}
 
 	[Fact]
@@ -247,28 +199,20 @@ public sealed class TemplateCheckTests
 		);
 
 		issues.ShouldBeEmpty();
-	}
 
-	[Fact]
-	public void Run_CountsHowManyCombinationsShowedTheProblem()
-	{
-		IReadOnlyList<TemplateCheckIssue> issues = Check(
+		IReadOnlyList<TemplateCheckIssue> issues2 = Check(
 			TemplateKit.Schema(),
 			("nap", "{if tired and angry}A{end}")
 		);
 
-		issues.Single().Count.ShouldBe(3);
-	}
+		issues2.Single().Count.ShouldBe(3);
 
-	[Fact]
-	public void Run_OnlyEnumeratesSlotsTheTemplateUses()
-	{
-		IReadOnlyList<TemplateCheckIssue> issues = Check(
+		IReadOnlyList<TemplateCheckIssue> issues3 = Check(
 			TemplateKit.Schema(),
 			("nap", "{if tired}A{end}")
 		);
 
-		issues.Single().Input.ShouldBe("tired=false");
+		issues3.Single().Input.ShouldBe("tired=false");
 	}
 
 	[Fact]
@@ -280,58 +224,42 @@ public sealed class TemplateCheckTests
 		);
 
 		issues.ShouldBeEmpty();
-	}
 
-	[Fact]
-	public void Run_OneOfAgainstTextSlotReachesTheEqualBranch()
-	{
-		IReadOnlyList<TemplateCheckIssue> issues = Check(
+		IReadOnlyList<TemplateCheckIssue> issues2 = Check(
 			TemplateKit.Schema(),
 			("n", "A{if tie == name}x{else}y{end}")
 		);
 
-		issues.ShouldBeEmpty();
-	}
+		issues2.ShouldBeEmpty();
 
-	[Fact]
-	public void Run_TextSlotAgainstTextSlotReachesBothBranches()
-	{
-		IReadOnlyList<TemplateCheckIssue> issues = Check(
+		IReadOnlyList<TemplateCheckIssue> issues3 = Check(
 			TemplateKit.Schema(),
 			("n", "A{if name == target}x{else}y{end}")
 		);
 
-		issues.ShouldBeEmpty();
+		issues3.ShouldBeEmpty();
 	}
 
 	[Fact]
-	public void Library_SnippetChainsDeeperThanTheLimitGiveT039()
+	public void Library()
 	{
 		TemplateLibrary library = new(TemplateKit.Schema());
 		library.Add("t0", "{name}");
 		Chain(library, 1, 70);
 
 		library.Validate().Select(error => error.Code).ShouldContain("T039");
-	}
 
-	[Fact]
-	public void Library_SnippetChainsWithinTheLimitRender()
-	{
-		TemplateLibrary library = new(TemplateKit.Schema());
-		library.Add("t0", "{name}");
-		Chain(library, 1, 50);
+		TemplateLibrary library2 = new(TemplateKit.Schema());
+		library2.Add("t0", "{name}");
+		Chain(library2, 1, 50);
 
-		library.Get("t50").Render(TemplateKit.Values(library.Schema)).ShouldBe("Jory");
-	}
+		library2.Get("t50").Render(TemplateKit.Values(library2.Schema)).ShouldBe("Jory");
 
-	[Fact]
-	public void Library_ExponentialSnippetsStopWithT039()
-	{
-		TemplateLibrary library = new(TemplateKit.Schema());
-		library.Add("t0", "{name}");
-		Double(library, 1, 18);
+		TemplateLibrary library3 = new(TemplateKit.Schema());
+		library3.Add("t0", "{name}");
+		Double(library3, 1, 18);
 
-		library.Validate().Select(error => error.Code).ShouldContain("T039");
+		library3.Validate().Select(error => error.Code).ShouldContain("T039");
 	}
 
 	private static void Chain(TemplateLibrary library, int from, int to)

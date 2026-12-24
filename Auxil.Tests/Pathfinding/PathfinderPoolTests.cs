@@ -71,7 +71,7 @@ public sealed class PathfinderPoolTests
 	}
 
 	[Fact]
-	public async Task CancelledBeforeStart_Throws()
+	public async Task Throws()
 	{
 		using PathfinderPool pool = new(new PathMap(5, 5), maxConcurrency: 1);
 		using CancellationTokenSource cancellation = new();
@@ -80,16 +80,12 @@ public sealed class PathfinderPoolTests
 		await Should.ThrowAsync<OperationCanceledException>(() =>
 			pool.FindPathAsync(new PathPoint(0, 0), new PathPoint(4, 4), cancellation.Token)
 		);
-	}
 
-	[Fact]
-	public async Task DisposedPool_Throws()
-	{
-		PathfinderPool pool = new(new PathMap(5, 5));
-		pool.Dispose();
+		PathfinderPool pool2 = new(new PathMap(5, 5));
+		pool2.Dispose();
 
 		await Should.ThrowAsync<ObjectDisposedException>(() =>
-			pool.FindPathAsync(
+			pool2.FindPathAsync(
 				new PathPoint(0, 0),
 				new PathPoint(4, 4),
 				TestContext.Current.CancellationToken
@@ -98,7 +94,7 @@ public sealed class PathfinderPoolTests
 	}
 
 	[Fact]
-	public async Task Pool_WithUnboundedConcurrency_Works()
+	public async Task Pool()
 	{
 		PathMap map = PathMap.FromRows(["..#..", "..#..", "..#..", "..#..", "....."]);
 		using PathfinderPool pool = new(map, maxConcurrency: int.MaxValue);
@@ -110,22 +106,18 @@ public sealed class PathfinderPoolTests
 		);
 
 		result.Found.ShouldBeTrue();
-	}
 
-	[Fact]
-	public async Task Pool_WithAUniformAlgorithm_Works()
-	{
-		PathMap map = PathMap.FromRows(["..#..", "..#..", "..#..", "..#..", "....."]);
-		using PathfinderPool pool = new(map, PathfinderAlgorithm.JpsPlus, maxConcurrency: 2);
+		PathMap map2 = PathMap.FromRows(["..#..", "..#..", "..#..", "..#..", "....."]);
+		using PathfinderPool pool2 = new(map2, PathfinderAlgorithm.JpsPlus, maxConcurrency: 2);
 
-		PathResult result = await pool.FindPathAsync(
+		PathResult result2 = await pool2.FindPathAsync(
 			new PathPoint(0, 0),
 			new PathPoint(4, 0),
 			TestContext.Current.CancellationToken
 		);
 
-		result.Found.ShouldBeTrue();
-		result.Cost.ShouldBe(ThroughTheOnlyCrossing);
+		result2.Found.ShouldBeTrue();
+		result2.Cost.ShouldBe(ThroughTheOnlyCrossing);
 	}
 
 	[Fact]

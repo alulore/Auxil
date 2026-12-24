@@ -7,7 +7,7 @@ namespace Auxil.Tests.Common.Text;
 public sealed class RegexResultTest
 {
 	[Fact]
-	public void RecordSemantics_EqualResultsAreEqual()
+	public void RecordSemantics()
 	{
 		RegexResult a = new()
 		{
@@ -31,36 +31,24 @@ public sealed class RegexResultTest
 
 		a.ShouldBe(b);
 		a.GetHashCode().ShouldBe(b.GetHashCode());
+
+		RegexResult a2 = new() { Success = true };
+		RegexResult b2 = new() { Success = false };
+
+		a2.ShouldNotBe(b2);
 	}
 
 	[Fact]
-	public void RecordSemantics_DifferentResultsAreNotEqual()
-	{
-		RegexResult a = new() { Success = true };
-		RegexResult b = new() { Success = false };
-
-		a.ShouldNotBe(b);
-	}
-
-	[Fact]
-	public void Equals_NullIsNotEqual()
+	public void Equals_Works()
 	{
 		RegexResult result = new() { Success = true };
 
 		result.ShouldNotBe(null);
-	}
 
-	[Fact]
-	public void Equals_SameInstanceIsEqual()
-	{
-		RegexResult result = new() { Success = true };
+		RegexResult result2 = new() { Success = true };
 
-		result.Equals(result).ShouldBeTrue();
-	}
+		result2.Equals(result2).ShouldBeTrue();
 
-	[Fact]
-	public void Equals_DifferentGroupKeysAreNotEqual()
-	{
 		RegexResult a = new()
 		{
 			Groups = new Dictionary<string, string> { ["0"] = "x", ["a"] = "y" },
@@ -73,20 +61,16 @@ public sealed class RegexResultTest
 
 		a.Equals(b).ShouldBeFalse();
 		b.Equals(a).ShouldBeFalse();
+
+		RegexResult a2 = new() { Groups = new Dictionary<string, string> { ["0"] = "x" } };
+
+		RegexResult b2 = new() { Groups = new Dictionary<string, string> { ["0"] = "y" } };
+
+		a2.Equals(b2).ShouldBeFalse();
 	}
 
 	[Fact]
-	public void Equals_DifferentGroupValuesAreNotEqual()
-	{
-		RegexResult a = new() { Groups = new Dictionary<string, string> { ["0"] = "x" } };
-
-		RegexResult b = new() { Groups = new Dictionary<string, string> { ["0"] = "y" } };
-
-		a.Equals(b).ShouldBeFalse();
-	}
-
-	[Fact]
-	public void GetCompleteMatch_ReturnsGroupZero()
+	public void GetCompleteMatch()
 	{
 		RegexResult result = new()
 		{
@@ -94,18 +78,14 @@ public sealed class RegexResultTest
 		};
 
 		result.GetCompleteMatch().ShouldBe("matched");
+
+		RegexResult result2 = new();
+
+		result2.GetCompleteMatch().ShouldBe(string.Empty);
 	}
 
 	[Fact]
-	public void GetCompleteMatch_EmptyWhenGroupZeroMissing()
-	{
-		RegexResult result = new();
-
-		result.GetCompleteMatch().ShouldBe(string.Empty);
-	}
-
-	[Fact]
-	public void GetString_ReturnsGroupValue()
+	public void GetString()
 	{
 		RegexResult result = new()
 		{
@@ -113,14 +93,10 @@ public sealed class RegexResultTest
 		};
 
 		result.GetString("word").ShouldBe("hello");
-	}
 
-	[Fact]
-	public void GetString_EmptyWhenGroupMissing()
-	{
-		RegexResult result = new();
+		RegexResult result2 = new();
 
-		result.GetString("missing").ShouldBe(string.Empty);
+		result2.GetString("missing").ShouldBe(string.Empty);
 	}
 
 	[Fact]

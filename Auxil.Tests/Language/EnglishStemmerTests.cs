@@ -8,116 +8,108 @@ namespace Auxil.Tests.Language;
 /// </summary>
 public sealed class EnglishStemmerTests
 {
-	[Theory]
-	[InlineData("running", "run")]
-	[InlineData("ran", "ran")]
-	[InlineData("generously", "generous")]
-	[InlineData("happiness", "happi")]
-	[InlineData("boats", "boat")]
-	[InlineData("bring", "bring")]
-	[InlineData("lass", "lass")]
-	[InlineData("goes", "goe")]
-	[InlineData("caresses", "caress")]
-	[InlineData("ponies", "poni")]
-	[InlineData("ties", "tie")]
-	[InlineData("cries", "cri")]
-	[InlineData("cats", "cat")]
-	[InlineData("gas", "gas")]
-	[InlineData("this", "this")]
-	[InlineData("kiwis", "kiwi")]
-	[InlineData("hopping", "hop")]
-	[InlineData("hoping", "hope")]
-	[InlineData("adding", "add")]
-	[InlineData("agreed", "agre")]
-	[InlineData("feed", "feed")]
-	[InlineData("relational", "relat")]
-	[InlineData("happily", "happili")]
-	[InlineData("fairly", "fair")]
-	[InlineData("agencies", "agenc")]
-	[InlineData("communication", "communic")]
-	[InlineData("community", "communiti")]
-	[InlineData("organization", "organiz")]
-	[InlineData("quickly", "quick")]
-	[InlineData("by", "by")]
-	[InlineData("say", "say")]
-	[InlineData("cry", "cri")]
-	[InlineData("is", "is")]
-	public void Stem_FollowsTheAlgorithm(string word, string stem) =>
-		EnglishStemmer.Stem(word).ShouldBe(stem);
-
-	[Theory]
-	[InlineData("dying", "die")]
-	[InlineData("lying", "lie")]
-	[InlineData("tying", "tie")]
-	[InlineData("herring", "herring")]
-	[InlineData("inning", "inning")]
-	[InlineData("evening", "evening")]
-	[InlineData("proceed", "proceed")]
-	[InlineData("exceed", "exceed")]
-	[InlineData("succeed", "succeed")]
-	[InlineData("pasted", "paste")]
-	[InlineData("paste", "paste")]
-	[InlineData("universal", "universal")]
-	[InlineData("university", "universiti")]
-	[InlineData("geologist", "geolog")]
-	[InlineData("geology", "geolog")]
-	[InlineData("skis", "ski")]
-	[InlineData("skies", "sky")]
-	[InlineData("sky", "sky")]
-	[InlineData("news", "news")]
-	[InlineData("only", "onli")]
-	[InlineData("early", "earli")]
-	[InlineData("generate", "generat")]
-	[InlineData("general", "general")]
-	[InlineData("arsenic", "arsenic")]
-	public void Stem_HandlesTheExceptionalForms(string word, string stem) =>
-		EnglishStemmer.Stem(word).ShouldBe(stem);
-
-	[Theory]
-	[InlineData("consign", "consign")]
-	[InlineData("consigned", "consign")]
-	[InlineData("consigning", "consign")]
-	[InlineData("consignment", "consign")]
-	[InlineData("consist", "consist")]
-	[InlineData("consistency", "consist")]
-	[InlineData("consistently", "consist")]
-	[InlineData("consisteth", "consisteth")]
-	[InlineData("consistory", "consistori")]
-	[InlineData("consolation", "consol")]
-	[InlineData("consolatory", "consolatori")]
-	[InlineData("consolidated", "consolid")]
-	[InlineData("consolingly", "consol")]
-	[InlineData("consonancy", "conson")]
-	[InlineData("consortest", "consortest")]
-	[InlineData("conspectuities", "conspectu")]
-	[InlineData("conspicuously", "conspicu")]
-	[InlineData("conspiracy", "conspiraci")]
-	[InlineData("conspirant", "conspir")]
-	[InlineData("knackeries", "knackeri")]
-	[InlineData("knaveries", "knaveri")]
-	[InlineData("knavish", "knavish")]
-	[InlineData("kneeled", "kneel")]
-	[InlineData("knees", "knee")]
-	[InlineData("knelt", "knelt")]
-	[InlineData("knewest", "knewest")]
-	[InlineData("knicknacks", "knicknack")]
-	[InlineData("knighthoods", "knighthood")]
-	[InlineData("knightly", "knight")]
-	[InlineData("knightsbridge", "knightsbridg")]
-	[InlineData("knitted", "knit")]
-	public void Stem_MatchesThePublishedSampleVocabulary(string word, string stem) =>
-		EnglishStemmer.Stem(word).ShouldBe(stem);
-
 	[Fact]
-	public void Stem_ReadsAnotherApostropheAsTheSameOne() =>
-		EnglishStemmer.Stem("weather’s").ShouldBe("weather");
+	public void Stem()
+	{
+		Cases.Each(
+			(string word, string stem) => EnglishStemmer.Stem(word).ShouldBe(stem),
+			[
+				("running", "run"),
+				("ran", "ran"),
+				("generously", "generous"),
+				("happiness", "happi"),
+				("boats", "boat"),
+				("bring", "bring"),
+				("lass", "lass"),
+				("goes", "goe"),
+				("caresses", "caress"),
+				("ponies", "poni"),
+				("ties", "tie"),
+				("cries", "cri"),
+				("cats", "cat"),
+				("gas", "gas"),
+				("this", "this"),
+				("kiwis", "kiwi"),
+				("hopping", "hop"),
+				("hoping", "hope"),
+				("adding", "add"),
+				("agreed", "agre"),
+				("feed", "feed"),
+				("relational", "relat"),
+				("happily", "happili"),
+				("fairly", "fair"),
+				("agencies", "agenc"),
+				("communication", "communic"),
+				("community", "communiti"),
+				("organization", "organiz"),
+				("quickly", "quick"),
+				("by", "by"),
+				("say", "say"),
+				("cry", "cri"),
+				("is", "is"),
+				("dying", "die"),
+				("lying", "lie"),
+				("tying", "tie"),
+				("herring", "herring"),
+				("inning", "inning"),
+				("evening", "evening"),
+				("proceed", "proceed"),
+				("exceed", "exceed"),
+				("succeed", "succeed"),
+				("pasted", "paste"),
+				("paste", "paste"),
+				("universal", "universal"),
+				("university", "universiti"),
+				("geologist", "geolog"),
+				("geology", "geolog"),
+				("skis", "ski"),
+				("skies", "sky"),
+				("sky", "sky"),
+				("news", "news"),
+				("only", "onli"),
+				("early", "earli"),
+				("generate", "generat"),
+				("general", "general"),
+				("arsenic", "arsenic"),
+				("consign", "consign"),
+				("consigned", "consign"),
+				("consigning", "consign"),
+				("consignment", "consign"),
+				("consist", "consist"),
+				("consistency", "consist"),
+				("consistently", "consist"),
+				("consisteth", "consisteth"),
+				("consistory", "consistori"),
+				("consolation", "consol"),
+				("consolatory", "consolatori"),
+				("consolidated", "consolid"),
+				("consolingly", "consol"),
+				("consonancy", "conson"),
+				("consortest", "consortest"),
+				("conspectuities", "conspectu"),
+				("conspicuously", "conspicu"),
+				("conspiracy", "conspiraci"),
+				("conspirant", "conspir"),
+				("knackeries", "knackeri"),
+				("knaveries", "knaveri"),
+				("knavish", "knavish"),
+				("kneeled", "kneel"),
+				("knees", "knee"),
+				("knelt", "knelt"),
+				("knewest", "knewest"),
+				("knicknacks", "knicknack"),
+				("knighthoods", "knighthood"),
+				("knightly", "knight"),
+				("knightsbridge", "knightsbridg"),
+				("knitted", "knit"),
+				("weather's", "weather"),
+				("dogs'", "dog"),
+				("s'", "s'"),
+				("'s'", "s"),
+				("''s", ""),
+			]
+		);
 
-	[Theory]
-	[InlineData("weather's", "weather")]
-	[InlineData("dogs'", "dog")]
-	[InlineData("s'", "s'")]
-	[InlineData("'s'", "s")]
-	[InlineData("''s", "")]
-	public void Stem_RemovesPossessives(string word, string stem) =>
-		EnglishStemmer.Stem(word).ShouldBe(stem);
+		EnglishStemmer.Stem("weather’s").ShouldBe("weather");
+	}
 }

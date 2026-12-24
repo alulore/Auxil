@@ -6,83 +6,71 @@ namespace Auxil.Tests.Templates;
 /// <summary>Tests that every syntax feature renders the right text.</summary>
 public sealed class TemplateRenderTests
 {
-	[Theory]
-	[InlineData("Hello {name}", "Hello Jory")]
-	[InlineData("{name} greets {target}", "Jory greets Maren")]
-	[InlineData("{target.obj} and {target.poss}", "Her and her")]
-	[InlineData("{name.upper} {name.lower}", "JORY jory")]
-	[InlineData("{name.lower.cap}", "Jory")]
-	[InlineData("{name.suffix(\"-san\")}", "Jory-san")]
-	[InlineData("{name.suffix(target)}", "JoryMaren")]
-	[InlineData("{target.suffix(name)}", "MarenJory")]
-	[InlineData("{name.suffix(3)}", "Jory3")]
-	[InlineData("{name.suffix(\"a, b\")}", "Jorya, b")]
-	[InlineData("{name.exclaim.exclaim}", "Jory!!")]
-	[InlineData("{target.obj.upper}", "HER")]
-	[InlineData("mood {mood}, level {level}", "Mood 0.5, level 3")]
-	public void Render_Slots(string text, string expected) =>
-		TemplateKit.Render(text).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("{{name}}", "{name}")]
-	[InlineData("a [[b]] c", "a [b] c")]
-	[InlineData("{{ and }}", "{ and }")]
-	[InlineData("{{{name}}}", "{Jory}")]
-	[InlineData("[[{name}]]", "[Jory]")]
-	public void Render_Escapes(string text, string expected) =>
-		TemplateKit.RenderPlain(text).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("Grüße, {name}! 日本語 😀", "Grüße, Jory! 日本語 😀")]
-	[InlineData("😀 {name}", "😀 Jory")]
-	[InlineData("é {name}", "É Jory")]
-	public void Render_UnicodePassesThrough(string text, string expected) =>
-		TemplateKit.Render(text).ShouldBe(expected);
-
-	[Theory]
-	[InlineData("{name.suffix(\"a|b\")}", "Jorya|b")]
-	[InlineData("{name.suffix(\"}\")}", "Jory}")]
-	[InlineData("{name.suffix(\"{\")}", "Jory{")]
-	[InlineData("{name.suffix( \"]\" )}", "Jory]")]
-	[InlineData("{name.suffix(\"a,b\")}", "Jorya,b")]
-	public void Render_QuotedArgumentsMayHoldSyntaxCharacters(string text, string expected) =>
-		TemplateKit.Render(text).ShouldBe(expected);
-
 	[Fact]
-	public void Render_QuotedPipeInsideAChoiceOptionIsNotAnotherOption()
+	public void Render()
 	{
+		Cases.Each(
+			(string text, string expected) => TemplateKit.Render(text).ShouldBe(expected),
+			[
+				("Hello {name}", "Hello Jory"),
+				("{name} greets {target}", "Jory greets Maren"),
+				("{target.obj} and {target.poss}", "Her and her"),
+				("{name.upper} {name.lower}", "JORY jory"),
+				("{name.lower.cap}", "Jory"),
+				("{name.suffix(\"-san\")}", "Jory-san"),
+				("{name.suffix(target)}", "JoryMaren"),
+				("{target.suffix(name)}", "MarenJory"),
+				("{name.suffix(3)}", "Jory3"),
+				("{name.suffix(\"a, b\")}", "Jorya, b"),
+				("{name.exclaim.exclaim}", "Jory!!"),
+				("{target.obj.upper}", "HER"),
+				("mood {mood}, level {level}", "Mood 0.5, level 3"),
+				("Grüße, {name}! 日本語 😀", "Grüße, Jory! 日本語 😀"),
+				("😀 {name}", "😀 Jory"),
+				("é {name}", "É Jory"),
+				("{name.suffix(\"a|b\")}", "Jorya|b"),
+				("{name.suffix(\"}\")}", "Jory}"),
+				("{name.suffix(\"{\")}", "Jory{"),
+				("{name.suffix( \"]\" )}", "Jory]"),
+				("{name.suffix(\"a,b\")}", "Jorya,b"),
+				("Get ’em", "Get ’em"),
+				("‘quoted’ words", "‘Quoted’ words"),
+			]
+		);
+
+		Cases.Each(
+			(string text, string expected) => TemplateKit.RenderPlain(text).ShouldBe(expected),
+			[
+				("{{name}}", "{name}"),
+				("a [[b]] c", "a [b] c"),
+				("{{ and }}", "{ and }"),
+				("{{{name}}}", "{Jory}"),
+				("[[{name}]]", "[Jory]"),
+			]
+		);
+
 		TemplateSchema schema = TemplateKit.Schema();
 		Template template = Template.Parse("{x|{name.suffix(\"|\")}}", schema);
 
 		template.ChoiceCount.ShouldBe(1);
-	}
 
-	[Theory]
-	[InlineData("Get ’em", "Get ’em")]
-	[InlineData("‘quoted’ words", "‘Quoted’ words")]
-	public void Render_TypographicApostrophesAreNotBrackets(string text, string expected) =>
-		TemplateKit.Render(text).ShouldBe(expected);
-
-	[Fact]
-	public void Render_UnicodeValuesPassThrough() =>
 		TemplateKit.Render("{name}", values => values.Set("name", "Zoë 😀")).ShouldBe("Zoë 😀");
 
-	[Fact]
-	public void Render_MissingValueRendersEmptyWithoutThrowing()
-	{
-		TemplateSchema schema = TemplateKit.Schema();
-		Template template = Template.Parse("Hi {name}.", schema);
+		TemplateSchema schema2 = TemplateKit.Schema();
+		Template template2 = Template.Parse("Hi {name}.", schema2);
 
-		template.Render(new TemplateValues(schema)).ShouldBe("Hi.");
-	}
+		template2.Render(new TemplateValues(schema2)).ShouldBe("Hi.");
 
-	[Fact]
-	public void Render_MissingNumberRendersEmpty()
-	{
-		TemplateSchema schema = TemplateKit.Schema();
-		Template template = Template.Parse("Mood [{mood}]", schema);
+		TemplateSchema schema3 = TemplateKit.Schema();
+		Template template3 = Template.Parse("Mood [{mood}]", schema3);
 
-		template.Render(new TemplateValues(schema)).ShouldBe("Mood");
+		template3.Render(new TemplateValues(schema3)).ShouldBe("Mood");
+
+		string text2 = TemplateKit.Render(
+			"{name} {if tired}yawns{else if mood > 0.7}laughs{else}waits{end} for {target}[ and {target.poss} friend]."
+		);
+
+		text2.ShouldBe("Jory waits for Maren and her friend.");
 	}
 
 	[Fact]
@@ -96,35 +84,27 @@ public sealed class TemplateRenderTests
 		string second = template.Render(values.Set("name", "Bo"));
 
 		(first, second).ShouldBe(("Ada", "Bo"));
-	}
 
-	[Fact]
-	public void Render_ValuesFromAnotherSchemaThrow()
-	{
-		Template template = Template.Parse("{name}", TemplateKit.Schema());
+		Template template2 = Template.Parse("{name}", TemplateKit.Schema());
 		TemplateValues other = new(TemplateKit.Schema());
 
-		Should.Throw<ArgumentException>(() => template.Render(other));
-	}
+		Should.Throw<ArgumentException>(() => template2.Render(other));
 
-	[Fact]
-	public void Render_NullFromAUserTransformIsEmptyText()
-	{
-		TemplateSchema schema = new TemplateSchema().Text("w").Transform("nothing", ReturnsNull);
-		TemplateValues values = new TemplateValues(schema).Set("w", "x");
+		TemplateSchema schema2 = new TemplateSchema().Text("w").Transform("nothing", ReturnsNull);
+		TemplateValues values2 = new TemplateValues(schema2).Set("w", "x");
 
-		Template.Parse("a{w.nothing}b", schema).Render(values).ShouldBe("Ab");
-	}
+		Template.Parse("a{w.nothing}b", schema2).Render(values2).ShouldBe("Ab");
 
-	[Fact]
-	public void Render_UserTransformRuns()
-	{
-		TemplateSchema schema = new TemplateSchema()
+		TemplateSchema schema3 = new TemplateSchema()
 			.Text("w")
 			.Transform("twice", (value, _) => value + value);
-		TemplateValues values = new TemplateValues(schema).Set("w", "ha");
+		TemplateValues values3 = new TemplateValues(schema3).Set("w", "ha");
 
-		Template.Parse("{w.twice}", schema).Render(values).ShouldBe("Haha");
+		Template.Parse("{w.twice}", schema3).Render(values3).ShouldBe("Haha");
+
+		Template template3 = Template.Parse("{if mood > 1}x{end}", TemplateKit.Schema());
+
+		template3.Warnings.Select(warning => warning.Code).ShouldBe(["T028"]);
 	}
 
 	[Fact]
@@ -137,36 +117,14 @@ public sealed class TemplateRenderTests
 		string upper = WithCulture("tr-TR", () => template.Render(values));
 
 		upper.ShouldBe("TITLE");
-	}
 
-	[Fact]
-	public void Render_NumbersUseInvariantCulture()
-	{
-		TemplateSchema schema = new TemplateSchema().Number("n");
-		TemplateValues values = new TemplateValues(schema).Set("n", 1.5);
-		Template template = Template.Parse("{n}", schema);
+		TemplateSchema schema2 = new TemplateSchema().Number("n");
+		TemplateValues values2 = new TemplateValues(schema2).Set("n", 1.5);
+		Template template2 = Template.Parse("{n}", schema2);
 
-		string text = WithCulture("de-DE", () => template.Render(values));
+		string text = WithCulture("de-DE", () => template2.Render(values2));
 
 		text.ShouldBe("1.5");
-	}
-
-	[Fact]
-	public void Render_Golden()
-	{
-		string text = TemplateKit.Render(
-			"{name} {if tired}yawns{else if mood > 0.7}laughs{else}waits{end} for {target}[ and {target.poss} friend]."
-		);
-
-		text.ShouldBe("Jory waits for Maren and her friend.");
-	}
-
-	[Fact]
-	public void Render_WarningsAreKeptOnTheTemplate()
-	{
-		Template template = Template.Parse("{if mood > 1}x{end}", TemplateKit.Schema());
-
-		template.Warnings.Select(warning => warning.Code).ShouldBe(["T028"]);
 	}
 
 	private static string ReturnsNull(string value, ReadOnlySpan<string> args) =>

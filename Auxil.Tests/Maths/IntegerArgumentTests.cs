@@ -9,7 +9,7 @@ namespace Auxil.Tests.Maths;
 public sealed class IntegerArgumentTests
 {
 	[Fact]
-	public void ExactMath_WithAnIntegerArgumentComputesInDouble()
+	public void WithAnIntegerArgumentComputesInDouble()
 	{
 		BitConverter
 			.DoubleToInt64Bits(ExactMath.Sin(1))
@@ -20,13 +20,11 @@ public sealed class IntegerArgumentTests
 		BitConverter
 			.DoubleToInt64Bits(ExactMath.Pow(2, 3))
 			.ShouldBe(BitConverter.DoubleToInt64Bits(ExactMath.Pow(2.0, 3.0)));
-	}
 
-	[Fact]
-	public void Ease_WithAnIntegerArgumentComputesInDouble() =>
 		BitConverter
 			.DoubleToInt64Bits(Ease.InOutSine(1))
 			.ShouldBe(BitConverter.DoubleToInt64Bits(Ease.InOutSine(1.0)));
+	}
 
 	[Fact]
 	public void Fade_WithIntegerArgumentsComputesInDouble() =>

@@ -94,7 +94,7 @@ public sealed class CrowdFieldTests
 	}
 
 	[Fact]
-	public void SetGoal_RejectsBlockedAndOutsideTiles()
+	public void SetGoal()
 	{
 		PathMap map = new(5, 5);
 		map.SetBlocked(1, 1);
@@ -103,10 +103,19 @@ public sealed class CrowdFieldTests
 		Should.Throw<ArgumentException>(() => field.SetGoal(new PathPoint(1, 1)));
 		Should.Throw<ArgumentOutOfRangeException>(() => field.SetGoal(new PathPoint(9, 9)));
 		field.HasGoal.ShouldBeFalse();
+
+		using CrowdField field2 = new(new PathMap(5, 5));
+		field2.SetGoal(new PathPoint(4, 0));
+		field2.SetGoal(new PathPoint(0, 4));
+
+		field2.Goal.ShouldBe(new PathPoint(0, 4));
+		field2.DistanceAt(new PathPoint(0, 0)).ShouldBe(40);
+		field2.TryGetNextStep(new PathPoint(0, 0), out PathPoint next).ShouldBeTrue();
+		next.ShouldBe(new PathPoint(0, 1));
 	}
 
 	[Fact]
-	public void UsingWithoutAGoal_Throws()
+	public void Throws()
 	{
 		using CrowdField field = new(new PathMap(5, 5));
 
@@ -114,16 +123,12 @@ public sealed class CrowdFieldTests
 		Should.Throw<InvalidOperationException>(() =>
 			field.TryFindPath(new PathPoint(0, 0), out _)
 		);
-	}
 
-	[Fact]
-	public void DisposedField_Throws()
-	{
-		CrowdField field = new(new PathMap(5, 5));
-		field.SetGoal(new PathPoint(4, 4));
-		field.Dispose();
+		CrowdField field2 = new(new PathMap(5, 5));
+		field2.SetGoal(new PathPoint(4, 4));
+		field2.Dispose();
 
-		Should.Throw<ObjectDisposedException>(() => field.DistanceAt(new PathPoint(0, 0)));
+		Should.Throw<ObjectDisposedException>(() => field2.DistanceAt(new PathPoint(0, 0)));
 	}
 
 	[Fact]
@@ -143,19 +148,6 @@ public sealed class CrowdFieldTests
 
 		field.TryFindPath(new PathPoint(0, 0), out PathResult after).ShouldBeFalse();
 		after.Status.ShouldBe(PathStatus.NoPath);
-	}
-
-	[Fact]
-	public void SetGoal_ReplacesThePreviousGoal()
-	{
-		using CrowdField field = new(new PathMap(5, 5));
-		field.SetGoal(new PathPoint(4, 0));
-		field.SetGoal(new PathPoint(0, 4));
-
-		field.Goal.ShouldBe(new PathPoint(0, 4));
-		field.DistanceAt(new PathPoint(0, 0)).ShouldBe(40);
-		field.TryGetNextStep(new PathPoint(0, 0), out PathPoint next).ShouldBeTrue();
-		next.ShouldBe(new PathPoint(0, 1));
 	}
 
 	[Fact]

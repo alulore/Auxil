@@ -12,7 +12,7 @@ public sealed class TypeScriptNullableTest
 	}
 
 	[Fact]
-	public void InterfacePropertyIsNullable()
+	public void PropertyIsNullable()
 	{
 		string result = Render(ts =>
 			ts.Interface("I")
@@ -23,50 +23,38 @@ public sealed class TypeScriptNullableTest
 		);
 
 		result.ShouldContain("name?: string;");
+
+		string result2 = Render(ts =>
+			ts.Class("C").Property("name", CodeTypes.String).Nullable().EndProperty().EndClass()
+		);
+
+		result2.ShouldContain("name?: string;");
+
+		string result3 = Render(ts =>
+			ts.Property("name", CodeTypes.String).Nullable().EndProperty()
+		);
+
+		result3.ShouldContain("let name?: string;");
 	}
 
 	[Fact]
-	public void InterfaceFieldIsNullable()
+	public void FieldIsNullable()
 	{
 		string result = Render(ts =>
 			ts.Interface("I").Field("name", CodeTypes.String).Nullable().EndField().EndInterface()
 		);
 
 		result.ShouldContain("name?: string;");
-	}
 
-	[Fact]
-	public void ClassFieldIsNullable()
-	{
-		string result = Render(ts =>
+		string result2 = Render(ts =>
 			ts.Class("C").Field("name", CodeTypes.String).Nullable().EndField().EndClass()
 		);
 
-		result.ShouldContain("name?: string;");
+		result2.ShouldContain("name?: string;");
 	}
 
 	[Fact]
-	public void ClassPropertyIsNullable()
-	{
-		string result = Render(ts =>
-			ts.Class("C").Property("name", CodeTypes.String).Nullable().EndProperty().EndClass()
-		);
-
-		result.ShouldContain("name?: string;");
-	}
-
-	[Fact]
-	public void TopLevelPropertyIsNullable()
-	{
-		string result = Render(ts =>
-			ts.Property("name", CodeTypes.String).Nullable().EndProperty()
-		);
-
-		result.ShouldContain("let name?: string;");
-	}
-
-	[Fact]
-	public void MethodParameterIsNullable()
+	public void ParameterIsNullable()
 	{
 		string result = Render(ts =>
 			ts.Class("C")
@@ -79,6 +67,17 @@ public sealed class TypeScriptNullableTest
 		);
 
 		result.ShouldContain("greet(name?: string) {");
+
+		string result2 = Render(ts =>
+			ts.Interface("I")
+				.Method("greet")
+				.Parameter("name", CodeTypes.String)
+				.Nullable()
+				.EndMethod()
+				.EndInterface()
+		);
+
+		result2.ShouldContain("greet(name?: string);");
 	}
 
 	[Fact]
@@ -95,21 +94,6 @@ public sealed class TypeScriptNullableTest
 		);
 
 		result.ShouldContain("greet(name?: string = \"world\") {");
-	}
-
-	[Fact]
-	public void InterfaceMethodParameterIsNullable()
-	{
-		string result = Render(ts =>
-			ts.Interface("I")
-				.Method("greet")
-				.Parameter("name", CodeTypes.String)
-				.Nullable()
-				.EndMethod()
-				.EndInterface()
-		);
-
-		result.ShouldContain("greet(name?: string);");
 	}
 
 	[Fact]

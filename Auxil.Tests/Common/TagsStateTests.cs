@@ -51,7 +51,7 @@ public sealed class TagsStateTests
 	}
 
 	[Fact]
-	public void ToArray_IsInFirstAddedOrder_EvenAfterRemovalsAndReAdds()
+	public void ToArray()
 	{
 		Tags<string> tags = Tags<string>.Unique();
 		string[] names = ["c", "a", "d", "b", "e"];
@@ -65,23 +65,19 @@ public sealed class TagsStateTests
 
 		tags.ToArray().ShouldBe(["c", "b", "e", "d", "f", "a"]);
 		tags.DistinctCount.ShouldBe(6);
-	}
 
-	[Fact]
-	public void ToArray_AfterManyChanges_StillFollowsInsertionOrder()
-	{
-		Tags<int> tags = Tags<int>.Unique();
-		Enumerable.Range(0, 200).ToList().ForEach(number => tags.Add(number));
+		Tags<int> tags2 = Tags<int>.Unique();
+		Enumerable.Range(0, 200).ToList().ForEach(number => tags2.Add(number));
 		Enumerable
 			.Range(0, 200)
 			.Where(number => number % 3 == 0)
 			.ToList()
-			.ForEach(number => tags.Remove(number));
+			.ForEach(number => tags2.Remove(number));
 		Enumerable
 			.Range(0, 200)
 			.Where(number => number % 6 == 0)
 			.ToList()
-			.ForEach(number => tags.Add(number));
+			.ForEach(number => tags2.Add(number));
 
 		int[] expected =
 		[
@@ -89,7 +85,7 @@ public sealed class TagsStateTests
 			.. Enumerable.Range(0, 200).Where(number => number % 6 == 0),
 		];
 
-		tags.ToArray().ShouldBe(expected);
+		tags2.ToArray().ShouldBe(expected);
 	}
 
 	[Fact]
@@ -106,7 +102,7 @@ public sealed class TagsStateTests
 	}
 
 	[Fact]
-	public void ToState_RoundTrips_WithCountsOrderAndStackability()
+	public void ToState()
 	{
 		Tags<string> tags = Tags<string>.Stackable();
 		tags.Add("b");
@@ -119,56 +115,44 @@ public sealed class TagsStateTests
 		loaded.IsStackable.ShouldBeTrue();
 		loaded.Count("b").ShouldBe(2);
 		loaded.ToArray().ShouldBe(["b", "a", "c"]);
-	}
 
-	[Fact]
-	public void ToState_AfterJson_IsTheSame()
-	{
-		Tags<string> tags = Tags<string>.Stackable();
-		tags.Add("x");
-		tags.Add("y");
-		tags.Add("x");
+		Tags<string> tags2 = Tags<string>.Stackable();
+		tags2.Add("x");
+		tags2.Add("y");
+		tags2.Add("x");
 
-		string json = Json.Serialize(tags.ToState(), Compact);
+		string json = Json.Serialize(tags2.ToState(), Compact);
 		TagsState<string>? state = Json.Deserialize<TagsState<string>>(json);
 
 		state.ShouldNotBeNull();
 		json.ShouldBe(
 			"{\"IsStackable\":true,\"Entries\":[{\"Tag\":\"x\",\"Count\":2},{\"Tag\":\"y\",\"Count\":1}]}"
 		);
-		Tags<string>.FromState(state).ToState().ShouldBe(tags.ToState(), new TagsStateComparer());
+		Tags<string>.FromState(state).ToState().ShouldBe(tags2.ToState(), new TagsStateComparer());
 	}
 
 	[Fact]
-	public void FromState_UniqueWithACountAboveOne_Throws()
+	public void FromState()
 	{
 		TagsState<string> state = new(false, [new TagCount<string>("a", 2)]);
 
 		Should
 			.Throw<ArgumentException>(() => Tags<string>.FromState(state))
 			.Message.ShouldContain("exactly 1");
-	}
 
-	[Fact]
-	public void FromState_ZeroCount_Throws()
-	{
-		TagsState<string> state = new(true, [new TagCount<string>("a", 0)]);
+		TagsState<string> state2 = new(true, [new TagCount<string>("a", 0)]);
 
 		Should
-			.Throw<ArgumentException>(() => Tags<string>.FromState(state))
+			.Throw<ArgumentException>(() => Tags<string>.FromState(state2))
 			.Message.ShouldContain("at least 1");
-	}
 
-	[Fact]
-	public void FromState_TagListedTwice_Throws()
-	{
-		TagsState<string> state = new(
+		TagsState<string> state3 = new(
 			true,
 			[new TagCount<string>("a", 1), new TagCount<string>("a", 1)]
 		);
 
 		Should
-			.Throw<ArgumentException>(() => Tags<string>.FromState(state))
+			.Throw<ArgumentException>(() => Tags<string>.FromState(state3))
 			.Message.ShouldContain("listed twice");
 	}
 }

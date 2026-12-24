@@ -71,128 +71,114 @@ public sealed class TemplateGrammarConsistencyTests
 		Unrenderable(code).ShouldBeEmpty("Listed members that fail to render");
 
 	[Fact]
-	public void Parse_WrongKindErrorListsEveryValidMember() =>
+	public void Parse()
+	{
 		MissingFromFirstError("en", null, WrongKindCases)
 			.ShouldBeEmpty("Wrong-kind errors that do not list every valid member");
-
-	[Fact]
-	public void Parse_WrongLanguageErrorListsEveryValidMember() =>
 		MissingFromFirstError("fr", Languages.French, WrongLanguageCases)
 			.ShouldBeEmpty("Wrong-language errors that do not list every valid member");
-
-	[Theory]
-	[InlineData("en")]
-	[InlineData("fr")]
-	[InlineData("de")]
-	[InlineData("ru")]
-	[InlineData("el")]
-	[InlineData("ja")]
-	[InlineData("ko")]
-	[InlineData("zh")]
-	public void Render_NumberMembersNeverThrowOnAnyNumberInAnyLanguage(string code)
-	{
-		TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
-		Template[] templates =
-		[
-			.. GrammarKit
-				.Valid(schema, "n")
-				.Select(usage => Template.Parse($"{{n.{usage}}}", schema)),
-		];
-		TemplateValues values = GrammarKit.Values(schema);
-
-		Numbers
-			.Select(number => values.Set("n", number))
-			.SelectMany(_ => templates.Select(template => template.Render(values)))
-			.ShouldAllBe(text => !text.Contains("NaN") && !text.Contains('{'));
 	}
 
 	[Fact]
-	public void Render_PluralWithACountNeverThrowsOnAnyCount()
+	public void Render()
 	{
-		TemplateSchema schema = GrammarKit.Schema();
-		Template template = Template.Parse("{item.plural(count)}", schema);
-		TemplateValues values = GrammarKit.Values(schema);
+		Cases.Each(
+			(string code) =>
+			{
+				TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
+				Template[] templates =
+				[
+					.. GrammarKit
+						.Valid(schema, "n")
+						.Select(usage => Template.Parse($"{{n.{usage}}}", schema)),
+				];
+				TemplateValues values = GrammarKit.Values(schema);
+
+				Numbers
+					.Select(number => values.Set("n", number))
+					.SelectMany(_ => templates.Select(template => template.Render(values)))
+					.ShouldAllBe(text => !text.Contains("NaN") && !text.Contains('{'));
+			},
+			["en", "fr", "de", "ru", "el", "ja", "ko", "zh"]
+		);
+
+		TemplateSchema schema2 = GrammarKit.Schema();
+		Template template2 = Template.Parse("{item.plural(count)}", schema2);
+		TemplateValues values2 = GrammarKit.Values(schema2);
 
 		Numbers
-			.Select(number => template.Render(values.Set("count", number)))
+			.Select(number => template2.Render(values2.Set("count", number)))
 			.ShouldAllBe(text => text.StartsWith("old lantern", StringComparison.Ordinal));
-	}
 
-	[Theory]
-	[InlineData("en")]
-	[InlineData("fr")]
-	[InlineData("ko")]
-	[InlineData("ru")]
-	public void Render_TextAndPersonMembersNeverThrowOnAnyText(string code)
-	{
-		TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
-		Template[] templates =
-		[
-			.. new[] { "item", "target", "tie" }.SelectMany(slot =>
-				GrammarKit
-					.Valid(schema, slot)
-					.Select(usage => Template.Parse($"{{{slot}.{usage}}}", schema))
-			),
-		];
-		TemplateValues values = GrammarKit.Values(schema);
+		Cases.Each(
+			(string code) =>
+			{
+				TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
+				Template[] templates =
+				[
+					.. new[] { "item", "target", "tie" }.SelectMany(slot =>
+						GrammarKit
+							.Valid(schema, slot)
+							.Select(usage => Template.Parse($"{{{slot}.{usage}}}", schema))
+					),
+				];
+				TemplateValues values = GrammarKit.Values(schema);
 
-		Texts
-			.Select(text => GrammarKit.SetPerson(values.Set("item", text), "target", text))
-			.SelectMany(_ => templates.Select(template => template.Render(values)))
-			.ShouldAllBe(text => !text.Contains("NaN") && !text.Contains('{'));
-	}
+				Texts
+					.Select(text => GrammarKit.SetPerson(values.Set("item", text), "target", text))
+					.SelectMany(_ => templates.Select(template => template.Render(values)))
+					.ShouldAllBe(text => !text.Contains("NaN") && !text.Contains('{'));
+			},
+			["en", "fr", "ko", "ru"]
+		);
 
-	[Theory]
-	[InlineData("en")]
-	[InlineData("fr")]
-	[InlineData("de")]
-	[InlineData("ja")]
-	[InlineData("zh")]
-	public void Render_NounMembersNeverThrowOnAnyNounAndCount(string code)
-	{
-		TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
-		Template[] templates =
-		[
-			.. new[] { "noun", "target", "n", "count" }.SelectMany(slot =>
-				GrammarKit
-					.Valid(schema, slot)
-					.Select(usage => Template.Parse($"{{{slot}.{usage}}}", schema))
-			),
-		];
-		TemplateValues values = GrammarKit.Values(schema);
-		Noun[] nouns =
-		[
-			new(""),
-			new("x"),
-			new("Ünï", Gender.Feminine),
-			new("Wolf", Gender.Neuter, "Wölfe", "匹", true),
-			new("loup", Gender.Masculine, ""),
-		];
+		Cases.Each(
+			(string code) =>
+			{
+				TemplateSchema schema = GrammarKit.Schema(Languages.Get(code));
+				Template[] templates =
+				[
+					.. new[] { "noun", "target", "n", "count" }.SelectMany(slot =>
+						GrammarKit
+							.Valid(schema, slot)
+							.Select(usage => Template.Parse($"{{{slot}.{usage}}}", schema))
+					),
+				];
+				TemplateValues values = GrammarKit.Values(schema);
+				Noun[] nouns =
+				[
+					new(""),
+					new("x"),
+					new("Ünï", Gender.Feminine),
+					new("Wolf", Gender.Neuter, "Wölfe", "匹", true),
+					new("loup", Gender.Masculine, ""),
+				];
 
-		nouns
-			.SelectMany(noun =>
-				Numbers.Select(number => values.Noun("noun", noun).Set("count", number))
-			)
-			.SelectMany(_ => templates.Select(template => template.Render(values)))
-			.ShouldAllBe(text => !text.Contains("NaN") && !text.Contains('{'));
+				nouns
+					.SelectMany(noun =>
+						Numbers.Select(number => values.Noun("noun", noun).Set("count", number))
+					)
+					.SelectMany(_ => templates.Select(template => template.Render(values)))
+					.ShouldAllBe(text => !text.Contains("NaN") && !text.Contains('{'));
+			},
+			["en", "fr", "de", "ja", "zh"]
+		);
 	}
 
 	[Fact]
-	public void Check_ALibraryOfEveryMemberChecksWithoutThrowing()
+	public void Check()
 	{
 		TemplateLibrary library = EveryMemberLibrary();
 
 		library.Validate().Where(error => error.Severity == TemplateSeverity.Error).ShouldBeEmpty();
 		TemplateCheck.Run(library).Where(issue => issue.Code == "C002").ShouldBeEmpty();
-	}
 
-	[Fact]
-	public void Check_EveryMemberHasAUsageThatNamesIt() =>
 		TemplateGrammar
 			.Members.Select(member =>
 				member.Usages.All(usage => TemplateMembers.NameOf(usage) == member.Name)
 			)
 			.ShouldAllBe(named => named);
+	}
 
 	private static TemplateLibrary EveryMemberLibrary()
 	{

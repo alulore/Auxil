@@ -12,7 +12,7 @@ public sealed class GDScriptNestingTest
 	}
 
 	[Fact]
-	public void InnerClassInsideClass()
+	public void InsideClass()
 	{
 		string result = Render(gd =>
 			gd.Class("Outer")
@@ -36,6 +36,41 @@ public sealed class GDScriptNestingTest
 			""";
 
 		result.ShouldBe(expected);
+
+		string result2 = Render(gd =>
+			gd.Class("Character")
+				.Enum("Direction")
+				.Member("NORTH")
+				.Member("SOUTH")
+				.EndEnum()
+				.EndClass()
+		);
+
+		const string expected2 = """
+			class Character:
+			    enum Direction {
+			        NORTH,
+			        SOUTH
+			    }
+			""";
+
+		result2.ShouldBe(expected2);
+
+		string result3 = Render(gd =>
+			gd.Class("C")
+				.Comment("A note about the class")
+				.Field("x", CodeTypes.Int)
+				.EndField()
+				.EndClass()
+		);
+
+		const string expected3 = """
+			class C:
+			    # A note about the class
+			    var x: int
+			""";
+
+		result3.ShouldBe(expected3);
 	}
 
 	[Fact]
@@ -65,29 +100,6 @@ public sealed class GDScriptNestingTest
 	}
 
 	[Fact]
-	public void EnumInsideClass()
-	{
-		string result = Render(gd =>
-			gd.Class("Character")
-				.Enum("Direction")
-				.Member("NORTH")
-				.Member("SOUTH")
-				.EndEnum()
-				.EndClass()
-		);
-
-		const string expected = """
-			class Character:
-			    enum Direction {
-			        NORTH,
-			        SOUTH
-			    }
-			""";
-
-		result.ShouldBe(expected);
-	}
-
-	[Fact]
 	public void InterfaceInsideClassIsSkippedWithWarning()
 	{
 		CodeBuilder<GDScript> gd = new();
@@ -99,26 +111,6 @@ public sealed class GDScriptNestingTest
 		string result = gd.Render().Trim();
 		result.ShouldBe("class C:\n    pass");
 		gd.Warnings.ShouldContain("Interfaces are not supported in GDScript; skipped.");
-	}
-
-	[Fact]
-	public void CommentInsideClass()
-	{
-		string result = Render(gd =>
-			gd.Class("C")
-				.Comment("A note about the class")
-				.Field("x", CodeTypes.Int)
-				.EndField()
-				.EndClass()
-		);
-
-		const string expected = """
-			class C:
-			    # A note about the class
-			    var x: int
-			""";
-
-		result.ShouldBe(expected);
 	}
 
 	[Fact]

@@ -5,78 +5,82 @@ namespace Auxil.Tests.Language;
 /// <summary>The generated Unicode property tables and CLDR lists.</summary>
 public sealed class BreakDataTests
 {
-	[Theory]
-	[InlineData('a', "ALetter")]
-	[InlineData('5', "Numeric")]
-	[InlineData('\'', "SingleQuote")]
-	[InlineData('"', "DoubleQuote")]
-	[InlineData('.', "MidNumLet")]
-	[InlineData(',', "MidNum")]
-	[InlineData(':', "MidLetter")]
-	[InlineData('_', "ExtendNumLet")]
-	[InlineData(' ', "WSegSpace")]
-	[InlineData('\n', "LF")]
-	[InlineData('’', "MidNumLet")]
-	[InlineData('א', "HebrewLetter")]
-	[InlineData('ア', "Katakana")]
-	[InlineData('‍', "ZWJ")]
-	[InlineData('-', "Other")]
-	[InlineData('一', "Other")]
-	public void WordBreakTable_ClassifiesCodePoints(char value, string expected) =>
-		((WordBreakClass)(WordBreakTable.Of(value) & ~WordBreakTable.FLAG))
-			.ToString()
-			.ShouldBe(expected);
-
 	[Fact]
-	public void WordBreakTable_ClassifiesAtTheTopOfUnicode() =>
+	public void WordBreakTable_Works()
+	{
+		Cases.Each(
+			(char value, string expected) =>
+				((WordBreakClass)(WordBreakTable.Of(value) & ~WordBreakTable.FLAG))
+					.ToString()
+					.ShouldBe(expected),
+			[
+				('a', "ALetter"),
+				('5', "Numeric"),
+				('\'', "SingleQuote"),
+				('"', "DoubleQuote"),
+				('.', "MidNumLet"),
+				(',', "MidNum"),
+				(':', "MidLetter"),
+				('_', "ExtendNumLet"),
+				(' ', "WSegSpace"),
+				('\n', "LF"),
+				('’', "MidNumLet"),
+				('א', "HebrewLetter"),
+				('ア', "Katakana"),
+				('‍', "ZWJ"),
+				('-', "Other"),
+				('一', "Other"),
+			]
+		);
+
 		WordBreakTable.Of(0x10ffff).ShouldBe((byte)0);
-
-	[Fact]
-	public void WordBreakTable_ClassifiesSupplementaryCodePoints() =>
 		((WordBreakClass)(WordBreakTable.Of(0x1f1e6) & ~WordBreakTable.FLAG)).ShouldBe(
 			WordBreakClass.RegionalIndicator
 		);
-
-	[Fact]
-	public void WordBreakTable_FlagsPictographs() =>
 		(WordBreakTable.Of(0x1f600) & WordBreakTable.FLAG).ShouldBe(WordBreakTable.FLAG);
+		(WordBreakTable.Of('a') & WordBreakTable.FLAG).ShouldBe(0);
+	}
 
 	[Fact]
-	public void WordBreakTable_DoesNotFlagLetters() =>
-		(WordBreakTable.Of('a') & WordBreakTable.FLAG).ShouldBe(0);
+	public void SentenceBreakTable_ClassifiesCodePoints() =>
+		Cases.Each(
+			(char value, string expected) =>
+				((SentenceBreakClass)SentenceBreakTable.Of(value)).ToString().ShouldBe(expected),
+			[
+				('.', "ATerm"),
+				('?', "STerm"),
+				('a', "Lower"),
+				('A', "Upper"),
+				(' ', "Sp"),
+				('"', "Close"),
+				('5', "Numeric"),
+				('-', "SContinue"),
+				('一', "OLetter"),
+				('\x2029', "Sep"),
+			]
+		);
 
-	[Theory]
-	[InlineData('.', "ATerm")]
-	[InlineData('?', "STerm")]
-	[InlineData('a', "Lower")]
-	[InlineData('A', "Upper")]
-	[InlineData(' ', "Sp")]
-	[InlineData('"', "Close")]
-	[InlineData('5', "Numeric")]
-	[InlineData('-', "SContinue")]
-	[InlineData('一', "OLetter")]
-	[InlineData('\x2029', "Sep")]
-	public void SentenceBreakTable_ClassifiesCodePoints(char value, string expected) =>
-		((SentenceBreakClass)SentenceBreakTable.Of(value)).ToString().ShouldBe(expected);
+	[Fact]
+	public void SentenceSuppressions_Works()
+	{
+		Cases.Each(
+			(string code, string abbreviation) =>
+				SentenceSuppressions.For(code).ShouldContain(abbreviation),
+			[
+				("en", "Mr."),
+				("en", "Dr."),
+				("en", "e.g."),
+				("de", "z.B."),
+				("fr", "M."),
+				("ru", "ул."),
+			]
+		);
 
-	[Theory]
-	[InlineData("en", "Mr.")]
-	[InlineData("en", "Dr.")]
-	[InlineData("en", "e.g.")]
-	[InlineData("de", "z.B.")]
-	[InlineData("fr", "M.")]
-	[InlineData("ru", "ул.")]
-	public void SentenceSuppressions_HoldTheCommonAbbreviations(string code, string abbreviation) =>
-		SentenceSuppressions.For(code).ShouldContain(abbreviation);
-
-	[Theory]
-	[InlineData("ko")]
-	[InlineData("ja")]
-	[InlineData("zh")]
-	[InlineData("el")]
-	[InlineData("xx")]
-	public void SentenceSuppressions_AreEmptyWhereCldrHasNone(string code) =>
-		SentenceSuppressions.For(code).ShouldBeEmpty();
+		Cases.Each(
+			(string code) => SentenceSuppressions.For(code).ShouldBeEmpty(),
+			["ko", "ja", "zh", "el", "xx"]
+		);
+	}
 
 	[Fact]
 	public void EnglishStopWords_AreSortedLowerCaseAndHaveTheCommonOnes()

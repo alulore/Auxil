@@ -8,7 +8,7 @@ public sealed class DiceTests
 	private const int SAMPLES = 50_000;
 
 	[Fact]
-	public void Range_RollsEveryFaceEvenly()
+	public void Range()
 	{
 		Dice dice = new Seed(1).Dice();
 
@@ -18,25 +18,17 @@ public sealed class DiceTests
 		Enumerable
 			.Range(1, 6)
 			.ShouldAllBe(face => Math.Abs(rolls.Count(r => r == face) - 10_000) <= 500);
-	}
 
-	[Fact]
-	public void Range_SingleValueRangeAlwaysReturnsMin()
-	{
-		Dice dice = new Seed(1).Dice();
+		Dice dice2 = new Seed(1).Dice();
 
-		Draw(50, () => dice.Range(5, 6)).ShouldAllBe(r => r == 5);
-		Draw(50, () => dice.Range(5L, 6L)).ShouldAllBe(r => r == 5L);
-	}
+		Draw(50, () => dice2.Range(5, 6)).ShouldAllBe(r => r == 5);
+		Draw(50, () => dice2.Range(5L, 6L)).ShouldAllBe(r => r == 5L);
 
-	[Fact]
-	public void Range_EmptyIntRangeThrows()
-	{
-		Dice dice = new Seed(1).Dice();
+		Dice dice3 = new Seed(1).Dice();
 
-		Should.Throw<ArgumentOutOfRangeException>(() => dice.Range(5, 5));
-		Should.Throw<ArgumentOutOfRangeException>(() => dice.Range(6, 5));
-		Should.Throw<ArgumentOutOfRangeException>(() => dice.Range(6L, 5L));
+		Should.Throw<ArgumentOutOfRangeException>(() => dice3.Range(5, 5));
+		Should.Throw<ArgumentOutOfRangeException>(() => dice3.Range(6, 5));
+		Should.Throw<ArgumentOutOfRangeException>(() => dice3.Range(6L, 5L));
 	}
 
 	[Fact]
@@ -48,18 +40,14 @@ public sealed class DiceTests
 		Should.Throw<ArgumentOutOfRangeException>(() => dice.Range(0.0, double.PositiveInfinity));
 		Should.Throw<ArgumentOutOfRangeException>(() => dice.Range(double.NaN, 1.0));
 		Should.Throw<ArgumentOutOfRangeException>(() => dice.Range(0f, float.NaN));
-	}
 
-	[Fact]
-	public void Range_HugeLongSpanReachesBothSigns()
-	{
-		Dice dice = new Seed(2).Dice();
+		Dice dice2 = new Seed(2).Dice();
 
-		long[] values = Draw(1_000, () => dice.Range(long.MinValue, long.MaxValue));
+		long[] values = Draw(1_000, () => dice2.Range(long.MinValue, long.MaxValue));
 
 		values.ShouldContain(v => v < 0);
 		values.ShouldContain(v => v > 0);
-		dice.Range(int.MinValue, int.MaxValue).ShouldBeInRange(int.MinValue, int.MaxValue - 1);
+		dice2.Range(int.MinValue, int.MaxValue).ShouldBeInRange(int.MinValue, int.MaxValue - 1);
 	}
 
 	[Fact]
@@ -81,26 +69,22 @@ public sealed class DiceTests
 	}
 
 	[Fact]
-	public void Chance_ZeroNeverAndOneAlways()
+	public void Chance()
 	{
 		Dice dice = new Seed(5).Dice();
 
 		Draw(1_000, () => dice.Chance(0)).ShouldAllBe(hit => !hit);
 		Draw(1_000, () => dice.Chance(1)).ShouldAllBe(hit => hit);
+
+		Dice dice2 = new Seed(5).Dice();
+
+		Should.Throw<ArgumentOutOfRangeException>(() => dice2.Chance(-0.1));
+		Should.Throw<ArgumentOutOfRangeException>(() => dice2.Chance(1.1));
+		Should.Throw<ArgumentOutOfRangeException>(() => dice2.Chance(double.NaN));
 	}
 
 	[Fact]
-	public void Chance_InvalidProbabilityThrows()
-	{
-		Dice dice = new Seed(5).Dice();
-
-		Should.Throw<ArgumentOutOfRangeException>(() => dice.Chance(-0.1));
-		Should.Throw<ArgumentOutOfRangeException>(() => dice.Chance(1.1));
-		Should.Throw<ArgumentOutOfRangeException>(() => dice.Chance(double.NaN));
-	}
-
-	[Fact]
-	public void Bell_HasMeanAndSpreadAndIsBounded()
+	public void Bell()
 	{
 		Dice dice = new Seed(6).Dice();
 
@@ -111,6 +95,17 @@ public sealed class DiceTests
 		mean.ShouldBe(0.0, 0.02);
 		deviation.ShouldBe(1.0, 0.05);
 		maxAbs.ShouldBeLessThanOrEqualTo(6.0);
+
+		Dice dice2 = new Seed(8).Dice();
+
+		dice2.Bell(12.5, 0).ShouldBe(12.5);
+		dice2.Bell(12.5f, 0f).ShouldBe(12.5f);
+
+		Dice dice3 = new Seed(8).Dice();
+
+		Should.Throw<ArgumentOutOfRangeException>(() => dice3.Bell(0, -1));
+		Should.Throw<ArgumentOutOfRangeException>(() => dice3.Bell(0, double.NaN));
+		Should.Throw<ArgumentOutOfRangeException>(() => dice3.Bell(0f, float.PositiveInfinity));
 	}
 
 	[Fact]
@@ -125,25 +120,6 @@ public sealed class DiceTests
 		mean.ShouldBe(0.0, 0.02);
 		deviation.ShouldBe(1.0, 0.05);
 		maxAbs.ShouldBeLessThanOrEqualTo(6.0);
-	}
-
-	[Fact]
-	public void Bell_ZeroSpreadReturnsMean()
-	{
-		Dice dice = new Seed(8).Dice();
-
-		dice.Bell(12.5, 0).ShouldBe(12.5);
-		dice.Bell(12.5f, 0f).ShouldBe(12.5f);
-	}
-
-	[Fact]
-	public void Bell_BadSpreadThrows()
-	{
-		Dice dice = new Seed(8).Dice();
-
-		Should.Throw<ArgumentOutOfRangeException>(() => dice.Bell(0, -1));
-		Should.Throw<ArgumentOutOfRangeException>(() => dice.Bell(0, double.NaN));
-		Should.Throw<ArgumentOutOfRangeException>(() => dice.Bell(0f, float.PositiveInfinity));
 	}
 
 	[Fact]
@@ -176,41 +152,33 @@ public sealed class DiceTests
 	}
 
 	[Fact]
-	public void Weighted_NeverPicksZeroWeight()
+	public void Weighted()
 	{
 		Dice dice = new Seed(11).Dice();
 		string[] items = ["zero", "common", "rare", "zero2"];
 
 		Draw(10_000, () => dice.Weighted(items, Weight))
 			.ShouldAllBe(item => item == "common" || item == "rare");
-	}
 
-	[Fact]
-	public void Weighted_FollowsTheWeightRatio()
-	{
-		Dice dice = new Seed(12).Dice();
-		string[] items = ["zero", "common", "rare", "zero2"];
+		Dice dice2 = new Seed(12).Dice();
+		string[] items2 = ["zero", "common", "rare", "zero2"];
 
-		string[] picks = Draw(10_000, () => dice.Weighted(items, Weight));
+		string[] picks = Draw(10_000, () => dice2.Weighted(items2, Weight));
 
 		(picks.Count(item => item == "common") / 10_000.0).ShouldBe(0.75, 0.02);
+
+		Dice dice3 = new Seed(12).Dice();
+		int[] items3 = [1, 2];
+
+		Should.Throw<ArgumentException>(() => dice3.Weighted(items3, _ => 0));
+		Should.Throw<ArgumentException>(() => dice3.Weighted(items3, i => i == 1 ? -1 : 2));
+		Should.Throw<ArgumentException>(() => dice3.Weighted(items3, _ => double.NaN));
+		Should.Throw<ArgumentException>(() => dice3.Weighted(items3, _ => double.PositiveInfinity));
+		Should.Throw<ArgumentException>(() => dice3.Weighted(Array.Empty<int>(), _ => 1));
 	}
 
 	[Fact]
-	public void Weighted_InvalidInputThrows()
-	{
-		Dice dice = new Seed(12).Dice();
-		int[] items = [1, 2];
-
-		Should.Throw<ArgumentException>(() => dice.Weighted(items, _ => 0));
-		Should.Throw<ArgumentException>(() => dice.Weighted(items, i => i == 1 ? -1 : 2));
-		Should.Throw<ArgumentException>(() => dice.Weighted(items, _ => double.NaN));
-		Should.Throw<ArgumentException>(() => dice.Weighted(items, _ => double.PositiveInfinity));
-		Should.Throw<ArgumentException>(() => dice.Weighted(Array.Empty<int>(), _ => 1));
-	}
-
-	[Fact]
-	public void Shuffle_IsAPermutationAndRepeatable()
+	public void Shuffle()
 	{
 		List<int> original = [.. Enumerable.Range(0, 50)];
 		List<int> a = [.. original];
@@ -222,23 +190,15 @@ public sealed class DiceTests
 		a.Order().ShouldBe(original);
 		a.ShouldBe(b);
 		a.ShouldNotBe(original);
-	}
 
-	[Fact]
-	public void Shuffle_DifferentSeedGivesDifferentOrder()
-	{
-		List<int> a = [.. Enumerable.Range(0, 50)];
-		List<int> other = [.. a];
+		List<int> a2 = [.. Enumerable.Range(0, 50)];
+		List<int> other = [.. a2];
 
-		new Seed(13).Dice().Shuffle(a);
+		new Seed(13).Dice().Shuffle(a2);
 		new Seed(14).Dice().Shuffle(other);
 
-		a.ShouldNotBe(other);
-	}
+		a2.ShouldNotBe(other);
 
-	[Fact]
-	public void Shuffle_SpanMatchesList()
-	{
 		List<int> list = [.. Enumerable.Range(0, 50)];
 		int[] array = [.. list];
 
@@ -249,7 +209,7 @@ public sealed class DiceTests
 	}
 
 	[Fact]
-	public void Pick_ReturnsMembersAndReachesAll()
+	public void Pick()
 	{
 		Dice dice = new Seed(15).Dice();
 		string[] items = ["a", "b", "c"];
@@ -260,19 +220,15 @@ public sealed class DiceTests
 		fromList.ShouldAllBe(item => items.Contains(item));
 		fromSpan.ShouldAllBe(item => items.Contains(item));
 		fromList.Distinct().Count().ShouldBe(3);
+
+		Dice dice2 = new Seed(15).Dice();
+
+		Should.Throw<ArgumentException>(() => dice2.Pick(new List<int>()));
+		Should.Throw<ArgumentException>(() => dice2.Pick(ReadOnlySpan<int>.Empty));
 	}
 
 	[Fact]
-	public void Pick_EmptyThrows()
-	{
-		Dice dice = new Seed(15).Dice();
-
-		Should.Throw<ArgumentException>(() => dice.Pick(new List<int>()));
-		Should.Throw<ArgumentException>(() => dice.Pick(ReadOnlySpan<int>.Empty));
-	}
-
-	[Fact]
-	public void AsRandom_StaysInRange()
+	public void AsRandom()
 	{
 		Random random = new Seed(16).Dice().AsRandom();
 
@@ -281,21 +237,17 @@ public sealed class DiceTests
 		Draw(1_000, random.Next).ShouldAllBe(v => v >= 0 && v < int.MaxValue);
 		Draw(1_000, () => random.NextInt64(100)).ShouldAllBe(v => v >= 0 && v < 100);
 		Draw(1_000, random.NextDouble).ShouldAllBe(v => v >= 0 && v < 1);
-	}
 
-	[Fact]
-	public void AsRandom_AdvancesTheDiceAndMatchesIt()
-	{
 		Dice dice = new Seed(16).Dice();
-		Random random = dice.AsRandom();
+		Random random2 = dice.AsRandom();
 
-		int first = random.Next(1000);
+		int first = random2.Next(1000);
 
 		first.ShouldBe(new Seed(16).Dice().Range(0, 1000));
 		dice.Position.ShouldBeGreaterThan(0UL);
 
 		ulong before = dice.Position;
-		random.NextBytes(new byte[9]);
+		random2.NextBytes(new byte[9]);
 		dice.Position.ShouldBe(before + 2);
 	}
 

@@ -60,7 +60,7 @@ public sealed class ChargesTests
 	}
 
 	[Fact]
-	public void TryUse_WithNoneLeft_ReturnsFalseAndChangesNothing()
+	public void TryUse()
 	{
 		Charges charges = new(2, 1.0, 0.0, start: 0);
 
@@ -69,18 +69,20 @@ public sealed class ChargesTests
 		charges.Available(0.5).ShouldBe(0);
 		charges.NextChargeIn(0.5).ShouldBe(0.5);
 		charges.Available(1.0).ShouldBe(1);
-	}
 
-	[Fact]
-	public void TryUse_MoreThanAvailable_UsesNothing()
-	{
-		Charges charges = new(3, 1.0, 0.0, start: 2);
+		Charges charges2 = new(3, 1.0, 0.0, start: 2);
 
-		charges.TryUse(0.0, 3).ShouldBeFalse();
+		charges2.TryUse(0.0, 3).ShouldBeFalse();
 
-		charges.Available(0.0).ShouldBe(2);
-		charges.TryUse(0.0, 2).ShouldBeTrue();
-		charges.Available(0.0).ShouldBe(0);
+		charges2.Available(0.0).ShouldBe(2);
+		charges2.TryUse(0.0, 2).ShouldBeTrue();
+		charges2.Available(0.0).ShouldBe(0);
+
+		Charges charges3 = new(2, 1.0, 0.0);
+
+		Should.Throw<ArgumentOutOfRangeException>(() => charges3.TryUse(0.0, 0));
+		Should.Throw<ArgumentOutOfRangeException>(() => charges3.TryUse(0.0, 3));
+		Should.Throw<ArgumentOutOfRangeException>(() => charges3.TryUse(double.NaN));
 	}
 
 	[Fact]
@@ -104,40 +106,39 @@ public sealed class ChargesTests
 		charges.NextChargeIn(0.5).ShouldBe(1.0);
 	}
 
-	[Theory]
-	[InlineData(0.1)]
-	[InlineData(0.3)]
-	[InlineData(1.0 / 3.0)]
-	[InlineData(7.0)]
-	public void Recharge_AtEachChargeTime_CountsEveryChargeDespiteRounding(double rechargeTime)
+	[Fact]
+	public void Recharge()
 	{
-		Charges charges = new(40, rechargeTime, 0.0, start: 0);
+		Cases.Each(
+			(double rechargeTime) =>
+			{
+				Charges charges = new(40, rechargeTime, 0.0, start: 0);
 
-		int[] available =
-		[
-			.. Enumerable
-				.Range(1, 40)
-				.Select(k => charges.Available(rechargeTime + ((k - 1) * rechargeTime))),
-		];
+				int[] available =
+				[
+					.. Enumerable
+						.Range(1, 40)
+						.Select(k => charges.Available(rechargeTime + ((k - 1) * rechargeTime))),
+				];
 
-		available.ShouldBe(Enumerable.Range(1, 40));
-	}
+				available.ShouldBe(Enumerable.Range(1, 40));
+			},
+			[0.1, 0.3, 1.0 / 3.0, 7.0]
+		);
 
-	[Theory]
-	[InlineData(2.0999999999999996, 4)]
-	[InlineData(13.999999999999998, 20)]
-	public void Recharge_WhenDivisionRoundsTheWrongWay_StillFollowsTheChargeTimes(
-		double now,
-		int expected
-	)
-	{
-		Charges charges = new(100, 0.7, -0.7, start: 0);
+		Cases.Each(
+			(double now, int expected) =>
+			{
+				Charges charges = new(100, 0.7, -0.7, start: 0);
 
-		charges.Available(now).ShouldBe(expected);
+				charges.Available(now).ShouldBe(expected);
+			},
+			[(2.0999999999999996, 4), (13.999999999999998, 20)]
+		);
 	}
 
 	[Fact]
-	public void Time_GoingBackPastAnEarlierUse_Throws()
+	public void Throws()
 	{
 		Charges charges = new(3, 1.0, 0.0);
 		charges.TryUse(5.0);
@@ -146,6 +147,20 @@ public sealed class ChargesTests
 		Should.Throw<ArgumentOutOfRangeException>(() => charges.TryUse(4.0));
 		Should.Throw<ArgumentOutOfRangeException>(() => charges.Refill(4.0));
 		Should.Throw<ArgumentOutOfRangeException>(() => charges.NextChargeIn(4.0));
+
+		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(0, 1.0, 0.0));
+		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(2, 0.0, 0.0));
+		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(2, double.NaN, 0.0));
+		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(2, 1.0, double.NaN));
+		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(2, 1.0, 0.0, 3));
+		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(2, 1.0, 0.0, -1));
+
+		Should.Throw<ArgumentOutOfRangeException>(() =>
+			Charges.FromState(new ChargesState(3, 1.0, 5, 1.0, 0.0))
+		);
+		Should.Throw<ArgumentOutOfRangeException>(() =>
+			Charges.FromState(new ChargesState(3, 1.0, 1, double.NaN, 0.0))
+		);
 	}
 
 	[Fact]
@@ -160,28 +175,7 @@ public sealed class ChargesTests
 	}
 
 	[Fact]
-	public void Constructor_WithBadArguments_Throws()
-	{
-		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(0, 1.0, 0.0));
-		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(2, 0.0, 0.0));
-		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(2, double.NaN, 0.0));
-		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(2, 1.0, double.NaN));
-		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(2, 1.0, 0.0, 3));
-		Should.Throw<ArgumentOutOfRangeException>(() => new Charges(2, 1.0, 0.0, -1));
-	}
-
-	[Fact]
-	public void TryUse_WithABadCountOrTime_Throws()
-	{
-		Charges charges = new(2, 1.0, 0.0);
-
-		Should.Throw<ArgumentOutOfRangeException>(() => charges.TryUse(0.0, 0));
-		Should.Throw<ArgumentOutOfRangeException>(() => charges.TryUse(0.0, 3));
-		Should.Throw<ArgumentOutOfRangeException>(() => charges.TryUse(double.NaN));
-	}
-
-	[Fact]
-	public void State_RestoresAndContinuesIdentically()
+	public void State()
 	{
 		Charges charges = new(3, 1.0, 0.0);
 		charges.TryUse(0.0, 3);
@@ -194,32 +188,17 @@ public sealed class ChargesTests
 		restored.Available(3.0).ShouldBe(2);
 		restored.Max.ShouldBe(3);
 		restored.RechargeTime.ShouldBe(1.0);
-	}
 
-	[Fact]
-	public void State_SurvivesAJsonRoundTrip()
-	{
-		Charges charges = new(3, 1.0, 0.0);
-		charges.TryUse(0.0, 2);
+		Charges charges2 = new(3, 1.0, 0.0);
+		charges2.TryUse(0.0, 2);
 
-		string json = JsonSerializer.Serialize(charges.ToState());
+		string json = JsonSerializer.Serialize(charges2.ToState());
 		ChargesState? state = JsonSerializer.Deserialize<ChargesState>(json);
-		Charges restored = Charges.FromState(state.ShouldNotBeNull());
+		Charges restored2 = Charges.FromState(state.ShouldNotBeNull());
 
 		json.ShouldBe(
 			"{\"Max\":3,\"RechargeTime\":1,\"Count\":1,\"NextChargeAt\":1,\"SyncedAt\":0}"
 		);
-		restored.Available(1.0).ShouldBe(2);
-	}
-
-	[Fact]
-	public void FromState_WithBadValues_Throws()
-	{
-		Should.Throw<ArgumentOutOfRangeException>(() =>
-			Charges.FromState(new ChargesState(3, 1.0, 5, 1.0, 0.0))
-		);
-		Should.Throw<ArgumentOutOfRangeException>(() =>
-			Charges.FromState(new ChargesState(3, 1.0, 1, double.NaN, 0.0))
-		);
+		restored2.Available(1.0).ShouldBe(2);
 	}
 }

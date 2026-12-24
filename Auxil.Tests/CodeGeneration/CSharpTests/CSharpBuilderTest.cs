@@ -332,7 +332,7 @@ public sealed class CSharpBuilderTest
 	}
 
 	[Fact]
-	public void NullableFieldRendersNullableType()
+	public void RendersNullableType()
 	{
 		string result = Render(cs =>
 			cs.Class("C").Field("count", CodeTypes.Int).Nullable().EndField().EndClass()
@@ -346,10 +346,30 @@ public sealed class CSharpBuilderTest
 			""";
 
 		result.ShouldBe(expected);
+
+		string result2 = Render(cs =>
+			cs.Class("C")
+				.Method("greet")
+				.Parameter("name", CodeTypes.String)
+				.Nullable()
+				.EndMethod()
+				.EndClass()
+		);
+
+		const string expected2 = """
+			class C
+			{
+			    void greet(string? name)
+			    {
+			    }
+			}
+			""";
+
+		result2.ShouldBe(expected2);
 	}
 
 	[Fact]
-	public void NullablePropertyRendersNullableType()
+	public void PropertyRendersNullableType()
 	{
 		string result = Render(cs =>
 			cs.Class("C").Property("name", CodeTypes.String).Nullable().EndProperty().EndClass()
@@ -363,12 +383,8 @@ public sealed class CSharpBuilderTest
 			""";
 
 		result.ShouldBe(expected);
-	}
 
-	[Fact]
-	public void NullableInterfacePropertyRendersNullableType()
-	{
-		string result = Render(cs =>
+		string result2 = Render(cs =>
 			cs.Interface("I")
 				.Property("name", CodeTypes.String)
 				.Nullable()
@@ -376,38 +392,14 @@ public sealed class CSharpBuilderTest
 				.EndInterface()
 		);
 
-		const string expected = """
+		const string expected2 = """
 			interface I
 			{
 			    string? name { get; set; }
 			}
 			""";
 
-		result.ShouldBe(expected);
-	}
-
-	[Fact]
-	public void NullableParameterRendersNullableType()
-	{
-		string result = Render(cs =>
-			cs.Class("C")
-				.Method("greet")
-				.Parameter("name", CodeTypes.String)
-				.Nullable()
-				.EndMethod()
-				.EndClass()
-		);
-
-		const string expected = """
-			class C
-			{
-			    void greet(string? name)
-			    {
-			    }
-			}
-			""";
-
-		result.ShouldBe(expected);
+		result2.ShouldBe(expected2);
 	}
 
 	[Fact]

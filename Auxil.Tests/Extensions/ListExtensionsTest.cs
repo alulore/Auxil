@@ -8,7 +8,7 @@ namespace Auxil.Tests.Extensions;
 public sealed class ListExtensionsTest
 {
 	[Fact]
-	public void GetAndRemove_RemovesTheItemAtTheGivenIndex()
+	public void GetAndRemove()
 	{
 		List<int> list = [1, 2, 3];
 
@@ -16,24 +16,16 @@ public sealed class ListExtensionsTest
 
 		removed.ShouldBe(2);
 		list.ShouldBe(new[] { 1, 3 });
-	}
 
-	[Fact]
-	public void GetAndRemove_RemovesFirstItem()
-	{
-		List<int> list = [1, 2, 3];
+		List<int> list2 = [1, 2, 3];
 
-		list.GetAndRemove(0).ShouldBe(1);
-		list.ShouldBe(new[] { 2, 3 });
-	}
+		list2.GetAndRemove(0).ShouldBe(1);
+		list2.ShouldBe(new[] { 2, 3 });
 
-	[Fact]
-	public void GetAndRemove_RemovesLastItem()
-	{
-		List<int> list = [1, 2, 3];
+		List<int> list3 = [1, 2, 3];
 
-		list.GetAndRemove(2).ShouldBe(3);
-		list.ShouldBe(new[] { 1, 2 });
+		list3.GetAndRemove(2).ShouldBe(3);
+		list3.ShouldBe(new[] { 1, 2 });
 	}
 
 	[Fact]
@@ -45,55 +37,39 @@ public sealed class ListExtensionsTest
 	}
 
 	[Fact]
-	public void RemoveIfExists_RemovesValidIndex()
+	public void RemoveIfExists()
 	{
 		IList list = new List<int> { 1, 2, 3 };
 
 		list.RemoveIfExists(1);
 
 		list.ShouldBe(new[] { 1, 3 });
+
+		IList list2 = new List<int> { 1, 2, 3 };
+
+		list2.RemoveIfExists(-1);
+
+		list2.ShouldBe(new[] { 1, 2, 3 });
+
+		IList list3 = new List<int> { 1, 2, 3 };
+
+		list3.RemoveIfExists(5);
+
+		list3.ShouldBe(new[] { 1, 2, 3 });
 	}
 
 	[Fact]
-	public void RemoveIfExists_IgnoresNegativeIndex()
-	{
-		IList list = new List<int> { 1, 2, 3 };
-
-		list.RemoveIfExists(-1);
-
-		list.ShouldBe(new[] { 1, 2, 3 });
-	}
-
-	[Fact]
-	public void RemoveIfExists_IgnoresIndexOutOfRange()
-	{
-		IList list = new List<int> { 1, 2, 3 };
-
-		list.RemoveIfExists(5);
-
-		list.ShouldBe(new[] { 1, 2, 3 });
-	}
-
-	[Fact]
-	public void Join_WithStringSeparator()
+	public void Join()
 	{
 		List<string> values = ["a", "b", "c"];
 
 		values.Join(", ").ShouldBe("a, b, c");
 		values.Join().ShouldBe("a b c");
-	}
 
-	[Fact]
-	public void Join_WithCharSeparator()
-	{
-		List<string> values = ["a", "b", "c"];
+		List<string> values2 = ["a", "b", "c"];
 
-		values.Join('-').ShouldBe("a-b-c");
-	}
+		values2.Join('-').ShouldBe("a-b-c");
 
-	[Fact]
-	public void Join_SupportsAnyEnumerable()
-	{
 		string[] array = ["x", "y"];
 
 		array.Join('|').ShouldBe("x|y");
@@ -110,28 +86,20 @@ public sealed class ListExtensionsTest
 	}
 
 	[Fact]
-	public void IsEmpty_ReflectsCount()
+	public void IsEmpty()
 	{
 		List<int> list = [];
 
 		list.IsEmpty.ShouldBeTrue();
 		list.Add(1);
 		list.IsEmpty.ShouldBeFalse();
-	}
 
-	[Fact]
-	public void IsEmpty_WorksForDictionaries()
-	{
 		Dictionary<string, int> dictionary = [];
 
 		dictionary.IsEmpty.ShouldBeTrue();
 		dictionary["a"] = 1;
 		dictionary.IsEmpty.ShouldBeFalse();
-	}
 
-	[Fact]
-	public void IsEmpty_WorksForArrays()
-	{
 		int[] array = [];
 
 		array.IsEmpty.ShouldBeTrue();
@@ -150,27 +118,35 @@ public sealed class ListExtensionsTest
 	}
 
 	[Fact]
-	public void PrintContents_EmptyList()
+	public void PrintContents()
 	{
 		List<int> list = [];
 
 		list.PrintContents().ShouldBe("[ ]");
-	}
 
-	[Fact]
-	public void PrintContents_SingleItemList()
-	{
-		List<int> list = [1];
+		List<int> list2 = [1];
 
-		list.PrintContents().ShouldBe("[ 1 ]");
-	}
+		list2.PrintContents().ShouldBe("[ 1 ]");
 
-	[Fact]
-	public void PrintContents_MultipleItemsHorizontal()
-	{
-		List<int> list = [1, 2, 3];
+		List<int> list3 = [1, 2, 3];
 
-		list.PrintContents().ShouldBe("[1, 2, 3]");
+		list3.PrintContents().ShouldBe("[1, 2, 3]");
+
+		Dictionary<string, int> dictionary = [];
+
+		dictionary.PrintContents().ShouldBe("{ }");
+
+		Dictionary<string, int> dictionary2 = new() { ["a"] = 1, ["b"] = 2 };
+
+		dictionary2.PrintContents().ShouldBe("{ a: 1, b: 2 }");
+
+		Dictionary<string, int> dictionary3 = new() { ["a"] = 1, ["b"] = 2 };
+
+		dictionary3.PrintContents(verticalPrint: true).ShouldBe("{\n  a: 1,\n  b: 2\n}");
+
+		HashSet<int> set = [1, 2];
+
+		set.PrintContents().ShouldContain("HashSet");
 	}
 
 	[Fact]
@@ -179,57 +155,30 @@ public sealed class ListExtensionsTest
 		List<int> list = [1, 2];
 
 		list.PrintContents(verticalPrint: true).ShouldBe("[\n  1,\n  2\n]");
-	}
 
-	[Fact]
-	public void PrintContents_NestedList()
-	{
-		List<object> list = [new List<int> { 1, 2 }, 3];
+		List<object> list2 = [new List<int> { 1, 2 }, 3];
 
-		list.PrintContents().ShouldBe("[[1, 2], 3]");
-	}
+		list2.PrintContents().ShouldBe("[[1, 2], 3]");
 
-	[Fact]
-	public void PrintContents_NullElementPrintsNull()
-	{
-		List<object?> list = [null];
+		List<object?> list3 = [null];
 
-		list.PrintContents().ShouldBe("[ NULL ]");
-	}
+		list3.PrintContents().ShouldBe("[ NULL ]");
 
-	[Fact]
-	public void PrintContents_EmptyDictionary()
-	{
-		Dictionary<string, int> dictionary = [];
-
-		dictionary.PrintContents().ShouldBe("{ }");
-	}
-
-	[Fact]
-	public void PrintContents_DictionaryHorizontal()
-	{
-		Dictionary<string, int> dictionary = new() { ["a"] = 1, ["b"] = 2 };
-
-		dictionary.PrintContents().ShouldBe("{ a: 1, b: 2 }");
-	}
-
-	[Fact]
-	public void PrintContents_DictionaryVertical()
-	{
-		Dictionary<string, int> dictionary = new() { ["a"] = 1, ["b"] = 2 };
-
-		dictionary.PrintContents(verticalPrint: true).ShouldBe("{\n  a: 1,\n  b: 2\n}");
-	}
-
-	[Fact]
-	public void PrintContents_DictionaryWithListValue()
-	{
 		Dictionary<string, object> dictionary = new()
 		{
 			["a"] = new List<int> { 1, 2 },
 		};
 
 		dictionary.PrintContents().ShouldBe("{ a: [1, 2] }");
+
+		Dictionary<string, object> dictionary2 = new()
+		{
+			["outer"] = new List<int> { 1, 2 },
+		};
+
+		dictionary2
+			.PrintContents(verticalPrint: true)
+			.ShouldBe("{\n  outer: [\n    1,\n    2\n  ]\n}");
 	}
 
 	[Fact]
@@ -238,19 +187,6 @@ public sealed class ListExtensionsTest
 		List<object> list = [new Dictionary<string, int> { ["a"] = 1 }];
 
 		list.PrintContents().ShouldBe("[ { a: 1 } ]");
-	}
-
-	[Fact]
-	public void PrintContents_NestedDictionaryInVerticalMode()
-	{
-		Dictionary<string, object> dictionary = new()
-		{
-			["outer"] = new List<int> { 1, 2 },
-		};
-
-		dictionary
-			.PrintContents(verticalPrint: true)
-			.ShouldBe("{\n  outer: [\n    1,\n    2\n  ]\n}");
 	}
 
 	[Fact]
@@ -264,53 +200,41 @@ public sealed class ListExtensionsTest
 	}
 
 	[Fact]
-	public void AddIf_AddsWhenConditionIsTrue()
+	public void AddIf()
 	{
 		IList list = new List<int> { 1 };
 
 		list.AddIf(2, condition: true);
 
 		list.ShouldBe(new[] { 1, 2 });
+
+		IList list2 = new List<int> { 1 };
+
+		list2.AddIf(2, condition: false);
+
+		list2.ShouldBe(new[] { 1 });
 	}
 
 	[Fact]
-	public void AddIf_SkipsWhenConditionIsFalse()
-	{
-		IList list = new List<int> { 1 };
-
-		list.AddIf(2, condition: false);
-
-		list.ShouldBe(new[] { 1 });
-	}
-
-	[Fact]
-	public void ReplaceAllIfType_ReplacesMatchingItems()
+	public void ReplaceAllIfType()
 	{
 		IList list = new List<object> { 1, "text", 2 };
 
 		list.ReplaceAllIfType(typeof(int), "number");
 
 		list.ShouldBe(new object[] { "number", "text", "number" });
-	}
 
-	[Fact]
-	public void ReplaceAllIfType_DoesNotReplaceOnDerivedTypes()
-	{
-		IList list = new List<object> { "text" };
+		IList list2 = new List<object> { "text" };
 
-		list.ReplaceAllIfType(typeof(object), "replaced");
+		list2.ReplaceAllIfType(typeof(object), "replaced");
 
-		list.ShouldBe(new object[] { "text" });
-	}
+		list2.ShouldBe(new object[] { "text" });
 
-	[Fact]
-	public void ReplaceAllIfType_NullElementIsNotReplaced()
-	{
-		IList list = new List<object?> { null, 1 };
+		IList list3 = new List<object?> { null, 1 };
 
-		list.ReplaceAllIfType(typeof(int), "x");
+		list3.ReplaceAllIfType(typeof(int), "x");
 
-		list.ShouldBe(new object?[] { null, "x" });
+		list3.ShouldBe(new object?[] { null, "x" });
 	}
 
 	[Fact]
@@ -323,22 +247,15 @@ public sealed class ListExtensionsTest
 		list.ShouldBe(Array.Empty<object>());
 	}
 
-	[Theory]
-	[InlineData(0, true)]
-	[InlineData(-1, false)]
-	[InlineData(3, false)]
-	public void IsIndexValid(int index, bool expected)
-	{
-		List<int> list = [1, 2, 3];
-
-		list.IsIndexValid(index).ShouldBe(expected);
-	}
-
 	[Fact]
-	public void PrintContents_NonListEnumerableFallsBackToString()
-	{
-		HashSet<int> set = [1, 2];
+	public void IsIndexValid() =>
+		Cases.Each(
+			(int index, bool expected) =>
+			{
+				List<int> list = [1, 2, 3];
 
-		set.PrintContents().ShouldContain("HashSet");
-	}
+				list.IsIndexValid(index).ShouldBe(expected);
+			},
+			[(0, true), (-1, false), (3, false)]
+		);
 }

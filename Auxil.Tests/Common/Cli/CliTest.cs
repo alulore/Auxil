@@ -9,26 +9,55 @@ public sealed class CliTest
 	private static string ShellFlag => OperatingSystem.IsWindows() ? "/c" : "-c";
 
 	[Fact]
-	public void Execute_ReturnsZeroExitCodeForSuccessfulCommand()
+	public void Execute()
 	{
 		CliResult result = Echo("hello").Execute();
 
 		result.ExitCode.ShouldBe(0);
 		result.Success.ShouldBeTrue();
 		result.Output.ShouldNotBeEmpty();
+
+		CliResult result2 = Shell().SetArguments([ShellFlag, "exit 3"]).Execute();
+
+		result2.ExitCode.ShouldBe(3);
+		result2.Success.ShouldBeFalse();
+
+		CliResult result3 = EchoToError("oops").Execute();
+
+		result3.ErrorOutput.ShouldContain("oops");
+
+		CliCommand cli = Echo("hello");
+
+		List<string> lines = [];
+		cli.OutputReceived += (_, e) => lines.Add(e.Line);
+
+		cli.Execute();
+
+		lines.ShouldContain(line => line.Contains("hello", StringComparison.Ordinal));
+
+		CliCommand cli2 = EchoToError("oops");
+
+		List<string> lines2 = [];
+		cli2.ErrorOutputReceived += (_, e) => lines2.Add(e.Line);
+
+		cli2.Execute();
+
+		lines2.ShouldContain(line => line.Contains("oops", StringComparison.Ordinal));
+
+		CliCommand cli3 = Echo("hello");
+		List<string> lines3 = [];
+		List<string> errorLines = [];
+		cli3.OutputReceived += (_, e) => lines3.Add(e.Line);
+		cli3.ErrorOutputReceived += (_, e) => errorLines.Add(e.Line);
+
+		cli3.Execute();
+
+		lines3.ShouldBe(["hello"]);
+		errorLines.ShouldBeEmpty();
 	}
 
 	[Fact]
-	public void Execute_ReturnsNonZeroExitCodeForFailingCommand()
-	{
-		CliResult result = Shell().SetArguments([ShellFlag, "exit 3"]).Execute();
-
-		result.ExitCode.ShouldBe(3);
-		result.Success.ShouldBeFalse();
-	}
-
-	[Fact]
-	public async Task ExecuteAsync_ReturnsSameResultsAsSync()
+	public async Task ExecuteAsync()
 	{
 		CliResult sync = await Task.Run(
 			() => Echo("hello").Execute(),
@@ -41,40 +70,19 @@ public sealed class CliTest
 		async.Output.ShouldBe(sync.Output);
 		async.ErrorOutput.ShouldBe(sync.ErrorOutput);
 		async.Output.ShouldBe("hello\n");
-	}
 
-	[Fact]
-	public void Execute_CapturesErrorOutput()
-	{
-		CliResult result = EchoToError("oops").Execute();
+		await Should.ThrowAsync<TimeoutException>(() =>
+			LongRunning()
+				.ExecuteAsync(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken)
+		);
 
-		result.ErrorOutput.ShouldContain("oops");
-	}
+		using CancellationTokenSource cancellation =
+			CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		await cancellation.CancelAsync();
 
-	[Fact]
-	public void Execute_RaisesOutputEvent()
-	{
-		CliCommand cli = Echo("hello");
-
-		List<string> lines = [];
-		cli.OutputReceived += (_, e) => lines.Add(e.Line);
-
-		cli.Execute();
-
-		lines.ShouldContain(line => line.Contains("hello", StringComparison.Ordinal));
-	}
-
-	[Fact]
-	public void Execute_RaisesErrorEvent()
-	{
-		CliCommand cli = EchoToError("oops");
-
-		List<string> lines = [];
-		cli.ErrorOutputReceived += (_, e) => lines.Add(e.Line);
-
-		cli.Execute();
-
-		lines.ShouldContain(line => line.Contains("oops", StringComparison.Ordinal));
+		await Should.ThrowAsync<OperationCanceledException>(() =>
+			LongRunning().ExecuteAsync(TimeSpan.FromSeconds(10), cancellation.Token)
+		);
 	}
 
 	[Fact]
@@ -87,32 +95,13 @@ public sealed class CliTest
 	}
 
 	[Fact]
-	public void Execute_RaisesEventsOnlyForLinesTheProcessWrote()
-	{
-		CliCommand cli = Echo("hello");
-		List<string> lines = [];
-		List<string> errorLines = [];
-		cli.OutputReceived += (_, e) => lines.Add(e.Line);
-		cli.ErrorOutputReceived += (_, e) => errorLines.Add(e.Line);
-
-		cli.Execute();
-
-		lines.ShouldBe(["hello"]);
-		errorLines.ShouldBeEmpty();
-	}
-
-	[Fact]
-	public void SetArguments_WithQuotedArgumentPreservesSpaces()
+	public void SetArguments()
 	{
 		CliResult result = Echo("hello world").Execute();
 
 		result.ExitCode.ShouldBe(0);
 		result.Output.ShouldContain("hello world");
-	}
 
-	[Fact]
-	public void SetArguments_EachOverloadReplacesWhatTheOtherOneSet()
-	{
 		CliResult rawThenList = Shell()
 			.SetArguments($"{ShellFlag} \"exit 3\"")
 			.SetArguments([ShellFlag, "echo yes"])
@@ -156,25 +145,6 @@ public sealed class CliTest
 
 		result.ExitCode.ShouldBe(0);
 		result.Output.ShouldContain("hello");
-	}
-
-	[Fact]
-	public async Task ExecuteAsync_ThrowsTimeoutExceptionWhenProcessExceedsTimeout() =>
-		await Should.ThrowAsync<TimeoutException>(() =>
-			LongRunning()
-				.ExecuteAsync(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken)
-		);
-
-	[Fact]
-	public async Task ExecuteAsync_ThrowsOperationCanceledExceptionWhenCancelled()
-	{
-		using CancellationTokenSource cancellation =
-			CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-		await cancellation.CancelAsync();
-
-		await Should.ThrowAsync<OperationCanceledException>(() =>
-			LongRunning().ExecuteAsync(TimeSpan.FromSeconds(10), cancellation.Token)
-		);
 	}
 
 	private static CliCommand Shell() =>

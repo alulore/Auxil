@@ -9,29 +9,21 @@ namespace Auxil.Tests.Extensions;
 public sealed class StringBuilderExtensionsTest
 {
 	[Fact]
-	public void PeekBack_ReturnsLastCharByDefault()
+	public void PeekBack()
 	{
 		StringBuilder sb = new("hello");
 
 		sb.PeekBack().ShouldBe("o");
-	}
 
-	[Fact]
-	public void PeekBack_ReturnsLastCountChars()
-	{
-		StringBuilder sb = new("hello");
+		StringBuilder sb2 = new("hello");
 
-		sb.PeekBack(2).ShouldBe("lo");
-		sb.PeekBack(5).ShouldBe("hello");
-	}
+		sb2.PeekBack(2).ShouldBe("lo");
+		sb2.PeekBack(5).ShouldBe("hello");
 
-	[Fact]
-	public void PeekBack_ReturnsEmptyWhenCountOutOfRange()
-	{
-		StringBuilder sb = new("hello");
+		StringBuilder sb3 = new("hello");
 
-		sb.PeekBack(6).ShouldBe(string.Empty);
-		sb.PeekBack(0).ShouldBe(string.Empty);
+		sb3.PeekBack(6).ShouldBe(string.Empty);
+		sb3.PeekBack(0).ShouldBe(string.Empty);
 	}
 
 	[Fact]
@@ -94,63 +86,81 @@ public sealed class StringBuilderExtensionsTest
 		sb.Prepend("hello ").ToString().ShouldBe("hello world");
 	}
 
-	[Theory]
-	[InlineData(1, true, "hello")]
-	[InlineData(2, true, "hell")]
-	[InlineData(3, false, "hell")]
-	[InlineData(1, false, "hello\r")]
-	[InlineData(6, true, "")]
-	[InlineData(0, true, "hello\r\n")]
-	[InlineData(8, true, "")]
-	[InlineData(8, false, "")]
-	public void RemoveLast(int count, bool treatEndCharacterAsOne, string expected)
+	[Fact]
+	public void RemoveLast()
 	{
-		StringBuilder sb = new("hello\r\n");
+		Cases.Each(
+			(int count, bool treatEndCharacterAsOne, string expected) =>
+			{
+				StringBuilder sb = new("hello\r\n");
 
-		sb.RemoveLast(count, treatEndCharacterAsOne).ToString().ShouldBe(expected);
-	}
+				sb.RemoveLast(count, treatEndCharacterAsOne).ToString().ShouldBe(expected);
+			},
+			[
+				(1, true, "hello"),
+				(2, true, "hell"),
+				(3, false, "hell"),
+				(1, false, "hello\r"),
+				(6, true, ""),
+				(0, true, "hello\r\n"),
+				(8, true, ""),
+				(8, false, ""),
+			]
+		);
 
-	[Theory]
-	[InlineData("a\r\nbc", 2, "a\r\n")]
-	[InlineData("a\r\nbc", 3, "a")]
-	[InlineData("a\r\nbc", 4, "")]
-	[InlineData("a\r\nbc", 5, "")]
-	[InlineData("\r\n\r\nbc", 2, "\r\n\r\n")]
-	[InlineData("\r\n\r\nbc", 3, "\r\n")]
-	[InlineData("x\r\n\r\n", 1, "x\r\n")]
-	[InlineData("x\r\n\r\n", 2, "x")]
-	[InlineData("a\nbc", 2, "a\n")]
-	[InlineData("a\rbc", 2, "a\r")]
-	[InlineData("", 1, "")]
-	[InlineData("ab\U0001F642", 1, "ab")]
-	[InlineData("abe\u0301", 1, "ab")]
-	[InlineData("a\U0001F468\u200D\U0001F469", 2, "")]
-	public void RemoveLast_CountsLineBreaksOnlyInTheRemovedPart(
-		string text,
-		int count,
-		string expected
-	)
-	{
-		StringBuilder sb = new(text);
+		Cases.Each(
+			(string text, int count, string expected) =>
+			{
+				StringBuilder sb = new(text);
 
-		sb.RemoveLast(count).ToString().ShouldBe(expected);
-	}
+				sb.RemoveLast(count).ToString().ShouldBe(expected);
+			},
+			[
+				("a\r\nbc", 2, "a\r\n"),
+				("a\r\nbc", 3, "a"),
+				("a\r\nbc", 4, ""),
+				("a\r\nbc", 5, ""),
+				("\r\n\r\nbc", 2, "\r\n\r\n"),
+				("\r\n\r\nbc", 3, "\r\n"),
+				("x\r\n\r\n", 1, "x\r\n"),
+				("x\r\n\r\n", 2, "x"),
+				("a\nbc", 2, "a\n"),
+				("a\rbc", 2, "a\r"),
+				("", 1, ""),
+				("ab\U0001F642", 1, "ab"),
+				("abe\u0301", 1, "ab"),
+				("a\U0001F468\u200D\U0001F469", 2, ""),
+			]
+		);
 
-	[Theory]
-	[InlineData("a\r\nbc", 2, true)]
-	[InlineData("a\r\nbc", 2, false)]
-	[InlineData("a\r\nb\r\n", 1, true)]
-	[InlineData("a\r\nb\r\n", 3, true)]
-	[InlineData("a\r\nb\r\n", 3, false)]
-	[InlineData("\r\n\r\n\r\n", 2, true)]
-	[InlineData("abc", 9, true)]
-	public void RemoveLast_MatchesRemoveRight(string text, int count, bool treatEndCharacterAsOne)
-	{
-		StringBuilder sb = new(text);
+		Cases.Each(
+			(string text, int count, bool treatEndCharacterAsOne) =>
+			{
+				StringBuilder sb = new(text);
 
-		sb.RemoveLast(count, treatEndCharacterAsOne)
-			.ToString()
-			.ShouldBe(text.RemoveRight(count, treatEndCharacterAsOne));
+				sb.RemoveLast(count, treatEndCharacterAsOne)
+					.ToString()
+					.ShouldBe(text.RemoveRight(count, treatEndCharacterAsOne));
+			},
+			[
+				("a\r\nbc", 2, true),
+				("a\r\nbc", 2, false),
+				("a\r\nb\r\n", 1, true),
+				("a\r\nb\r\n", 3, true),
+				("a\r\nb\r\n", 3, false),
+				("\r\n\r\n\r\n", 2, true),
+				("abc", 9, true),
+			]
+		);
+
+		StringBuilder sb2 = new(new string('a', 1_000_000));
+
+		RemoveLastRepeatedly(sb2, 1_000).Length.ShouldBe(999_000);
+
+		string cluster = "\U0001F468" + string.Concat(Enumerable.Repeat("‍\U0001F469", 10));
+		StringBuilder sb3 = new("xxxxx" + cluster);
+
+		sb3.RemoveLast().ToString().ShouldBe("xxxxx");
 	}
 
 	private static StringBuilder RemoveLastRepeatedly(StringBuilder sb, int times)
@@ -161,22 +171,5 @@ public sealed class StringBuilderExtensionsTest
 		}
 
 		return sb;
-	}
-
-	[Fact]
-	public void RemoveLast_OnAMillionCharacters_RemovesOneAtATime()
-	{
-		StringBuilder sb = new(new string('a', 1_000_000));
-
-		RemoveLastRepeatedly(sb, 1_000).Length.ShouldBe(999_000);
-	}
-
-	[Fact]
-	public void RemoveLast_RemovesAWholeClusterThatStartsBeforeTheWindow()
-	{
-		string cluster = "\U0001F468" + string.Concat(Enumerable.Repeat("‍\U0001F469", 10));
-		StringBuilder sb = new("xxxxx" + cluster);
-
-		sb.RemoveLast().ToString().ShouldBe("xxxxx");
 	}
 }

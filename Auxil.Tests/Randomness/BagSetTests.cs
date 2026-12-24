@@ -8,7 +8,7 @@ public sealed class BagSetTests
 	private static readonly int[] _numbers = [1, 2, 3, 4, 5, 6, 7];
 
 	[Fact]
-	public void Next_KeysAreIndependentOfEachOther()
+	public void Next()
 	{
 		BagSet<string, int> mixed = new(new Seed(1));
 		BagSet<string, int> alone = new(new Seed(1));
@@ -17,40 +17,39 @@ public sealed class BagSetTests
 		int[] withoutNoise = [.. Enumerable.Range(0, 30).Select(_ => alone.Next("a", _numbers))];
 
 		withNoise.ShouldBe(withoutNoise);
-	}
 
-	[Fact]
-	public void Next_DifferentKeysGiveDifferentSequences()
-	{
 		BagSet<string, int> set = new(new Seed(1));
 
 		int[] a = [.. Enumerable.Range(0, 21).Select(_ => set.Next("a", _numbers))];
 		int[] b = [.. Enumerable.Range(0, 21).Select(_ => set.Next("b", _numbers))];
 
 		a.ShouldNotBe(b);
-	}
 
-	[Fact]
-	public void Next_RespectsChangingCandidates()
-	{
-		BagSet<string, int> set = new(new Seed(2));
-		set.Next("a", _numbers);
+		BagSet<string, int> set2 = new(new Seed(2));
+		set2.Next("a", _numbers);
 
-		int[] fewer = [.. Enumerable.Range(0, 100).Select(_ => set.Next("a", [1, 2, 3]))];
-		int[] more = [.. Enumerable.Range(0, 100).Select(_ => set.Next("a", [1, 2, 3, 99]))];
+		int[] fewer = [.. Enumerable.Range(0, 100).Select(_ => set2.Next("a", [1, 2, 3]))];
+		int[] more = [.. Enumerable.Range(0, 100).Select(_ => set2.Next("a", [1, 2, 3, 99]))];
 
 		fewer.ShouldAllBe(x => x <= 3);
 		more.ShouldContain(99);
-	}
 
-	[Fact]
-	public void Next_WithAllowed_OnlyReturnsAllowedItems()
-	{
-		BagSet<string, int> set = new(new Seed(3));
+		BagSet<string, int> set3 = new(new Seed(3));
 
-		int[] draws = [.. Enumerable.Range(0, 50).Select(_ => set.Next("a", _numbers, x => x > 5))];
+		int[] draws =
+		[
+			.. Enumerable.Range(0, 50).Select(_ => set3.Next("a", _numbers, x => x > 5)),
+		];
 
 		draws.ShouldAllBe(x => x > 5);
+
+		BagSet<string, int> byText = new(new Seed(5));
+		BagSet<string, int> custom = new(new Seed(5), key => SeedPart.FromBits((ulong)key.Length));
+
+		int[] a2 = [.. Enumerable.Range(0, 21).Select(_ => byText.Next("key", _numbers))];
+		int[] b2 = [.. Enumerable.Range(0, 21).Select(_ => custom.Next("key", _numbers))];
+
+		a2.ShouldNotBe(b2);
 	}
 
 	[Fact]
@@ -69,18 +68,6 @@ public sealed class BagSetTests
 
 		set.Contains(1).ShouldBeFalse();
 		set.Count.ShouldBe(1);
-	}
-
-	[Fact]
-	public void Next_CustomKeyPartChangesTheStream()
-	{
-		BagSet<string, int> byText = new(new Seed(5));
-		BagSet<string, int> custom = new(new Seed(5), key => SeedPart.FromBits((ulong)key.Length));
-
-		int[] a = [.. Enumerable.Range(0, 21).Select(_ => byText.Next("key", _numbers))];
-		int[] b = [.. Enumerable.Range(0, 21).Select(_ => custom.Next("key", _numbers))];
-
-		a.ShouldNotBe(b);
 	}
 
 	[Fact]

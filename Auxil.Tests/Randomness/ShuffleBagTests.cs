@@ -6,7 +6,7 @@ namespace Auxil.Tests.Randomness;
 public sealed class ShuffleBagTests
 {
 	[Fact]
-	public void Next_DrawsEveryItemExactlyOncePerRound()
+	public void Next()
 	{
 		ShuffleBag<int> bag = new(Enumerable.Range(1, 9), new Seed(1).Dice());
 
@@ -14,57 +14,43 @@ public sealed class ShuffleBagTests
 
 		round.Order().ShouldBe(Enumerable.Range(1, 9));
 		bag.Remaining.ShouldBe(0);
-	}
 
-	[Fact]
-	public void Next_WithTheSameSeed_GivesTheSameSequence()
-	{
 		ShuffleBag<int> a = new(Enumerable.Range(1, 7), new Seed(2).Dice());
 		ShuffleBag<int> b = new(Enumerable.Range(1, 7), new Seed(2).Dice());
 
 		Take(a, 100).ShouldBe(Take(b, 100));
-	}
 
-	[Theory]
-	[InlineData(2)]
-	[InlineData(3)]
-	[InlineData(5)]
-	[InlineData(9)]
-	public void Next_NeverRepeatsBackToBackAcrossRounds(int count)
-	{
-		ShuffleBag<int> bag = new(Enumerable.Range(1, count), new Seed(3).Dice());
+		Cases.Each(
+			(int count) =>
+			{
+				ShuffleBag<int> bag2 = new(Enumerable.Range(1, count), new Seed(3).Dice());
 
-		int[] draws = Take(bag, count * 500);
+				int[] draws = Take(bag2, count * 500);
 
-		draws.Zip(draws.Skip(1)).ShouldAllBe(pair => pair.First != pair.Second);
-	}
+				draws.Zip(draws.Skip(1)).ShouldAllBe(pair => pair.First != pair.Second);
+			},
+			[2, 3, 5, 9]
+		);
 
-	[Fact]
-	public void Next_NewRoundStartsWithoutTheLastThreeOfTheOldRound()
-	{
-		ShuffleBag<int> bag = new(Enumerable.Range(1, 9), new Seed(4).Dice());
+		ShuffleBag<int> bag3 = new(Enumerable.Range(1, 9), new Seed(4).Dice());
 
-		int[][] rounds = [.. Take(bag, 9 * 300).Chunk(9)];
+		int[][] rounds = [.. Take(bag3, 9 * 300).Chunk(9)];
 
 		rounds
 			.Zip(rounds.Skip(1))
 			.ShouldAllBe(pair => !pair.First.TakeLast(3).Intersect(pair.Second.Take(3)).Any());
-	}
 
-	[Fact]
-	public void Next_AvoidRecentOverrideIsUsed()
-	{
-		ShuffleBag<int> bag = new(Enumerable.Range(1, 9), new Seed(4).Dice(), avoidRecent: 4);
+		ShuffleBag<int> bag4 = new(Enumerable.Range(1, 9), new Seed(4).Dice(), avoidRecent: 4);
 
-		int[][] rounds = [.. Take(bag, 9 * 300).Chunk(9)];
+		int[][] rounds2 = [.. Take(bag4, 9 * 300).Chunk(9)];
 
-		rounds
-			.Zip(rounds.Skip(1))
+		rounds2
+			.Zip(rounds2.Skip(1))
 			.ShouldAllBe(pair => !pair.First.TakeLast(4).Intersect(pair.Second.Take(4)).Any());
 	}
 
 	[Fact]
-	public void NextAllowed_KeepsSkippedItemsForLaterInTheSameRound()
+	public void NextAllowed()
 	{
 		ShuffleBag<int> bag = new(Enumerable.Range(1, 6), new Seed(5).Dice());
 
@@ -75,31 +61,23 @@ public sealed class ShuffleBagTests
 		evens.ShouldAllBe(x => x % 2 == 0);
 		remainingBefore.ShouldBe(3);
 		rest.Order().ShouldBe([1, 3, 5]);
-	}
 
-	[Fact]
-	public void NextAllowed_StartsANewRoundWhenNoRemainingItemIsAllowed()
-	{
-		ShuffleBag<int> bag = new([1, 2, 3], new Seed(6).Dice());
+		ShuffleBag<int> bag2 = new([1, 2, 3], new Seed(6).Dice());
 
-		int first = bag.Next(x => x == 1);
-		int second = bag.Next(x => x == 1);
+		int first = bag2.Next(x => x == 1);
+		int second = bag2.Next(x => x == 1);
 
 		first.ShouldBe(1);
 		second.ShouldBe(1);
-		bag.Remaining.ShouldBe(2);
-	}
+		bag2.Remaining.ShouldBe(2);
 
-	[Fact]
-	public void NextAllowed_WhenNothingIsAllowed_ThrowsAndLeavesTheBagAlone()
-	{
-		ShuffleBag<int> bag = new([1, 2, 3], new Seed(7).Dice());
-		bag.Next();
+		ShuffleBag<int> bag3 = new([1, 2, 3], new Seed(7).Dice());
+		bag3.Next();
 
-		Should.Throw<InvalidOperationException>(() => bag.Next(x => x > 10));
-		bag.TryNext(x => x > 10, out int item).ShouldBeFalse();
+		Should.Throw<InvalidOperationException>(() => bag3.Next(x => x > 10));
+		bag3.TryNext(x => x > 10, out int item).ShouldBeFalse();
 		item.ShouldBe(0);
-		bag.Remaining.ShouldBe(2);
+		bag3.Remaining.ShouldBe(2);
 	}
 
 	[Fact]
@@ -112,7 +90,7 @@ public sealed class ShuffleBagTests
 	}
 
 	[Fact]
-	public void Add_MidRound_JoinsTheRestOfTheRound()
+	public void Add()
 	{
 		ShuffleBag<int> bag = new([1, 2, 3, 4], new Seed(8).Dice());
 		bag.Next();
@@ -123,14 +101,10 @@ public sealed class ShuffleBagTests
 		bag.Remaining.ShouldBe(4);
 		bag.Items.ShouldContain(5);
 		Take(bag, 4).ShouldContain(5);
-	}
 
-	[Fact]
-	public void Add_Duplicate_Throws()
-	{
-		ShuffleBag<int> bag = new([1, 2], new Seed(8).Dice());
+		ShuffleBag<int> bag2 = new([1, 2], new Seed(8).Dice());
 
-		Should.Throw<ArgumentException>(() => bag.Add(2));
+		Should.Throw<ArgumentException>(() => bag2.Add(2));
 	}
 
 	[Fact]
@@ -147,11 +121,9 @@ public sealed class ShuffleBagTests
 	}
 
 	[Fact]
-	public void Constructor_WithDuplicates_Throws() =>
+	public void Constructor()
+	{
 		Should.Throw<ArgumentException>(() => new ShuffleBag<int>([1, 2, 1], new Seed(1).Dice()));
-
-	[Fact]
-	public void Constructor_UsesTheGivenComparerForDuplicates() =>
 		Should.Throw<ArgumentException>(() =>
 			new ShuffleBag<string>(
 				["a", "A"],
@@ -159,6 +131,7 @@ public sealed class ShuffleBagTests
 				comparer: StringComparer.OrdinalIgnoreCase
 			)
 		);
+	}
 
 	[Fact]
 	public void Next_WithASingleItem_AlwaysReturnsIt()
@@ -166,14 +139,10 @@ public sealed class ShuffleBagTests
 		ShuffleBag<string> bag = new(["only"], new Seed(10).Dice());
 
 		Enumerable.Range(0, 20).Select(_ => bag.Next()).ShouldAllBe(x => x == "only");
-	}
 
-	[Fact]
-	public void Next_OnAnEmptyBag_Throws()
-	{
-		ShuffleBag<int> bag = new([], new Seed(10).Dice());
+		ShuffleBag<int> bag2 = new([], new Seed(10).Dice());
 
-		Should.Throw<InvalidOperationException>(() => bag.Next());
+		Should.Throw<InvalidOperationException>(() => bag2.Next());
 	}
 
 	[Fact]

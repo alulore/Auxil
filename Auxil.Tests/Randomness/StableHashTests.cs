@@ -18,7 +18,7 @@ public sealed class StableHashTests
 	}
 
 	[Fact]
-	public void Of_MatchesSeedFromAndAt()
+	public void Of()
 	{
 		Seed seed = Seed.From("world");
 
@@ -28,11 +28,7 @@ public sealed class StableHashTests
 			.ShouldBe(seed.At("Maren", "storm", 12).Value);
 		StableHash.Of(seed.Value, "a", "b").ShouldBe(seed.At("a", "b").Value);
 		StableHash.Of(seed.Value, "a").ShouldBe(seed.At("a").Value);
-	}
 
-	[Fact]
-	public void Of_MultipleTexts_EqualsCombiningTheirHashes()
-	{
 		StableHash
 			.Of("a", "b", "c")
 			.ShouldBe(
@@ -44,68 +40,50 @@ public sealed class StableHashTests
 		StableHash
 			.Of("a", "b")
 			.ShouldBe(StableHash.Combine(StableHash.Of("a"), StableHash.Of("b")));
-	}
 
-	[Fact]
-	public void Of_OrderMatters()
-	{
 		StableHash.Of("a", "b").ShouldNotBe(StableHash.Of("b", "a"));
 		StableHash.Combine(1UL, 2UL).ShouldNotBe(StableHash.Combine(2UL, 1UL));
 		StableHash.Of(7UL, "x", 2).ShouldNotBe(StableHash.Of(7UL, "2", 0));
-	}
 
-	[Fact]
-	public void Of_TextBoundariesAreKept()
-	{
 		StableHash.Of("ab", "c").ShouldNotBe(StableHash.Of("a", "bc"));
 		StableHash.Of("12").ShouldNotBe(StableHash.Of(12));
 	}
 
-	[Theory]
-	[InlineData(0UL, 0.0)]
-	[InlineData(ulong.MaxValue, 0.99999999999999989)]
-	[InlineData(1UL << 63, 0.5)]
-	public void ToUnit_UsesTheTopBits(ulong hash, double expected) =>
-		StableHash.ToUnit(hash).ShouldBe(expected);
-
 	[Fact]
-	public void ToUnit_NeverReachesOne() =>
+	public void ToUnit()
+	{
+		Cases.Each(
+			(ulong hash, double expected) => StableHash.ToUnit(hash).ShouldBe(expected),
+			[(0UL, 0.0), (ulong.MaxValue, 0.99999999999999989), (1UL << 63, 0.5)]
+		);
+
 		HashesOf(5000).ShouldAllBe(h => StableHash.ToUnit(h) >= 0.0 && StableHash.ToUnit(h) < 1.0);
+	}
 
 	[Fact]
-	public void Pick_IsDeterministicAndCoversEveryItem()
+	public void Pick()
 	{
 		string[] items = ["a", "b", "c", "d", "e"];
 
 		StableHash.Pick(items, 99UL).ShouldBe(StableHash.Pick(items, 99UL));
 		HashesOf(500).Select(h => StableHash.Pick(items, h)).Distinct().Order().ShouldBe(items);
-	}
 
-	[Fact]
-	public void Pick_IsUnbiased()
-	{
-		int[] items = [0, 1, 2];
+		int[] items2 = [0, 1, 2];
 
-		int[] counts = Counts(HashesOf(30000).Select(h => StableHash.Pick(items, h)), 3);
+		int[] counts = Counts(HashesOf(30000).Select(h => StableHash.Pick(items2, h)), 3);
 
 		counts.ShouldAllBe(c => c > 9600 && c < 10400);
-	}
 
-	[Fact]
-	public void Pick_ByKey_UsesTheHashOfTheKey()
-	{
-		string[] items = ["a", "b", "c", "d", "e", "f", "g"];
+		string[] items3 = ["a", "b", "c", "d", "e", "f", "g"];
 
-		StableHash.Pick(items, "Maren").ShouldBe(StableHash.Pick(items, StableHash.Of("Maren")));
-		StableHash.Pick(items, "Maren").ShouldBe("b");
-	}
+		StableHash.Pick(items3, "Maren").ShouldBe(StableHash.Pick(items3, StableHash.Of("Maren")));
+		StableHash.Pick(items3, "Maren").ShouldBe("b");
 
-	[Fact]
-	public void Pick_FromNothing_Throws() =>
 		Should.Throw<ArgumentException>(() => StableHash.Pick(Array.Empty<int>(), 1UL));
+	}
 
 	[Fact]
-	public void ToShortId_UsesTheUnambiguousAlphabetFromTheTopBits()
+	public void ToShortId()
 	{
 		string all = string.Concat(
 			Enumerable.Range(0, 32).Select(i => StableHash.ToShortId((ulong)i << 59, 1))
@@ -114,27 +92,20 @@ public sealed class StableHashTests
 		all.ShouldBe("0123456789abcdefghjkmnpqrstvwxyz");
 		all.IndexOfAny(['i', 'l', 'o', 'u']).ShouldBe(-1);
 		StableHash.ToShortId(0xFFC0UL << 48, 2).ShouldBe("zz");
-	}
 
-	[Fact]
-	public void ToShortId_IsAPrefixOfLongerIds()
-	{
 		ulong hash = StableHash.Of("Bram");
 
 		StableHash.ToShortId(hash, 13).ShouldStartWith(StableHash.ToShortId(hash, 6));
 		StableHash.ToShortId(hash).Length.ShouldBe(6);
-	}
 
-	[Theory]
-	[InlineData(0)]
-	[InlineData(14)]
-	[InlineData(-1)]
-	public void ToShortId_LengthOutsideOneToThirteen_Throws(int length) =>
-		Should.Throw<ArgumentOutOfRangeException>(() => StableHash.ToShortId(1UL, length));
+		Cases.Each(
+			(int length) =>
+				Should.Throw<ArgumentOutOfRangeException>(() => StableHash.ToShortId(1UL, length)),
+			[0, 14, -1]
+		);
 
-	[Fact]
-	public void ToShortId_HasFewCollisions() =>
 		HashesOf(2000).Select(h => StableHash.ToShortId(h, 8)).Distinct().Count().ShouldBe(2000);
+	}
 
 	private static ulong[] HashesOf(int count) =>
 		[.. Enumerable.Range(0, count).Select(i => StableHash.Of(5UL, "key", i))];

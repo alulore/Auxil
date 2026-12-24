@@ -15,7 +15,7 @@ public sealed class TemplateLibraryTests
 	];
 
 	[Fact]
-	public void Get_InsertsSnippets()
+	public void Get()
 	{
 		TemplateLibrary library = Library(
 			("greet", "hello {name}"),
@@ -25,26 +25,18 @@ public sealed class TemplateLibraryTests
 		string text = library.Get("main").Render(TemplateKit.Values(library.Schema));
 
 		text.ShouldBe("Hello Jory, how are you?");
-	}
 
-	[Fact]
-	public void Get_SnippetsCanNest()
-	{
-		TemplateLibrary library = Library(("a", "[{name}]"), ("b", "<{>a}>"), ("c", "x {>b} y"));
+		TemplateLibrary library2 = Library(("a", "[{name}]"), ("b", "<{>a}>"), ("c", "x {>b} y"));
 
-		library.Get("c").Render(TemplateKit.Values(library.Schema)).ShouldBe("X <Jory> y");
-	}
+		library2.Get("c").Render(TemplateKit.Values(library2.Schema)).ShouldBe("X <Jory> y");
 
-	[Fact]
-	public void Get_SnippetInsideAnOptionalCountsItsSlots()
-	{
-		TemplateLibrary library = Library(("who", "{name}"), ("main", "Hi[ {>who}]"));
+		TemplateLibrary library3 = Library(("who", "{name}"), ("main", "Hi[ {>who}]"));
 
-		string text = library
+		string text2 = library3
 			.Get("main")
-			.Render(TemplateKit.Values(library.Schema).Set("name", ""));
+			.Render(TemplateKit.Values(library3.Schema).Set("name", ""));
 
-		text.ShouldBe("Hi");
+		text2.ShouldBe("Hi");
 	}
 
 	[Fact]
@@ -59,36 +51,38 @@ public sealed class TemplateLibraryTests
 		(template.ChoiceCount, bags.Contains("main#0"), bags.Contains("main#1")).ShouldBe(
 			(2, true, true)
 		);
+
+		TemplateLibrary library2 = Library(("welcome", "hi"));
+
+		Should
+			.Throw<KeyNotFoundException>(() => library2.Get("welcom"))
+			.Message.ShouldContain("Did you mean welcome?");
+
+		TemplateLibrary library3 = Library(("bad", "{tagret} {name.upr}"));
+
+		Should.Throw<TemplateException>(() => library3.Get("bad")).Errors.Count.ShouldBe(2);
 	}
 
 	[Fact]
-	public void Add_CollectsErrorsWithTheTemplateNameAndDoesNotThrow()
+	public void Add()
 	{
 		TemplateLibrary library = Library(("bad", "Hello {tagret}\n{if}"));
 
 		library
 			.Errors.Select(error => (error.Source, error.Code))
 			.ShouldBe([("bad", "T005"), ("bad", "T019"), ("bad", "T016")]);
+
+		TemplateLibrary library2 = Library(("1 bad", "x"));
+
+		library2.Errors.Select(error => error.Code).ShouldBe(["T037"]);
+
+		TemplateLibrary library3 = Library(("a", "x"), ("a", "y"));
+
+		library3.Errors.Select(error => error.Code).ShouldBe(["T038"]);
 	}
 
 	[Fact]
-	public void Add_InvalidNameGivesT037()
-	{
-		TemplateLibrary library = Library(("1 bad", "x"));
-
-		library.Errors.Select(error => error.Code).ShouldBe(["T037"]);
-	}
-
-	[Fact]
-	public void Add_DuplicateNameGivesT038()
-	{
-		TemplateLibrary library = Library(("a", "x"), ("a", "y"));
-
-		library.Errors.Select(error => error.Code).ShouldBe(["T038"]);
-	}
-
-	[Fact]
-	public void Validate_UnknownSnippetGivesT023WithSuggestion()
+	public void Validate()
 	{
 		TemplateLibrary library = Library(("welcome", "hi"), ("main", "a\nb {>wlecome}"));
 
@@ -97,27 +91,36 @@ public sealed class TemplateLibraryTests
 		(error.Source, error.Line, error.Column).ShouldBe(("main", 2, 3));
 		error.Message.ShouldContain("{>wlecome}");
 		error.Message.ShouldContain("Did you mean {>welcome}?");
-	}
 
-	[Fact]
-	public void Validate_CycleGivesT024Once()
-	{
-		TemplateLibrary library = Library(("a", "x {>b}"), ("b", "y {>a}"), ("c", "{>a}"));
+		TemplateLibrary library2 = Library(("a", "x {>b}"), ("b", "y {>a}"), ("c", "{>a}"));
 
-		IReadOnlyList<TemplateError> errors = library.Validate();
+		IReadOnlyList<TemplateError> errors = library2.Validate();
 
 		errors
-			.Where(error => error.Code == "T024")
-			.Select(error => error.Message)
+			.Where(error2 => error2.Code == "T024")
+			.Select(error2 => error2.Message)
 			.ShouldBe(["snippets form a cycle: a -> b -> a"]);
-	}
 
-	[Fact]
-	public void Validate_SelfCycleGivesT024()
-	{
-		TemplateLibrary library = Library(("a", "x {>a}"));
+		TemplateLibrary library3 = Library(("a", "x {>a}"));
 
-		library.Validate().Select(error => error.Code).ShouldBe(["T024"]);
+		library3.Validate().Select(error3 => error3.Code).ShouldBe(["T024"]);
+
+		Cases.Each(
+			(string text, string slot) =>
+			{
+				TemplateLibrary library4 = Library(("main", text));
+
+				library4
+					.Validate()
+					.Select(error2 => error2.Message)
+					.ShouldNotContain($"the schema slot {slot} is not used by any template");
+			},
+			[
+				("{if tie in [friend, lover]}close{end}", "tie"),
+				("{if tie not in [friend, lover]}far{end}", "tie"),
+				("{if level in [1, 3]}odd{end}", "level"),
+			]
+		);
 	}
 
 	[Fact]
@@ -126,30 +129,22 @@ public sealed class TemplateLibraryTests
 		TemplateLibrary library = Library(("bad", "{tagret}"), ("main", "{>bad}"));
 
 		library.Validate().Select(error => error.Code).ShouldBe(["T005", "T036"]);
-	}
 
-	[Fact]
-	public void Validate_UnusedSchemaSlotsGiveWarningT025()
-	{
-		TemplateLibrary library = Library(("main", "{name} {target}"));
+		TemplateLibrary library2 = Library(("main", "{name} {target}"));
 
 		IReadOnlyList<TemplateError> warnings =
 		[
-			.. library.Validate().Where(error => error.Code == "T025"),
+			.. library2.Validate().Where(error => error.Code == "T025"),
 		];
 
 		warnings.Select(error => error.Severity).Distinct().ShouldBe([TemplateSeverity.Warning]);
 		warnings
 			.Select(error => error.Message)
 			.ShouldContain("the schema slot level is not used by any template");
-	}
 
-	[Fact]
-	public void Validate_SlotUsedOnlyInASnippetIsUsed()
-	{
-		TemplateLibrary library = Library(("part", "{level}"), ("main", "{>part}"));
+		TemplateLibrary library3 = Library(("part", "{level}"), ("main", "{>part}"));
 
-		library
+		library3
 			.Validate()
 			.Select(error => error.Message)
 			.ShouldNotContain("the schema slot level is not used by any template");
@@ -164,38 +159,18 @@ public sealed class TemplateLibraryTests
 			.Validate()
 			.Select(error => error.Message)
 			.ShouldNotContain("the schema slot mood is not used by any template");
-	}
 
-	[Theory]
-	[InlineData("{if tie in [friend, lover]}close{end}", "tie")]
-	[InlineData("{if tie not in [friend, lover]}far{end}", "tie")]
-	[InlineData("{if level in [1, 3]}odd{end}", "level")]
-	public void Validate_SlotUsedOnlyInAnInListIsUsed(string text, string slot)
-	{
-		TemplateLibrary library = Library(("main", text));
+		TemplateLibrary library2 = Library(("a", "x {>b}"), ("b", "y {>a}"));
 
-		library
-			.Validate()
-			.Select(error => error.Message)
-			.ShouldNotContain($"the schema slot {slot} is not used by any template");
-	}
+		TemplateError error2 = library2.Validate().Single(found => found.Code == "T024");
 
-	[Fact]
-	public void Get_UnknownNameThrowsWithSuggestion()
-	{
-		TemplateLibrary library = Library(("welcome", "hi"));
+		(error2.Source, error2.Line, error2.Column).ShouldBe(("b", 1, 3));
 
-		Should
-			.Throw<KeyNotFoundException>(() => library.Get("welcom"))
-			.Message.ShouldContain("Did you mean welcome?");
-	}
+		TemplateLibrary library3 = Library(("bad", "{tagret}"), ("main", "a\n{>bad}"));
 
-	[Fact]
-	public void Get_BrokenTemplateThrowsItsErrors()
-	{
-		TemplateLibrary library = Library(("bad", "{tagret} {name.upr}"));
+		TemplateError error3 = library3.Validate().Single(found => found.Code == "T036");
 
-		Should.Throw<TemplateException>(() => library.Get("bad")).Errors.Count.ShouldBe(2);
+		(error3.Source, error3.Line, error3.Column).ShouldBe(("main", 2, 1));
 	}
 
 	[Fact]
@@ -207,34 +182,22 @@ public sealed class TemplateLibraryTests
 		library.Add("part", "{name}");
 
 		library.Get("main").Render(TemplateKit.Values(library.Schema)).ShouldBe("Jory");
-	}
 
-	[Fact]
-	public void Get_WarningsOfSingleTemplatesAreKept()
-	{
-		TemplateLibrary library = Library(("main", "{if mood > 1}a{end}"));
+		TemplateLibrary library2 = Library(("main", "{if mood > 1}a{end}"));
 
-		library.Get("main").Warnings.Select(warning => warning.Code).ShouldBe(["T028"]);
-	}
+		library2.Get("main").Warnings.Select(warning => warning.Code).ShouldBe(["T028"]);
 
-	[Fact]
-	public void Validate_CycleIsReportedWhereItCloses()
-	{
-		TemplateLibrary library = Library(("a", "x {>b}"), ("b", "y {>a}"));
+		TemplateLibrary library3 = Library(
+			("day", "{Grand|Lovely|Fine} day"),
+			("main", "{>day}, {name}{if tired}, you look tired{end}.")
+		);
+		Dice dice = new(new Seed(2026));
+		Template template = library3.Get("main");
+		TemplateValues values = TemplateKit.Values(library3.Schema).Set("tired", true);
 
-		TemplateError error = library.Validate().Single(found => found.Code == "T024");
+		string[] texts = [.. Enumerable.Range(0, 4).Select(_ => template.Render(values, dice))];
 
-		(error.Source, error.Line, error.Column).ShouldBe(("b", 1, 3));
-	}
-
-	[Fact]
-	public void Validate_BrokenSnippetIsReportedWhereItIsUsed()
-	{
-		TemplateLibrary library = Library(("bad", "{tagret}"), ("main", "a\n{>bad}"));
-
-		TemplateError error = library.Validate().Single(found => found.Code == "T036");
-
-		(error.Source, error.Line, error.Column).ShouldBe(("main", 2, 1));
+		texts.ShouldBe(Golden);
 	}
 
 	[Fact]
@@ -243,22 +206,14 @@ public sealed class TemplateLibraryTests
 		TemplateLibrary library = Library(("a", "{>b}{>b}"), ("b", "{>a}{>a}"));
 
 		library.Validate().Select(error => error.Code).ShouldBe(["T024"]);
-	}
 
-	[Fact]
-	public void Validate_OptionalHiddenByAnotherErrorIsStillReported()
-	{
-		TemplateLibrary library = Library(("bad", "{tagret} [ hello ]"));
+		TemplateLibrary library2 = Library(("bad", "{tagret} [ hello ]"));
 
-		library.Validate().Select(error => error.Code).ShouldBe(["T005", "T013"]);
-	}
+		library2.Validate().Select(error => error.Code).ShouldBe(["T005", "T013"]);
 
-	[Fact]
-	public void Validate_OptionalWithAnUnknownSnippetIsNotCalledSlotless()
-	{
-		TemplateLibrary library = Library(("main", "[{>nothing}]"));
+		TemplateLibrary library3 = Library(("main", "[{>nothing}]"));
 
-		library.Validate().Select(error => error.Code).ShouldBe(["T023"]);
+		library3.Validate().Select(error => error.Code).ShouldBe(["T023"]);
 	}
 
 	[Fact]
@@ -267,22 +222,10 @@ public sealed class TemplateLibraryTests
 		TemplateLibrary library = Library(("bad", "{tagret}"), ("ok", "{name}"));
 
 		library.Validate().Select(error => error.Code).ShouldBe(["T005"]);
-	}
 
-	[Fact]
-	public void Get_GoldenThroughASnippetWithSeededDice()
-	{
-		TemplateLibrary library = Library(
-			("day", "{Grand|Lovely|Fine} day"),
-			("main", "{>day}, {name}{if tired}, you look tired{end}.")
-		);
-		Dice dice = new(new Seed(2026));
-		Template template = library.Get("main");
-		TemplateValues values = TemplateKit.Values(library.Schema).Set("tired", true);
+		TemplateLibrary library2 = Library(("plain", "hello"), ("main", "[{>plain}]"));
 
-		string[] texts = [.. Enumerable.Range(0, 4).Select(_ => template.Render(values, dice))];
-
-		texts.ShouldBe(Golden);
+		library2.Validate().Select(error => error.Code).ShouldContain("T013");
 	}
 
 	[Fact]
@@ -291,14 +234,6 @@ public sealed class TemplateLibraryTests
 		TemplateLibrary library = Library(("b", "x"), ("a", "y"));
 
 		library.Names.ShouldBe(["b", "a"]);
-	}
-
-	[Fact]
-	public void Validate_OptionalWithOnlyASnippetWithoutSlotsGivesT013()
-	{
-		TemplateLibrary library = Library(("plain", "hello"), ("main", "[{>plain}]"));
-
-		library.Validate().Select(error => error.Code).ShouldContain("T013");
 	}
 
 	private static TemplateLibrary Library(params (string Name, string Text)[] templates)

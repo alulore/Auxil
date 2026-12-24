@@ -32,19 +32,15 @@ public sealed class CliResultTest
 	}
 
 	[Fact]
-	public void Success_IsTrueForZeroExitCode()
+	public void Success()
 	{
 		CliResult result = new() { ExitCode = 0 };
 
 		result.Success.ShouldBeTrue();
-	}
 
-	[Fact]
-	public void Success_IsFalseForNonZeroExitCode()
-	{
-		CliResult result = new() { ExitCode = 7 };
+		CliResult result2 = new() { ExitCode = 7 };
 
-		result.Success.ShouldBeFalse();
+		result2.Success.ShouldBeFalse();
 	}
 
 	[Fact]

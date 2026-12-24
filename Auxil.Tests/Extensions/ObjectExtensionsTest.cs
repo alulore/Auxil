@@ -7,7 +7,7 @@ namespace Auxil.Tests.Extensions;
 public sealed class ObjectExtensionsTest
 {
 	[Fact]
-	public void DeepClone_CopiesValueIndependently()
+	public void DeepClone()
 	{
 		List<int> original = [1, 2, 3];
 
@@ -15,27 +15,19 @@ public sealed class ObjectExtensionsTest
 
 		clone.ShouldBe(original);
 		clone.ShouldNotBeSameAs(original);
-	}
 
-	[Fact]
-	public void DeepClone_CopiesNestedObjectsIndependently()
-	{
-		Cloneable original = new() { Value = "original", Items = [1, 2] };
+		Cloneable original2 = new() { Value = "original", Items = [1, 2] };
 
-		Cloneable clone = original.DeepClone();
+		Cloneable clone2 = original2.DeepClone();
 
-		clone.Value.ShouldBe("original");
-		clone.Items.ShouldBe(new[] { 1, 2 });
-		clone.Items.ShouldNotBeSameAs(original.Items);
-	}
+		clone2.Value.ShouldBe("original");
+		clone2.Items.ShouldBe(new[] { 1, 2 });
+		clone2.Items.ShouldNotBeSameAs(original2.Items);
 
-	[Fact]
-	public void DeepClone_NullStaysNull()
-	{
 		string? value = null;
-		string? clone = value.DeepClone();
+		string? clone3 = value.DeepClone();
 
-		clone.ShouldBeNull();
+		clone3.ShouldBeNull();
 	}
 
 	[Fact]

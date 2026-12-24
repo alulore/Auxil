@@ -3,21 +3,17 @@ namespace Auxil.Tests.CodeGeneration.GDScriptTests;
 public sealed class RenderGuardTest
 {
 	[Fact]
-	public void SecondFileThrows()
+	public void FileThrows()
 	{
 		CodeBuilder<GDScript> gd = new();
 		gd.File("a.gd");
 		Should
 			.Throw<CodeBuilderException>(() => gd.File("b.gd"))
 			.Message.ShouldBe("A file is already open.");
-	}
 
-	[Fact]
-	public void RenderWithoutFileThrows()
-	{
-		CodeBuilder<GDScript> gd = new();
+		CodeBuilder<GDScript> gd2 = new();
 		Should
-			.Throw<CodeBuilderException>(gd.Render)
+			.Throw<CodeBuilderException>(gd2.Render)
 			.Message.ShouldBe("No file open. Call File() first.");
 	}
 

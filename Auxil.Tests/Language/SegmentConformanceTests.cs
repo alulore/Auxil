@@ -4,18 +4,16 @@ namespace Auxil.Tests.Language;
 public sealed class SegmentConformanceTests
 {
 	[Fact]
-	public void WordBreaks_MatchEveryOfficialTestLine() =>
+	public void WordBreaks()
+	{
 		SegmentConformance.Words().Failures.ShouldBeEmpty();
-
-	[Fact]
-	public void WordBreaks_RanTheWholeOfficialFile() =>
 		SegmentConformance.Words().Checked.ShouldBe(1944);
+	}
 
 	[Fact]
-	public void SentenceBreaks_MatchEveryOfficialTestLine() =>
+	public void SentenceBreaks()
+	{
 		SegmentConformance.Sentences().Failures.ShouldBeEmpty();
-
-	[Fact]
-	public void SentenceBreaks_RanTheWholeOfficialFile() =>
 		SegmentConformance.Sentences().Checked.ShouldBe(512);
+	}
 }

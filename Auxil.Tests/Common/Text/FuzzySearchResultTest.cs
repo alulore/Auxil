@@ -27,19 +27,15 @@ public sealed class FuzzySearchResultTest
 	}
 
 	[Fact]
-	public void ScorePercentage_IsRoundedPercentage()
+	public void ScorePercentage()
 	{
 		FuzzySearchResult result = new() { Score = 5, MaxScore = 9 };
 
 		result.ScorePercentage.ShouldBe(56);
-	}
 
-	[Fact]
-	public void ScorePercentage_ZeroMaxScoreDoesNotDivideByZero()
-	{
-		FuzzySearchResult result = new() { Score = 5, MaxScore = 0 };
+		FuzzySearchResult result2 = new() { Score = 5, MaxScore = 0 };
 
-		result.ScorePercentage.ShouldBe(0);
+		result2.ScorePercentage.ShouldBe(0);
 	}
 
 	[Fact]

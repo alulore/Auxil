@@ -14,195 +14,26 @@ public sealed class ExactMathTests
 	private const int SAMPLES = 100_000;
 
 	[Fact]
-	public void Exp_IsWithinTwoUlpOfMathExp() =>
+	public void Exp()
+	{
 		WorstRelativeError(ExactMath.Exp, Math.Exp, -700, 700).ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Exp_IsWithinTwoUlpOfMathExpAroundZero() =>
 		WorstRelativeError(ExactMath.Exp, Math.Exp, -2, 2).ShouldBeLessThan(MAX_RELATIVE_ERROR);
 
-	[Fact]
-	public void Exp2_IsWithinTwoUlpOfMathExp2() =>
-		WorstRelativeError(ExactMath.Exp2, double.Exp2, -1000, 1000)
-			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
+		Cases.Each(
+			(double x, double expected) => ExactMath.Exp(x).ShouldBe(expected),
+			[
+				(1.0, 2.718281828459045),
+				(-1.0, 0.36787944117144233),
+				(10.0, 22026.465794806718),
+				(0.5, 1.6487212707001282),
+				(700.0, 1.0142320547350045e+304),
+			]
+		);
 
-	[Fact]
-	public void Log_IsWithinTwoUlpOfMathLog() =>
-		WorstRelativeError(ExactMath.Log, Math.Log, ScaledSample(-300, 300))
-			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Log_IsWithinTwoUlpOfMathLogAroundOne() =>
-		WorstRelativeError(ExactMath.Log, Math.Log, 0.5, 2).ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Log2_IsWithinTwoUlpOfMathLog2() =>
-		WorstRelativeError(ExactMath.Log2, Math.Log2, ScaledSample(-300, 300))
-			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Sin_IsWithinTwoUlpOfMathSin() =>
-		WorstRelativeError(ExactMath.Sin, Math.Sin, -1e6, 1e6).ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Cos_IsWithinTwoUlpOfMathCos() =>
-		WorstRelativeError(ExactMath.Cos, Math.Cos, -1e6, 1e6).ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Tan_IsWithinTwoUlpOfMathTan() =>
-		WorstRelativeError(ExactMath.Tan, Math.Tan, -1e6, 1e6).ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Atan_IsWithinTwoUlpOfMathAtan() =>
-		WorstRelativeError(ExactMath.Atan, Math.Atan, -1000, 1000)
-			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Atan_IsWithinTwoUlpOfMathAtanAcrossScales() =>
-		WorstRelativeError(ExactMath.Atan, Math.Atan, SignedScaledSample(-60, 60))
-			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Atan2_IsWithinTwoUlpOfMathAtan2() =>
-		WorstRelativeError2(ExactMath.Atan2, Math.Atan2, -100, 100, -100, 100)
-			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Pow_IsWithinTwoUlpOfMathPow() =>
-		WorstRelativeError2(ExactMath.Pow, Math.Pow, 0.01, 100, -30, 30)
-			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Fact]
-	public void Pow_IsWithinTwoUlpOfMathPowForNegativeBasesAndWholeExponents() =>
-		WorstRelativeError2(ExactMath.Pow, Math.Pow, -50, -0.01, -15.4, 15.4, true)
-			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
-
-	[Theory]
-	[InlineData(1.0, 2.718281828459045)]
-	[InlineData(-1.0, 0.36787944117144233)]
-	[InlineData(10.0, 22026.465794806718)]
-	[InlineData(0.5, 1.6487212707001282)]
-	[InlineData(700.0, 1.0142320547350045e+304)]
-	public void Exp_GoldenValues(double x, double expected) => ExactMath.Exp(x).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(0.5, 1.4142135623730951)]
-	[InlineData(-3.5, 0.08838834764831845)]
-	[InlineData(100.0, 1.2676506002282294e+30)]
-	public void Exp2_GoldenValues(double x, double expected) =>
-		ExactMath.Exp2(x).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(2.0, 0.6931471805599453)]
-	[InlineData(10.0, 2.302585092994046)]
-	[InlineData(0.5, -0.6931471805599453)]
-	[InlineData(1e300, 690.7755278982137)]
-	public void Log_GoldenValues(double x, double expected) => ExactMath.Log(x).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(10.0, 3.321928094887362)]
-	[InlineData(0.3, -1.7369655941662063)]
-	public void Log2_GoldenValues(double x, double expected) =>
-		ExactMath.Log2(x).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(1.0, 0.8414709848078965, 0.5403023058681398, 1.5574077246549023)]
-	[InlineData(100.0, -0.5063656411097588, 0.8623188722876839, -0.5872139151569291)]
-	[InlineData(1e22, -0.8522008497671888, 0.523214785395139, -1.628778225606899)]
-	public void Trigonometry_GoldenValues(double x, double sine, double cosine, double tangent)
-	{
-		ExactMath.Sin(x).ShouldBe(sine);
-		ExactMath.Cos(x).ShouldBe(cosine);
-		ExactMath.Tan(x).ShouldBe(tangent, Math.Abs(tangent) * 4e-16);
-	}
-
-	[Theory]
-	[InlineData(1.0, 0.7853981633974483)]
-	[InlineData(0.5, 0.4636476090008061)]
-	[InlineData(100.0, 1.5607966601082315)]
-	[InlineData(-100.0, -1.5607966601082315)]
-	public void Atan_GoldenValues(double x, double expected) =>
-		ExactMath.Atan(x).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(1.0, 2.0, 0.4636476090008061)]
-	[InlineData(1.0, -1.0, 2.356194490192345)]
-	[InlineData(-3.0, -4.0, -2.498091544796509)]
-	public void Atan2_GoldenValues(double y, double x, double expected) =>
-		ExactMath.Atan2(y, x).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(2.0, 0.5, 1.4142135623730951)]
-	[InlineData(10.0, -2.5, 0.0031622776601683794)]
-	[InlineData(1.5, 40.0, 11057332.320940012)]
-	[InlineData(7.0, -11.0, 5.057333106630622e-10)]
-	public void Pow_GoldenValues(double x, double y, double expected) =>
-		ExactMath.Pow(x, y).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(1e9)]
-	[InlineData(1e10)]
-	[InlineData(-1e10)]
-	[InlineData(5e12)]
-	[InlineData(999999999999999.0)]
-	[InlineData(1000000000000001.0)]
-	[InlineData(123456789012345.0)]
-	[InlineData(1e22)]
-	[InlineData(1e100)]
-	[InlineData(-1e100)]
-	[InlineData(1e300)]
-	[InlineData(1.7976931348623157e308)]
-	public void SinAndCos_HoldTheirAccuracyForHugeAngles(double x)
-	{
-		ExactMath.Sin(x).ShouldBe(Math.Sin(x), Math.Abs(Math.Sin(x)) * MAX_RELATIVE_ERROR);
-		ExactMath.Cos(x).ShouldBe(Math.Cos(x), Math.Abs(Math.Cos(x)) * MAX_RELATIVE_ERROR);
-	}
-
-	[Fact]
-	public void Tan_NearAQuarterTurn_IsAccurate()
-	{
-		ExactMath.Tan(Math.PI / 2).ShouldBe(Math.Tan(Math.PI / 2), 1e-15 * 1.6e16);
-		ExactMath.Tan(Math.PI / 4).ShouldBe(Math.Tan(Math.PI / 4), 4e-16);
-	}
-
-	[Theory]
-	[InlineData(2.0, 10.0, 1024.0)]
-	[InlineData(10.0, 15.0, 1e15)]
-	[InlineData(10.0, 2.0, 100.0)]
-	[InlineData(3.0, 4.0, 81.0)]
-	[InlineData(-2.0, 3.0, -8.0)]
-	[InlineData(-2.0, 4.0, 16.0)]
-	[InlineData(2.0, -3.0, 0.125)]
-	[InlineData(4.0, 0.5, 2.0)]
-	[InlineData(0.5, 3.0, 0.125)]
-	[InlineData(2.0, 1023.0, 8.98846567431158e307)]
-	public void Pow_IsExactWhenTheResultCanBe(double x, double y, double expected) =>
-		ExactMath.Pow(x, y).ShouldBe(expected);
-
-	[Theory]
-	[InlineData(-1074.0)]
-	[InlineData(-3.0)]
-	[InlineData(0.0)]
-	[InlineData(1.0)]
-	[InlineData(10.0)]
-	[InlineData(1023.0)]
-	public void Exp2_AndLog2_AreExactForWholeNumbers(double n)
-	{
-		ExactMath.Exp2(n).ShouldBe(double.Exp2(n));
-		ExactMath.Log2(double.Exp2(n)).ShouldBe(n);
-	}
-
-	[Fact]
-	public void Exp_OfZero_IsExactlyOne()
-	{
 		ExactMath.Exp(0.0).ShouldBe(1.0);
 		ExactMath.Log(1.0).ShouldBe(0.0);
 		ExactMath.Cos(0.0).ShouldBe(1.0);
-	}
 
-	[Fact]
-	public void Exp_HandlesSpecialValues()
-	{
 		ExactMath.Exp(double.NaN).ShouldBe(double.NaN);
 		ExactMath.Exp(double.PositiveInfinity).ShouldBe(double.PositiveInfinity);
 		ExactMath.Exp(double.NegativeInfinity).ShouldBe(0.0);
@@ -213,8 +44,29 @@ public sealed class ExactMathTests
 	}
 
 	[Fact]
-	public void Exp2_HandlesSpecialValues()
+	public void Exp2()
 	{
+		WorstRelativeError(ExactMath.Exp2, double.Exp2, -1000, 1000)
+			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
+
+		Cases.Each(
+			(double x, double expected) => ExactMath.Exp2(x).ShouldBe(expected),
+			[
+				(0.5, 1.4142135623730951),
+				(-3.5, 0.08838834764831845),
+				(100.0, 1.2676506002282294e+30),
+			]
+		);
+
+		Cases.Each(
+			(double n) =>
+			{
+				ExactMath.Exp2(n).ShouldBe(double.Exp2(n));
+				ExactMath.Log2(double.Exp2(n)).ShouldBe(n);
+			},
+			[-1074.0, -3.0, 0.0, 1.0, 10.0, 1023.0]
+		);
+
 		ExactMath.Exp2(double.NaN).ShouldBe(double.NaN);
 		ExactMath.Exp2(double.PositiveInfinity).ShouldBe(double.PositiveInfinity);
 		ExactMath.Exp2(double.NegativeInfinity).ShouldBe(0.0);
@@ -224,8 +76,22 @@ public sealed class ExactMathTests
 	}
 
 	[Fact]
-	public void Log_HandlesSpecialValues()
+	public void Log()
 	{
+		WorstRelativeError(ExactMath.Log, Math.Log, ScaledSample(-300, 300))
+			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
+		WorstRelativeError(ExactMath.Log, Math.Log, 0.5, 2).ShouldBeLessThan(MAX_RELATIVE_ERROR);
+
+		Cases.Each(
+			(double x, double expected) => ExactMath.Log(x).ShouldBe(expected),
+			[
+				(2.0, 0.6931471805599453),
+				(10.0, 2.302585092994046),
+				(0.5, -0.6931471805599453),
+				(1e300, 690.7755278982137),
+			]
+		);
+
 		ExactMath.Log(double.NaN).ShouldBe(double.NaN);
 		ExactMath.Log(-1.0).ShouldBe(double.NaN);
 		ExactMath.Log(double.NegativeInfinity).ShouldBe(double.NaN);
@@ -239,20 +105,52 @@ public sealed class ExactMathTests
 	}
 
 	[Fact]
-	public void Trigonometry_HandlesSpecialValues()
+	public void Log2()
 	{
-		ExactMath.Sin(double.NaN).ShouldBe(double.NaN);
-		ExactMath.Cos(double.PositiveInfinity).ShouldBe(double.NaN);
-		ExactMath.Tan(double.NegativeInfinity).ShouldBe(double.NaN);
-		double.IsNegative(ExactMath.Sin(-0.0)).ShouldBeTrue();
-		double.IsNegative(ExactMath.Tan(-0.0)).ShouldBeTrue();
-		double.IsNegative(ExactMath.Sin(0.0)).ShouldBeFalse();
-		ExactMath.Sin(1e-300).ShouldBe(1e-300);
+		WorstRelativeError(ExactMath.Log2, Math.Log2, ScaledSample(-300, 300))
+			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
+
+		Cases.Each(
+			(double x, double expected) => ExactMath.Log2(x).ShouldBe(expected),
+			[(10.0, 3.321928094887362), (0.3, -1.7369655941662063)]
+		);
 	}
 
 	[Fact]
-	public void Atan_HandlesSpecialValues()
+	public void Sin_IsWithinTwoUlpOfMathSin() =>
+		WorstRelativeError(ExactMath.Sin, Math.Sin, -1e6, 1e6).ShouldBeLessThan(MAX_RELATIVE_ERROR);
+
+	[Fact]
+	public void Cos_IsWithinTwoUlpOfMathCos() =>
+		WorstRelativeError(ExactMath.Cos, Math.Cos, -1e6, 1e6).ShouldBeLessThan(MAX_RELATIVE_ERROR);
+
+	[Fact]
+	public void Tan()
 	{
+		WorstRelativeError(ExactMath.Tan, Math.Tan, -1e6, 1e6).ShouldBeLessThan(MAX_RELATIVE_ERROR);
+
+		ExactMath.Tan(Math.PI / 2).ShouldBe(Math.Tan(Math.PI / 2), 1e-15 * 1.6e16);
+		ExactMath.Tan(Math.PI / 4).ShouldBe(Math.Tan(Math.PI / 4), 4e-16);
+	}
+
+	[Fact]
+	public void Atan()
+	{
+		WorstRelativeError(ExactMath.Atan, Math.Atan, -1000, 1000)
+			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
+		WorstRelativeError(ExactMath.Atan, Math.Atan, SignedScaledSample(-60, 60))
+			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
+
+		Cases.Each(
+			(double x, double expected) => ExactMath.Atan(x).ShouldBe(expected),
+			[
+				(1.0, 0.7853981633974483),
+				(0.5, 0.4636476090008061),
+				(100.0, 1.5607966601082315),
+				(-100.0, -1.5607966601082315),
+			]
+		);
+
 		ExactMath.Atan(double.NaN).ShouldBe(double.NaN);
 		ExactMath.Atan(double.PositiveInfinity).ShouldBe(Math.PI / 2);
 		ExactMath.Atan(double.NegativeInfinity).ShouldBe(-Math.PI / 2);
@@ -262,7 +160,20 @@ public sealed class ExactMathTests
 	}
 
 	[Fact]
-	public void Atan2_FollowsMathAtan2ForSignedZerosInfinitiesAndNaN() =>
+	public void Atan2()
+	{
+		WorstRelativeError2(ExactMath.Atan2, Math.Atan2, -100, 100, -100, 100)
+			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
+
+		Cases.Each(
+			(double y, double x, double expected) => ExactMath.Atan2(y, x).ShouldBe(expected),
+			[
+				(1.0, 2.0, 0.4636476090008061),
+				(1.0, -1.0, 2.356194490192345),
+				(-3.0, -4.0, -2.498091544796509),
+			]
+		);
+
 		AssertAtan2MatchesMath(
 			(0.0, 1.0),
 			(-0.0, 1.0),
@@ -287,9 +198,36 @@ public sealed class ExactMathTests
 			(double.NaN, 1.0),
 			(1.0, double.NaN)
 		);
+	}
 
 	[Fact]
-	public void Pow_FollowsMathPowForZerosInfinitiesAndNaN() =>
+	public void Pow()
+	{
+		WorstRelativeError2(ExactMath.Pow, Math.Pow, 0.01, 100, -30, 30)
+			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
+		WorstRelativeError2(ExactMath.Pow, Math.Pow, -50, -0.01, -15.4, 15.4, true)
+			.ShouldBeLessThan(MAX_RELATIVE_ERROR);
+
+		Cases.Each(
+			(double x, double y, double expected) => ExactMath.Pow(x, y).ShouldBe(expected),
+			[
+				(2.0, 0.5, 1.4142135623730951),
+				(10.0, -2.5, 0.0031622776601683794),
+				(1.5, 40.0, 11057332.320940012),
+				(7.0, -11.0, 5.057333106630622e-10),
+				(2.0, 10.0, 1024.0),
+				(10.0, 15.0, 1e15),
+				(10.0, 2.0, 100.0),
+				(3.0, 4.0, 81.0),
+				(-2.0, 3.0, -8.0),
+				(-2.0, 4.0, 16.0),
+				(2.0, -3.0, 0.125),
+				(4.0, 0.5, 2.0),
+				(0.5, 3.0, 0.125),
+				(2.0, 1023.0, 8.98846567431158e307),
+			]
+		);
+
 		AssertPowMatchesMath(
 			(0.0, 3.0),
 			(-0.0, 3.0),
@@ -318,9 +256,6 @@ public sealed class ExactMathTests
 			(2.0, double.NegativeInfinity),
 			(double.NaN, double.NaN)
 		);
-
-	[Fact]
-	public void Pow_FollowsMathPowForNegativeBasesAndHugeResults() =>
 		AssertPowMatchesMath(
 			(-2.0, 0.5),
 			(-2.0, 3.0),
@@ -336,6 +271,57 @@ public sealed class ExactMathTests
 			(-2.0, 1023.0),
 			(2.0, -1074.0),
 			(2.0, -1075.0)
+		);
+	}
+
+	[Fact]
+	public void Trigonometry()
+	{
+		Cases.Each(
+			(double x, double sine, double cosine, double tangent) =>
+			{
+				ExactMath.Sin(x).ShouldBe(sine);
+				ExactMath.Cos(x).ShouldBe(cosine);
+				ExactMath.Tan(x).ShouldBe(tangent, Math.Abs(tangent) * 4e-16);
+			},
+			[
+				(1.0, 0.8414709848078965, 0.5403023058681398, 1.5574077246549023),
+				(100.0, -0.5063656411097588, 0.8623188722876839, -0.5872139151569291),
+				(1e22, -0.8522008497671888, 0.523214785395139, -1.628778225606899),
+			]
+		);
+
+		ExactMath.Sin(double.NaN).ShouldBe(double.NaN);
+		ExactMath.Cos(double.PositiveInfinity).ShouldBe(double.NaN);
+		ExactMath.Tan(double.NegativeInfinity).ShouldBe(double.NaN);
+		double.IsNegative(ExactMath.Sin(-0.0)).ShouldBeTrue();
+		double.IsNegative(ExactMath.Tan(-0.0)).ShouldBeTrue();
+		double.IsNegative(ExactMath.Sin(0.0)).ShouldBeFalse();
+		ExactMath.Sin(1e-300).ShouldBe(1e-300);
+	}
+
+	[Fact]
+	public void SinAndCos_HoldTheirAccuracyForHugeAngles() =>
+		Cases.Each(
+			(double x) =>
+			{
+				ExactMath.Sin(x).ShouldBe(Math.Sin(x), Math.Abs(Math.Sin(x)) * MAX_RELATIVE_ERROR);
+				ExactMath.Cos(x).ShouldBe(Math.Cos(x), Math.Abs(Math.Cos(x)) * MAX_RELATIVE_ERROR);
+			},
+			[
+				1e9,
+				1e10,
+				-1e10,
+				5e12,
+				999999999999999.0,
+				1000000000000001.0,
+				123456789012345.0,
+				1e22,
+				1e100,
+				-1e100,
+				1e300,
+				1.7976931348623157e308,
+			]
 		);
 
 	private static void AssertAtan2MatchesMath(params (double Y, double X)[] pairs)

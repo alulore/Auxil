@@ -3,36 +3,31 @@ namespace Auxil.Tests.Language;
 /// <summary>Every CLDR plural and ordinal sample must land in its own category.</summary>
 public sealed class PluralSampleTests
 {
-	[Theory]
-	[InlineData("en")]
-	[InlineData("fr")]
-	[InlineData("de")]
-	[InlineData("ru")]
-	[InlineData("el")]
-	[InlineData("ja")]
-	[InlineData("ko")]
-	[InlineData("zh")]
-	public void CardinalSamples_LandInTheirCategory(string code) =>
-		PluralSampleChecks.Run(code, false).Mismatches.ShouldBeEmpty();
+	[Fact]
+	public void LandInTheirCategory()
+	{
+		Cases.Each(
+			(string code) => PluralSampleChecks.Run(code, false).Mismatches.ShouldBeEmpty(),
+			["en", "fr", "de", "ru", "el", "ja", "ko", "zh"]
+		);
 
-	[Theory]
-	[InlineData("en")]
-	[InlineData("fr")]
-	[InlineData("de")]
-	[InlineData("ru")]
-	[InlineData("el")]
-	[InlineData("ja")]
-	[InlineData("ko")]
-	[InlineData("zh")]
-	public void OrdinalSamples_LandInTheirCategory(string code) =>
-		PluralSampleChecks.Run(code, true).Mismatches.ShouldBeEmpty();
+		Cases.Each(
+			(string code) => PluralSampleChecks.Run(code, true).Mismatches.ShouldBeEmpty(),
+			["en", "fr", "de", "ru", "el", "ja", "ko", "zh"]
+		);
+	}
 
-	[Theory]
-	[InlineData("en", false, 20)]
-	[InlineData("en", true, 20)]
-	[InlineData("fr", false, 20)]
-	[InlineData("ru", false, 40)]
-	[InlineData("ja", false, 15)]
-	public void SampleData_HasRealSamples(string code, bool ordinal, int atLeast) =>
-		PluralSampleChecks.Run(code, ordinal).Checked.ShouldBeGreaterThanOrEqualTo(atLeast);
+	[Fact]
+	public void SampleData_HasRealSamples() =>
+		Cases.Each(
+			(string code, bool ordinal, int atLeast) =>
+				PluralSampleChecks.Run(code, ordinal).Checked.ShouldBeGreaterThanOrEqualTo(atLeast),
+			[
+				("en", false, 20),
+				("en", true, 20),
+				("fr", false, 20),
+				("ru", false, 40),
+				("ja", false, 15),
+			]
+		);
 }

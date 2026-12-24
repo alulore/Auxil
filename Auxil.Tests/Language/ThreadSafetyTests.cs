@@ -6,18 +6,20 @@ namespace Auxil.Tests.Language;
 /// <summary>Many threads using the same language at once.</summary>
 public sealed class ThreadSafetyTests
 {
-	[Theory]
-	[InlineData("en")]
-	[InlineData("fr")]
-	[InlineData("ru")]
-	[InlineData("ja")]
-	public void NumberInWords_GivesTheSameResultOnEveryThread(string code)
-	{
-		ILanguage language = Languages.Get(code);
-		string expected = language.NumberInWords(1_234_567);
+	[Fact]
+	public void NumberInWords_GivesTheSameResultOnEveryThread() =>
+		Cases.Each(
+			(string code) =>
+			{
+				ILanguage language = Languages.Get(code);
+				string expected = language.NumberInWords(1_234_567);
 
-		ParallelCalls.Distinct(1000, () => language.NumberInWords(1_234_567)).ShouldBe([expected]);
-	}
+				ParallelCalls
+					.Distinct(1000, () => language.NumberInWords(1_234_567))
+					.ShouldBe([expected]);
+			},
+			["en", "fr", "ru", "ja"]
+		);
 
 	[Fact]
 	public void MixedCalls_DoNotInterfere()

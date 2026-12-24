@@ -12,154 +12,178 @@ public sealed class RegexLibraryTest
 	private static bool MatchesFull(string pattern, string input) =>
 		Regex.IsMatch(input, $"^(?:{pattern})$");
 
-	[Theory]
-	[InlineData("a", true)]
-	[InlineData("β", true)]
-	[InlineData("1", false)]
-	public void AnyLetter(string input, bool expected) =>
-		Matches(RegexLibrary.ANY_LETTER, input).ShouldBe(expected);
+	[Fact]
+	public void AnyLetter() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.ANY_LETTER, input).ShouldBe(expected),
+			[("a", true), ("β", true), ("1", false)]
+		);
 
-	[Theory]
-	[InlineData("a", true)]
-	[InlineData("é", true)]
-	[InlineData("A", false)]
-	public void AnyLowerLetter(string input, bool expected) =>
-		Matches(RegexLibrary.ANY_LOWER_LETTER, input).ShouldBe(expected);
+	[Fact]
+	public void AnyLowerLetter() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.ANY_LOWER_LETTER, input).ShouldBe(expected),
+			[("a", true), ("é", true), ("A", false)]
+		);
 
-	[Theory]
-	[InlineData("A", true)]
-	[InlineData("É", true)]
-	[InlineData("a", false)]
-	public void AnyUpperLetter(string input, bool expected) =>
-		Matches(RegexLibrary.ANY_UPPER_LETTER, input).ShouldBe(expected);
+	[Fact]
+	public void AnyUpperLetter() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.ANY_UPPER_LETTER, input).ShouldBe(expected),
+			[("A", true), ("É", true), ("a", false)]
+		);
 
-	[Theory]
-	[InlineData("5", true)]
-	[InlineData("-", true)]
-	[InlineData("a", false)]
-	public void AnyNonLetter(string input, bool expected) =>
-		Matches(RegexLibrary.ANY_NON_LETTER, input).ShouldBe(expected);
+	[Fact]
+	public void AnyNonLetter() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.ANY_NON_LETTER, input).ShouldBe(expected),
+			[("5", true), ("-", true), ("a", false)]
+		);
 
-	[Theory]
-	[InlineData("5", true)]
-	[InlineData("a", false)]
-	public void AnyDigit(string input, bool expected) =>
-		Matches(RegexLibrary.ANY_DIGIT, input).ShouldBe(expected);
+	[Fact]
+	public void AnyDigit() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.ANY_DIGIT, input).ShouldBe(expected),
+			[("5", true), ("a", false)]
+		);
 
-	[Theory]
-	[InlineData("a", true)]
-	[InlineData("5", false)]
-	public void AnyNonDigit(string input, bool expected) =>
-		Matches(RegexLibrary.ANY_NON_DIGIT, input).ShouldBe(expected);
+	[Fact]
+	public void AnyNonDigit() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.ANY_NON_DIGIT, input).ShouldBe(expected),
+			[("a", true), ("5", false)]
+		);
 
-	[Theory]
-	[InlineData("a", true)]
-	[InlineData("5", true)]
-	[InlineData("_", true)]
-	[InlineData("-", false)]
-	public void AnyWord(string input, bool expected) =>
-		Matches(RegexLibrary.ANY_WORD, input).ShouldBe(expected);
+	[Fact]
+	public void AnyWord() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.ANY_WORD, input).ShouldBe(expected),
+			[("a", true), ("5", true), ("_", true), ("-", false)]
+		);
 
-	[Theory]
-	[InlineData(" ", true)]
-	[InlineData("\t", true)]
-	[InlineData("a", false)]
-	public void AnyWhiteSpace(string input, bool expected) =>
-		Matches(RegexLibrary.ANY_WHITE_SPACE, input).ShouldBe(expected);
+	[Fact]
+	public void AnyWhiteSpace() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.ANY_WHITE_SPACE, input).ShouldBe(expected),
+			[(" ", true), ("\t", true), ("a", false)]
+		);
 
-	[Theory]
-	[InlineData("42", true)]
-	[InlineData("-7", true)]
-	[InlineData("4.2", false)]
-	[InlineData("abc", false)]
-	public void Integer(string input, bool expected) =>
-		MatchesFull(RegexLibrary.INTEGER, input).ShouldBe(expected);
+	[Fact]
+	public void Integer() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				MatchesFull(RegexLibrary.INTEGER, input).ShouldBe(expected),
+			[("42", true), ("-7", true), ("4.2", false), ("abc", false)]
+		);
 
-	[Theory]
-	[InlineData("42", true)]
-	[InlineData("-7", false)]
-	public void UnsignedInteger(string input, bool expected) =>
-		MatchesFull(RegexLibrary.UNSIGNED_INTEGER, input).ShouldBe(expected);
+	[Fact]
+	public void UnsignedInteger() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				MatchesFull(RegexLibrary.UNSIGNED_INTEGER, input).ShouldBe(expected),
+			[("42", true), ("-7", false)]
+		);
 
-	[Theory]
-	[InlineData("3.14", true)]
-	[InlineData("-2.5", true)]
-	[InlineData("42", true)]
-	[InlineData("abc", false)]
-	public void Float(string input, bool expected) =>
-		MatchesFull(RegexLibrary.FLOAT, input).ShouldBe(expected);
+	[Fact]
+	public void Float() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				MatchesFull(RegexLibrary.FLOAT, input).ShouldBe(expected),
+			[("3.14", true), ("-2.5", true), ("42", true), ("abc", false)]
+		);
 
-	[Theory]
-	[InlineData("#fff", true)]
-	[InlineData("#aabbcc", true)]
-	[InlineData("#FF0000", true)]
-	[InlineData("#ggg", false)]
-	[InlineData("#aabb", false)]
-	public void HexColor(string input, bool expected) =>
-		MatchesFull(RegexLibrary.HEX_COLOR, input).ShouldBe(expected);
+	[Fact]
+	public void HexColor() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				MatchesFull(RegexLibrary.HEX_COLOR, input).ShouldBe(expected),
+			[
+				("#fff", true),
+				("#aabbcc", true),
+				("#FF0000", true),
+				("#ggg", false),
+				("#aabb", false),
+			]
+		);
 
-	[Theory]
-	[InlineData("a", true)]
-	[InlineData("F", true)]
-	[InlineData("9", true)]
-	[InlineData("g", false)]
-	public void HexDigit(string input, bool expected) =>
-		Matches(RegexLibrary.HEX_DIGIT, input).ShouldBe(expected);
+	[Fact]
+	public void HexDigit() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.HEX_DIGIT, input).ShouldBe(expected),
+			[("a", true), ("F", true), ("9", true), ("g", false)]
+		);
 
-	[Theory]
-	[InlineData("_bar", true)]
-	[InlineData("x1", true)]
-	[InlineData("1x", false)]
-	[InlineData("a-b", false)]
-	public void Identifier(string input, bool expected) =>
-		MatchesFull(RegexLibrary.IDENTIFIER, input).ShouldBe(expected);
+	[Fact]
+	public void Identifier() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				MatchesFull(RegexLibrary.IDENTIFIER, input).ShouldBe(expected),
+			[("_bar", true), ("x1", true), ("1x", false), ("a-b", false)]
+		);
 
-	[Theory]
-	[InlineData("\"hello\"", true)]
-	[InlineData("\"a\\\"b\"", true)]
-	[InlineData("hello", false)]
-	public void WithinDoubleQuotes(string input, bool expected) =>
-		Matches(RegexLibrary.WITHIN_DOUBLE_QUOTES, input).ShouldBe(expected);
+	[Fact]
+	public void WithinDoubleQuotes() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.WITHIN_DOUBLE_QUOTES, input).ShouldBe(expected),
+			[("\"hello\"", true), ("\"a\\\"b\"", true), ("hello", false)]
+		);
 
-	[Theory]
-	[InlineData("'hello'", true)]
-	[InlineData("hello", false)]
-	public void WithinSingleQuotes(string input, bool expected) =>
-		Matches(RegexLibrary.WITHIN_SINGLE_QUOTES, input).ShouldBe(expected);
+	[Fact]
+	public void WithinSingleQuotes() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.WITHIN_SINGLE_QUOTES, input).ShouldBe(expected),
+			[("'hello'", true), ("hello", false)]
+		);
 
-	[Theory]
-	[InlineData("U.S.A", true)]
-	[InlineData("U.S.A.", true)]
-	[InlineData("hello", false)]
-	public void DottedAbbreviation(string input, bool expected) =>
-		Matches(RegexLibrary.DOTTED_ABBREVIATION, input).ShouldBe(expected);
+	[Fact]
+	public void DottedAbbreviation() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.DOTTED_ABBREVIATION, input).ShouldBe(expected),
+			[("U.S.A", true), ("U.S.A.", true), ("hello", false)]
+		);
 
-	[Theory]
-	[InlineData("\n", true)]
-	[InlineData("\r", true)]
-	[InlineData(" ", false)]
-	public void LineBreak(string input, bool expected) =>
-		Matches(RegexLibrary.LINE_BREAK, input).ShouldBe(expected);
+	[Fact]
+	public void LineBreak() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.LINE_BREAK, input).ShouldBe(expected),
+			[("\n", true), ("\r", true), (" ", false)]
+		);
 
-	[Theory]
-	[InlineData(" ", true)]
-	[InlineData("\t", true)]
-	[InlineData("\n", false)]
-	public void SpaceOrTab(string input, bool expected) =>
-		Matches(RegexLibrary.SPACE_OR_TAB, input).ShouldBe(expected);
+	[Fact]
+	public void SpaceOrTab() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.SPACE_OR_TAB, input).ShouldBe(expected),
+			[(" ", true), ("\t", true), ("\n", false)]
+		);
 
-	[Theory]
-	[InlineData("\t", true)]
-	[InlineData(" ", false)]
-	public void Tab(string input, bool expected) =>
-		Matches(RegexLibrary.TAB, input).ShouldBe(expected);
+	[Fact]
+	public void Tab() =>
+		Cases.Each(
+			(string input, bool expected) => Matches(RegexLibrary.TAB, input).ShouldBe(expected),
+			[("\t", true), (" ", false)]
+		);
 
-	[Theory]
-	[InlineData(",", true)]
-	[InlineData("+", true)]
-	[InlineData("a", false)]
-	public void Punctuation(string input, bool expected) =>
-		Matches(RegexLibrary.PUNCTUATION, input).ShouldBe(expected);
+	[Fact]
+	public void Punctuation() =>
+		Cases.Each(
+			(string input, bool expected) =>
+				Matches(RegexLibrary.PUNCTUATION, input).ShouldBe(expected),
+			[(",", true), ("+", true), ("a", false)]
+		);
 
 	[Fact]
 	public void Anchors_AnchorPatterns()

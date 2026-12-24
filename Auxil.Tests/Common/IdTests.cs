@@ -10,67 +10,70 @@ public sealed class IdTests
 {
 	private static readonly JsonSerializerOptions Compact = new();
 
-	[Theory]
-	[InlineData("maren")]
-	[InlineData("market")]
-	[InlineData("base/maren")]
-	[InlineData("mods/a.b/maren-2_x")]
-	[InlineData("7th")]
-	public void Parse_ValidKey_KeepsTheKey(string key) => Id<IdNpc>.Parse(key).Key.ShouldBe(key);
+	[Fact]
+	public void Parse()
+	{
+		Cases.Each(
+			(string key) => Id<IdNpc>.Parse(key).Key.ShouldBe(key),
+			["maren", "market", "base/maren", "mods/a.b/maren-2_x", "7th"]
+		);
 
-	[Theory]
-	[InlineData("", "an id cannot be empty")]
-	[InlineData("Maren", "id 'Maren' must be lower case, such as 'maren'")]
-	[InlineData("ma ren", "id 'ma ren' cannot contain white space; use '-' or '_'")]
-	[InlineData(" maren", "id ' maren' cannot contain white space; use '-' or '_'")]
-	[InlineData(
-		"-maren",
-		"id '-maren' must start each part with a lower-case letter or a digit, but has '-' at position 0"
-	)]
-	[InlineData("base//maren", "id 'base//maren' has an empty part at position 5")]
-	[InlineData("/maren", "id '/maren' has an empty part at position 0")]
-	[InlineData("maren/", "id 'maren/' cannot end with '/'")]
-	[InlineData(
-		"base/.maren",
-		"id 'base/.maren' must start each part with a lower-case letter or a digit, but has '.' at position 5"
-	)]
-	[InlineData(
-		"npc:maren",
-		"id 'npc:maren' cannot contain ':'; use lower-case letters, digits, '-', '_', '.' and '/'"
-	)]
-	[InlineData(
-		"mär",
-		"id 'mär' cannot contain 'ä'; use lower-case letters, digits, '-', '_', '.' and '/'"
-	)]
-	public void Parse_InvalidKey_SaysWhatIsWrong(string key, string message) =>
-		Should.Throw<FormatException>(() => Id<IdNpc>.Parse(key)).Message.ShouldBe(message);
+		Cases.Each(
+			(string key, string message) =>
+				Should.Throw<FormatException>(() => Id<IdNpc>.Parse(key)).Message.ShouldBe(message),
+			[
+				("", "an id cannot be empty"),
+				("Maren", "id 'Maren' must be lower case, such as 'maren'"),
+				("ma ren", "id 'ma ren' cannot contain white space; use '-' or '_'"),
+				(" maren", "id ' maren' cannot contain white space; use '-' or '_'"),
+				(
+					"-maren",
+					"id '-maren' must start each part with a lower-case letter or a digit, but has '-' at position 0"
+				),
+				("base//maren", "id 'base//maren' has an empty part at position 5"),
+				("/maren", "id '/maren' has an empty part at position 0"),
+				("maren/", "id 'maren/' cannot end with '/'"),
+				(
+					"base/.maren",
+					"id 'base/.maren' must start each part with a lower-case letter or a digit, but has '.' at position 5"
+				),
+				(
+					"npc:maren",
+					"id 'npc:maren' cannot contain ':'; use lower-case letters, digits, '-', '_', '.' and '/'"
+				),
+				(
+					"mär",
+					"id 'mär' cannot contain 'ä'; use lower-case letters, digits, '-', '_', '.' and '/'"
+				),
+			]
+		);
+	}
 
 	[Fact]
 	public void Problem_Null_SaysSo() => Id<IdNpc>.Problem(null).ShouldBe("an id cannot be null");
 
 	[Fact]
-	public void TryParse_ValidKey_ReturnsTheId()
+	public void TryParse()
 	{
 		bool parsed = Id<IdNpc>.TryParse("maren", out Id<IdNpc> id);
 
 		parsed.ShouldBeTrue();
 		id.Key.ShouldBe("maren");
-	}
 
-	[Theory]
-	[InlineData(null)]
-	[InlineData("")]
-	[InlineData("Maren")]
-	public void TryParse_InvalidKey_ReturnsFalseAndTheEmptyId(string? key)
-	{
-		bool parsed = Id<IdNpc>.TryParse(key, out Id<IdNpc> id);
+		Cases.Each(
+			(string? key) =>
+			{
+				bool parsed2 = Id<IdNpc>.TryParse(key, out Id<IdNpc> id2);
 
-		parsed.ShouldBeFalse();
-		id.IsEmpty.ShouldBeTrue();
+				parsed2.ShouldBeFalse();
+				id2.IsEmpty.ShouldBeTrue();
+			},
+			[null, "", "Maren"]
+		);
 	}
 
 	[Fact]
-	public void Equals_SameKey_IsEqualWithTheSameHashCode()
+	public void Equals_Works()
 	{
 		Id<IdNpc> first = Id<IdNpc>.Parse("maren");
 		Id<IdNpc> second = Id<IdNpc>.Parse("maren");
@@ -79,11 +82,9 @@ public sealed class IdTests
 		first.Equals((object)second).ShouldBeTrue();
 		first.GetHashCode().ShouldBe(second.GetHashCode());
 		(first != Id<IdNpc>.Parse("maran")).ShouldBeTrue();
-	}
 
-	[Fact]
-	public void Equals_DifferentIdTypes_AreNeverEqualAsObjects() =>
 		Id<IdNpc>.Parse("maren").Equals(Id<IdPlace>.Parse("maren")).ShouldBeFalse();
+	}
 
 	[Fact]
 	public void CompareTo_IsOrdinal_SoUnderscoreSortsBeforeLowerCaseLetters()
@@ -145,12 +146,10 @@ public sealed class IdTests
 	}
 
 	[Fact]
-	public void Json_WritesAPlainString() =>
+	public void Json_Works()
+	{
 		Json.Serialize(Id<IdNpc>.Parse("base/maren"), Compact).ShouldBe("\"base/maren\"");
 
-	[Fact]
-	public void Json_RoundTripsInsideARecord_IncludingListsAndDictionaryKeys()
-	{
 		IdHolder holder = new(
 			Id<IdNpc>.Parse("maren"),
 			Id<IdPlace>.Parse("market"),
@@ -171,54 +170,35 @@ public sealed class IdTests
 		back.Home.ShouldBe(holder.Home);
 		back.Visited.ShouldBe(holder.Visited);
 		back.Trust.ShouldBe(holder.Trust);
-	}
 
-	[Fact]
-	public void Json_NullableIdWithNull_StaysNull()
-	{
-		IdHolder? back = Json.Deserialize<IdHolder>(
+		IdHolder? back2 = Json.Deserialize<IdHolder>(
 			"{\"Owner\":\"a\",\"Home\":null,\"Visited\":[],\"Trust\":{}}"
 		);
 
-		back.ShouldNotBeNull();
-		back.Home.ShouldBeNull();
-	}
+		back2.ShouldNotBeNull();
+		back2.Home.ShouldBeNull();
 
-	[Fact]
-	public void Json_InvalidKey_ThrowsWithTheReasonAndThePath()
-	{
 		JsonException exception = Should.Throw<JsonException>(() =>
 			Json.Deserialize<Id<IdNpc>>("\"Maren\"")
 		);
 
 		exception.Message.ShouldContain("must be lower case");
-	}
 
-	[Fact]
-	public void Json_InvalidDictionaryKey_Throws() =>
 		Should
 			.Throw<JsonException>(() =>
 				Json.Deserialize<Dictionary<Id<IdNpc>, int>>("{\"bad key\":1}")
 			)
 			.Message.ShouldContain("white space");
-
-	[Fact]
-	public void Json_NumberInsteadOfString_Throws() =>
 		Should
 			.Throw<JsonException>(() => Json.Deserialize<Id<IdNpc>>("12"))
 			.Message.ShouldContain("must be text");
-
-	[Fact]
-	public void Json_WritingTheEmptyId_Throws() =>
 		Should
 			.Throw<JsonException>(() => Json.Serialize(default(Id<IdNpc>), Compact))
 			.Message.ShouldContain("empty id_npc id cannot be written");
-
-	[Fact]
-	public void Json_WritingTheEmptyIdAsKey_Throws() =>
 		Should
 			.Throw<JsonException>(() =>
 				Json.Serialize(new Dictionary<Id<IdNpc>, int> { [default] = 1 }, Compact)
 			)
 			.Message.ShouldContain("cannot be written");
+	}
 }

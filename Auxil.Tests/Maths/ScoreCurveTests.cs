@@ -5,21 +5,17 @@ namespace Auxil.Tests.Maths;
 /// <summary>Utility response curves: presets, clamping, inversion and JSON.</summary>
 public sealed class ScoreCurveTests
 {
-	[Theory]
-	[InlineData(0.2, 0.018)]
-	[InlineData(0.5, 0.269)]
-	[InlineData(0.6, 0.5)]
-	[InlineData(0.8, 0.881)]
-	public void Logistic_MatchesTheDocumentedTable(double x, double expected) =>
-		ScoreCurve.Logistic(0.6, 10).At(x).ShouldBe(expected, 0.001);
-
 	[Fact]
-	public void Logistic_IsExactlyHalfAtTheMidpoint() =>
+	public void Logistic()
+	{
+		Cases.Each(
+			(double x, double expected) =>
+				ScoreCurve.Logistic(0.6, 10).At(x).ShouldBe(expected, 0.001),
+			[(0.2, 0.018), (0.5, 0.269), (0.6, 0.5), (0.8, 0.881)]
+		);
+
 		ScoreCurve.Logistic(0.6, 10).At(0.6).ShouldBe(0.5);
 
-	[Fact]
-	public void Logistic_DefaultsAndNegativeSteepness()
-	{
 		ScoreCurve.Logistic().At(0.5).ShouldBe(0.5);
 		ScoreCurve.Logistic(0.5, -10).At(0.0).ShouldBeGreaterThan(0.99);
 		ScoreCurve.Logistic(0.5, -10).At(1.0).ShouldBeLessThan(0.01);
@@ -75,19 +71,17 @@ public sealed class ScoreCurveTests
 	}
 
 	[Fact]
-	public void At_CutsTheInputToZeroAndOne()
+	public void At()
 	{
 		ScoreCurve.Linear().At(-5.0).ShouldBe(0.0);
 		ScoreCurve.Linear().At(5.0).ShouldBe(1.0);
 		ScoreCurve.Quadratic().At(double.PositiveInfinity).ShouldBe(1.0);
 		ScoreCurve.Step(0.6).At(double.NegativeInfinity).ShouldBe(0.0);
-	}
 
-	[Fact]
-	public void At_RejectsNaN() =>
 		Should
 			.Throw<ArgumentOutOfRangeException>(() => ScoreCurve.Linear().At(double.NaN))
 			.ParamName.ShouldBe("x");
+	}
 
 	[Fact]
 	public void Inverted_FlipsTheScoreAndFlipsBack()
@@ -114,29 +108,32 @@ public sealed class ScoreCurveTests
 		Should.Throw<ArgumentOutOfRangeException>(() => ScoreCurve.Linear(1, double.NaN));
 	}
 
-	[Theory]
-	[InlineData("{ \"type\": \"logistic\", \"midpoint\": 0.6, \"steepness\": 10 }", 0.2)]
-	[InlineData("{ \"type\": \"step\", \"threshold\": 0.6 }", 0.6)]
-	[InlineData("{ \"type\": \"inverse\" }", 0.3)]
-	[InlineData("{ \"type\": \"linear\", \"slope\": 0.5, \"offset\": 0.1 }", 0.3)]
-	[InlineData("{ \"type\": \"quadratic\", \"exponent\": 3 }", 0.5)]
-	[InlineData("{ \"type\": \"Logistic\", \"inverted\": true }", 0.5)]
-	[InlineData(
-		"{ \"type\": \"curve\", \"curve\": { \"shape\": \"smooth\", \"points\": [[0, 0], [0.5, 0.2], [1, 1]] } }",
-		0.4
-	)]
-	public void FromJson_RoundTripsThroughToJson(string json, double x)
-	{
-		ScoreCurve first = ScoreCurve.FromJson(json);
-		ScoreCurve second = ScoreCurve.FromJson(first.ToJson());
-
-		second.At(x).ShouldBe(first.At(x));
-		second.ToJson().ShouldBe(first.ToJson());
-	}
-
 	[Fact]
-	public void FromJson_ReadsTheDocumentedFormats()
+	public void FromJson()
 	{
+		Cases.Each(
+			(string json, double x) =>
+			{
+				ScoreCurve first = ScoreCurve.FromJson(json);
+				ScoreCurve second = ScoreCurve.FromJson(first.ToJson());
+
+				second.At(x).ShouldBe(first.At(x));
+				second.ToJson().ShouldBe(first.ToJson());
+			},
+			[
+				("{ \"type\": \"logistic\", \"midpoint\": 0.6, \"steepness\": 10 }", 0.2),
+				("{ \"type\": \"step\", \"threshold\": 0.6 }", 0.6),
+				("{ \"type\": \"inverse\" }", 0.3),
+				("{ \"type\": \"linear\", \"slope\": 0.5, \"offset\": 0.1 }", 0.3),
+				("{ \"type\": \"quadratic\", \"exponent\": 3 }", 0.5),
+				("{ \"type\": \"Logistic\", \"inverted\": true }", 0.5),
+				(
+					"{ \"type\": \"curve\", \"curve\": { \"shape\": \"smooth\", \"points\": [[0, 0], [0.5, 0.2], [1, 1]] } }",
+					0.4
+				),
+			]
+		);
+
 		ScoreCurve
 			.FromJson("{ \"type\": \"logistic\", \"midpoint\": 0.6, \"steepness\": 10 }")
 			.At(0.8)
@@ -153,6 +150,32 @@ public sealed class ScoreCurveTests
 			)
 			.At(0.25)
 			.ShouldBe(0.75);
+
+		Cases.Each(
+			(string json, string expected) =>
+				Should
+					.Throw<FormatException>(() => ScoreCurve.FromJson(json))
+					.Message.ShouldContain(expected),
+			[
+				("nope", "not valid"),
+				("5", "must be an object"),
+				("{ }", "needs a \"type\""),
+				("{ \"type\": 4 }", "needs a \"type\""),
+				("{ \"type\": \"wiggly\" }", "\"wiggly\""),
+				("{ \"type\": \"step\" }", "needs a \"threshold\""),
+				(
+					"{ \"type\": \"step\", \"threshold\": \"high\" }",
+					"\"threshold\" must be a number"
+				),
+				("{ \"type\": \"curve\" }", "needs a \"curve\" object"),
+				("{ \"type\": \"curve\", \"curve\": { \"points\": [] } }", "at least one point"),
+				("{ \"type\": \"quadratic\", \"exponent\": -2 }", "greater than 0"),
+				(
+					"{ \"type\": \"inverse\", \"inverted\": \"yes\" }",
+					"\"inverted\" must be true or false"
+				),
+			]
+		);
 	}
 
 	[Fact]
@@ -173,27 +196,4 @@ public sealed class ScoreCurveTests
 			.ToJson()
 			.ShouldBe("{\"type\":\"curve\",\"curve\":{\"shape\":\"step\",\"points\":[[0,1]]}}");
 	}
-
-	[Theory]
-	[InlineData("nope", "not valid")]
-	[InlineData("5", "must be an object")]
-	[InlineData("{ }", "needs a \"type\"")]
-	[InlineData("{ \"type\": 4 }", "needs a \"type\"")]
-	[InlineData("{ \"type\": \"wiggly\" }", "\"wiggly\"")]
-	[InlineData("{ \"type\": \"step\" }", "needs a \"threshold\"")]
-	[InlineData(
-		"{ \"type\": \"step\", \"threshold\": \"high\" }",
-		"\"threshold\" must be a number"
-	)]
-	[InlineData("{ \"type\": \"curve\" }", "needs a \"curve\" object")]
-	[InlineData("{ \"type\": \"curve\", \"curve\": { \"points\": [] } }", "at least one point")]
-	[InlineData("{ \"type\": \"quadratic\", \"exponent\": -2 }", "greater than 0")]
-	[InlineData(
-		"{ \"type\": \"inverse\", \"inverted\": \"yes\" }",
-		"\"inverted\" must be true or false"
-	)]
-	public void FromJson_ExplainsWhatIsWrong(string json, string expected) =>
-		Should
-			.Throw<FormatException>(() => ScoreCurve.FromJson(json))
-			.Message.ShouldContain(expected);
 }

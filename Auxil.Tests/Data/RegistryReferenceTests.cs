@@ -26,7 +26,7 @@ public sealed class RegistryReferenceTests
 		];
 
 	[Fact]
-	public void Validate_EveryIdPointsAtSomething_HasNoErrors()
+	public void Validate()
 	{
 		using RegistryFolder places = new();
 		using RegistryFolder npcs = new();
@@ -38,37 +38,29 @@ public sealed class RegistryReferenceTests
 		npcs.Write("tomas.json", "{ \"id\": \"tomas\" }");
 
 		SetOf(places, npcs).Validate().ShouldBeEmpty();
-	}
 
-	[Fact]
-	public void Validate_UnknownIds_AreReportedWhereTheyAreWrittenWithSuggestions()
-	{
-		using RegistryFolder places = new();
-		using RegistryFolder npcs = new();
-		places.Write("p.json", PLACES);
-		npcs.Write(
+		using RegistryFolder places2 = new();
+		using RegistryFolder npcs2 = new();
+		places2.Write("p.json", PLACES);
+		npcs2.Write(
 			"maren.json",
 			"{\n  \"id\": \"maren\",\n  \"home\": \"markt\",\n  \"haunts\": [\"inn\", \"dokcs\"],\n  \"trust\": { \"tomaz\": 2 },\n  \"belongings\": {\n    \"stall\": \"zzzzzzzz\"\n  }\n}"
 		);
-		npcs.Write("tomas.json", "{ \"id\": \"tomas\" }");
+		npcs2.Write("tomas.json", "{ \"id\": \"tomas\" }");
 
-		Texts(SetOf(places, npcs), npcs.Display + "/")
+		Texts(SetOf(places2, npcs2), npcs2.Display + "/")
 			.ShouldBe([
 				"unknown place 'markt' in maren.json:3:11. Did you mean 'market'?",
 				"unknown place 'dokcs' in maren.json:4:21. Did you mean 'docks'?",
 				"unknown npc 'tomaz' in maren.json:5:14. Did you mean 'tomas'?",
 				"unknown place 'zzzzzzzz' in maren.json:7:14",
 			]);
-	}
 
-	[Fact]
-	public void Validate_ReferencesToAKindWithoutARegistry_SayThatTheSetHasNone()
-	{
-		using RegistryFolder places = new();
-		using RegistryFolder npcs = new();
-		places.Write("p.json", PLACES);
-		npcs.Write("maren.json", "{ \"id\": \"maren\", \"home\": \"market\" }");
-		Registry<RegNpc>? npcRegistry = npcs.Load<RegNpc>().Registry;
+		using RegistryFolder places3 = new();
+		using RegistryFolder npcs3 = new();
+		places3.Write("p.json", PLACES);
+		npcs3.Write("maren.json", "{ \"id\": \"maren\", \"home\": \"market\" }");
+		Registry<RegNpc>? npcRegistry = npcs3.Load<RegNpc>().Registry;
 		npcRegistry.ShouldNotBeNull();
 
 		new RegistrySet(npcRegistry)

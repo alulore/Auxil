@@ -6,25 +6,27 @@ namespace Auxil.Tests.Language;
 /// <summary>The language registry.</summary>
 public sealed class LanguagesTests
 {
-	[Theory]
-	[InlineData("en", "en")]
-	[InlineData("EN", "en")]
-	[InlineData("en-GB", "en")]
-	[InlineData("en_US", "en")]
-	[InlineData("zh-Hans", "zh")]
-	[InlineData("zh-Hant-TW", "zh")]
-	[InlineData(" fr ", "fr")]
-	[InlineData("de-AT", "de")]
-	[InlineData("ru", "ru")]
-	[InlineData("el-GR", "el")]
-	[InlineData("ja-JP", "ja")]
-	[InlineData("ko", "ko")]
-	public void Get_AcceptsCodesWithRegionAndScript(string code, string expected) =>
-		Languages.Get(code).Code.ShouldBe(expected);
-
 	[Fact]
-	public void Get_ReturnsTheSameInstanceAsTheProperty()
+	public void Get()
 	{
+		Cases.Each(
+			(string code, string expected) => Languages.Get(code).Code.ShouldBe(expected),
+			[
+				("en", "en"),
+				("EN", "en"),
+				("en-GB", "en"),
+				("en_US", "en"),
+				("zh-Hans", "zh"),
+				("zh-Hant-TW", "zh"),
+				(" fr ", "fr"),
+				("de-AT", "de"),
+				("ru", "ru"),
+				("el-GR", "el"),
+				("ja-JP", "ja"),
+				("ko", "ko"),
+			]
+		);
+
 		Languages.Get("en").ShouldBeSameAs(Languages.English);
 		Languages.Get("fr").ShouldBeSameAs(Languages.French);
 		Languages.Get("de").ShouldBeSameAs(Languages.German);
@@ -33,19 +35,15 @@ public sealed class LanguagesTests
 		Languages.Get("ja").ShouldBeSameAs(Languages.Japanese);
 		Languages.Get("ko").ShouldBeSameAs(Languages.Korean);
 		Languages.Get("zh").ShouldBeSameAs(Languages.Chinese);
-	}
 
-	[Theory]
-	[InlineData("xx")]
-	[InlineData("pt")]
-	[InlineData("english")]
-	[InlineData("")]
-	[InlineData("  ")]
-	[InlineData("-GB")]
-	public void Get_UnknownCodeThrows(string code) =>
-		Should
-			.Throw<ArgumentException>(() => Languages.Get(code))
-			.Message.ShouldContain("Unsupported language");
+		Cases.Each(
+			(string code) =>
+				Should
+					.Throw<ArgumentException>(() => Languages.Get(code))
+					.Message.ShouldContain("Unsupported language"),
+			["xx", "pt", "english", "", "  ", "-GB"]
+		);
+	}
 
 	[Fact]
 	public void TryGet_ReportsUnknownCodesWithoutThrowing()
@@ -65,21 +63,26 @@ public sealed class LanguagesTests
 		Languages.All.Select(l => l.Code).Distinct().Count().ShouldBe(8);
 	}
 
-	[Theory]
-	[InlineData("en", "English")]
-	[InlineData("fr", "French")]
-	[InlineData("de", "German")]
-	[InlineData("ru", "Russian")]
-	[InlineData("el", "Greek")]
-	[InlineData("ja", "Japanese")]
-	[InlineData("ko", "Korean")]
-	[InlineData("zh", "Chinese")]
-	public void NameAndCulture_AreSetPerLanguage(string code, string name)
-	{
-		ILanguage language = Languages.Get(code);
+	[Fact]
+	public void NameAndCulture_AreSetPerLanguage() =>
+		Cases.Each(
+			(string code, string name) =>
+			{
+				ILanguage language = Languages.Get(code);
 
-		language.Name.ShouldBe(name);
-		language.Culture.TwoLetterISOLanguageName.ShouldBe(code);
-		language.ToString().ShouldBe(code);
-	}
+				language.Name.ShouldBe(name);
+				language.Culture.TwoLetterISOLanguageName.ShouldBe(code);
+				language.ToString().ShouldBe(code);
+			},
+			[
+				("en", "English"),
+				("fr", "French"),
+				("de", "German"),
+				("ru", "Russian"),
+				("el", "Greek"),
+				("ja", "Japanese"),
+				("ko", "Korean"),
+				("zh", "Chinese"),
+			]
+		);
 }

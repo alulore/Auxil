@@ -23,19 +23,12 @@ public sealed class ScatterTests
 	}
 
 	[Fact]
-	public void Points_StayInsideTheArea() =>
+	public void Points()
+	{
 		Scatter
 			.Points(new Seed(1).Dice(), WIDTH, HEIGHT, MIN_DISTANCE)
 			.ShouldAllBe(p => p.X >= 0 && p.X < WIDTH && p.Y >= 0 && p.Y < HEIGHT);
 
-	[Fact]
-	public void NoTwoPoints_AreCloserThanMinDistance() =>
-		ClosestPair(Scatter.Points(new Seed(1).Dice(), WIDTH, HEIGHT, MIN_DISTANCE))
-			.ShouldBeGreaterThanOrEqualTo(MIN_DISTANCE);
-
-	[Fact]
-	public void Points_CoverTheAreaReasonably()
-	{
 		IReadOnlyList<Vector2> points = Scatter.Points(
 			new Seed(1).Dice(),
 			WIDTH,
@@ -49,6 +42,11 @@ public sealed class ScatterTests
 			(int)(0.9069 * WIDTH * HEIGHT / (MIN_DISTANCE * MIN_DISTANCE))
 		);
 	}
+
+	[Fact]
+	public void NoTwoPoints_AreCloserThanMinDistance() =>
+		ClosestPair(Scatter.Points(new Seed(1).Dice(), WIDTH, HEIGHT, MIN_DISTANCE))
+			.ShouldBeGreaterThanOrEqualTo(MIN_DISTANCE);
 
 	[Fact]
 	public void SameDice_GivesTheSamePointsInTheSameOrder() =>
@@ -72,7 +70,7 @@ public sealed class ScatterTests
 	}
 
 	[Fact]
-	public void Mask_IsRespectedAndKeepsSpacing()
+	public void Mask()
 	{
 		IReadOnlyList<Vector2> points = Scatter.Points(
 			new Seed(3).Dice(),
@@ -85,16 +83,14 @@ public sealed class ScatterTests
 		points.Count.ShouldBeGreaterThan(50);
 		points.ShouldAllBe(p => p.X < 60 || p.Y > 40);
 		ClosestPair(points).ShouldBeGreaterThanOrEqualTo(MIN_DISTANCE);
-	}
 
-	[Fact]
-	public void Mask_ThatAllowsNothing_GivesNoPoints() =>
 		Scatter
 			.Points(new Seed(3).Dice(), WIDTH, HEIGHT, MIN_DISTANCE, allowed: _ => false)
 			.ShouldBeEmpty();
+	}
 
 	[Fact]
-	public void MaskedIslands_BothGetPoints()
+	public void MaskedIslands()
 	{
 		IReadOnlyList<Vector2> points = Scatter.Points(
 			new Seed(3).Dice(),
@@ -108,12 +104,8 @@ public sealed class ScatterTests
 		points.Count(p => p.X > 85).ShouldBeGreaterThan(20);
 		points.ShouldAllBe(p => IslandsOnly(p));
 		ClosestPair(points).ShouldBeGreaterThanOrEqualTo(MIN_DISTANCE);
-	}
 
-	[Fact]
-	public void MaskedIslands_StayDeterministicAndCoverTheirArea()
-	{
-		IReadOnlyList<Vector2> points = Scatter.Points(
+		IReadOnlyList<Vector2> points2 = Scatter.Points(
 			new Seed(3).Dice(),
 			WIDTH,
 			HEIGHT,
@@ -122,11 +114,11 @@ public sealed class ScatterTests
 		);
 		double islandArea = 2 * 35 * HEIGHT;
 
-		points.ShouldBe(
+		points2.ShouldBe(
 			Scatter.Points(new Seed(3).Dice(), WIDTH, HEIGHT, MIN_DISTANCE, allowed: IslandsOnly)
 		);
-		points.Count.ShouldBeGreaterThan((int)(0.5 * islandArea / (MIN_DISTANCE * MIN_DISTANCE)));
-		points.Count.ShouldBeLessThan(
+		points2.Count.ShouldBeGreaterThan((int)(0.5 * islandArea / (MIN_DISTANCE * MIN_DISTANCE)));
+		points2.Count.ShouldBeLessThan(
 			(int)(0.9069 * islandArea / (MIN_DISTANCE * MIN_DISTANCE)) + 40
 		);
 	}

@@ -5,34 +5,28 @@ namespace Auxil.Tests.Pathfinding;
 /// <summary>Wiring check for the test project; real black-box tests arrive with the public API.</summary>
 public sealed class GridSmokeTests
 {
-	[Theory]
-	[InlineData(0)]
-	[InlineData(1)]
-	[InlineData(2)]
-	[InlineData(3)]
-	[InlineData(4)]
-	[InlineData(5)]
-	[InlineData(6)]
-	[InlineData(7)]
-	public void TryStep_OnEmptyGrid_AllowsEveryInPlaneDirection(int direction)
-	{
-		byte[] cells = new byte[9];
-		Array.Fill(cells, Grid.OPEN);
-		Grid grid = new(3, 3, 1, cells);
-		int center = grid.Index(1, 1, 0);
-
-		grid.TryStep(center, 1, 1, 0, direction, out _).ShouldBeTrue();
-	}
-
 	[Fact]
-	public void TryStep_AgainstAWall_IsRejected()
+	public void TryStep()
 	{
-		byte[] cells = new byte[9];
-		Array.Fill(cells, Grid.OPEN);
-		cells[1 * 3 + 2] = Grid.BLOCKED;
-		Grid grid = new(3, 3, 1, cells);
-		int center = grid.Index(1, 1, 0);
+		Cases.Each(
+			(int direction) =>
+			{
+				byte[] cells = new byte[9];
+				Array.Fill(cells, Grid.OPEN);
+				Grid grid = new(3, 3, 1, cells);
+				int center = grid.Index(1, 1, 0);
 
-		grid.TryStep(center, 1, 1, 0, 0, out _).ShouldBeFalse();
+				grid.TryStep(center, 1, 1, 0, direction, out _).ShouldBeTrue();
+			},
+			[0, 1, 2, 3, 4, 5, 6, 7]
+		);
+
+		byte[] cells2 = new byte[9];
+		Array.Fill(cells2, Grid.OPEN);
+		cells2[1 * 3 + 2] = Grid.BLOCKED;
+		Grid grid2 = new(3, 3, 1, cells2);
+		int center2 = grid2.Index(1, 1, 0);
+
+		grid2.TryStep(center2, 1, 1, 0, 0, out _).ShouldBeFalse();
 	}
 }

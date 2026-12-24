@@ -15,17 +15,29 @@ public sealed class TagQueryTests
 		return tags;
 	}
 
-	[Theory]
-	[ClassData(typeof(TagMatchCases))]
-	public void Matches_GivesTheSameAnswerAsTagsMatches(
-		string[] all,
-		string[] any,
-		string[] none,
-		bool expected
-	) => TagQuery.Create(all, any, none).Matches(Sample()).ShouldBe(expected);
+	[Fact]
+	public void Matches()
+	{
+		Cases.Each(
+			(string[] all, string[] any, string[] none, bool expected) =>
+				TagQuery.Create(all, any, none).Matches(Sample()).ShouldBe(expected),
+			[.. new TagMatchCases().Select(row => row.Data)]
+		);
+
+		TagQuery<string> query = TagQuery.Create(all: ["guard"], none: ["asleep"]);
+		Tags<string> tags = Sample();
+		tags.Add("asleep");
+
+		query.Matches(tags).ShouldBeFalse();
+
+		Tags<string> tags2 = Tags<string>.Unique(StringComparer.OrdinalIgnoreCase);
+		tags2.Add("Guard");
+
+		TagQuery.Create(all: ["guard"]).Matches(tags2).ShouldBeTrue();
+	}
 
 	[Fact]
-	public void Create_WithNamedListsAndCollectionExpressions_InfersTheTagType()
+	public void Create()
 	{
 		TagQuery<string> query = TagQuery.Create(all: ["guard"], none: ["asleep"]);
 
@@ -33,45 +45,18 @@ public sealed class TagQueryTests
 		query.All.ShouldBe(["guard"]);
 		query.Any.ShouldBeEmpty();
 		query.None.ShouldBe(["asleep"]);
-	}
 
-	[Fact]
-	public void Matches_WhenATagInNoneIsPresent_IsFalse()
-	{
-		TagQuery<string> query = TagQuery.Create(all: ["guard"], none: ["asleep"]);
-		Tags<string> tags = Sample();
-		tags.Add("asleep");
+		TagQuery<string> query2 = TagQuery.Create<string>();
 
-		query.Matches(tags).ShouldBeFalse();
-	}
+		query2.Matches(Tags<string>.Unique()).ShouldBeTrue();
+		query2.Matches(Sample()).ShouldBeTrue();
 
-	[Fact]
-	public void Create_WithNothing_MatchesEverything()
-	{
-		TagQuery<string> query = TagQuery.Create<string>();
-
-		query.Matches(Tags<string>.Unique()).ShouldBeTrue();
-		query.Matches(Sample()).ShouldBeTrue();
-	}
-
-	[Fact]
-	public void Create_CopiesTheLists_SoLaterChangesDoNotAffectTheQuery()
-	{
 		List<string> all = ["guard"];
-		TagQuery<string> query = TagQuery.Create(all: all);
+		TagQuery<string> query3 = TagQuery.Create(all: all);
 
 		all.Add("mounted");
 
-		query.All.Count.ShouldBe(1);
-		query.Matches(Sample()).ShouldBeTrue();
-	}
-
-	[Fact]
-	public void Matches_UsesTheComparerOfTheTags()
-	{
-		Tags<string> tags = Tags<string>.Unique(StringComparer.OrdinalIgnoreCase);
-		tags.Add("Guard");
-
-		TagQuery.Create(all: ["guard"]).Matches(tags).ShouldBeTrue();
+		query3.All.Count.ShouldBe(1);
+		query3.Matches(Sample()).ShouldBeTrue();
 	}
 }
