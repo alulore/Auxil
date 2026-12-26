@@ -47,6 +47,17 @@ Auxil targets .NET 11 and is published on [nuget.org](https://www.nuget.org/pack
 | [Code generation](https://github.com/alulore/Auxil/blob/production/docs/code-generation.md) | Fluent, type-safe builders that write C#, TypeScript and GDScript source files. |
 | [Core types](https://github.com/alulore/Auxil/blob/production/docs/core-types.md) | Result types, semantic version numbers, string enum values and seeded dummy text. |
 
+### Offline, for the version you have
+
+The guides above and the changelog are also in the package, so people and coding agents can read them offline, and they match the installed version. NuGet unpacks them in its package folder and copies nothing into your project:
+
+```text
+~/.nuget/packages/auxil/<version>/docs/randomness.md
+~/.nuget/packages/auxil/<version>/CHANGELOG.md
+```
+
+On Windows the folder is `%USERPROFILE%\.nuget\packages`. If yours is somewhere else, `dotnet nuget locals global-packages --list` shows where. Each guide has the same file name as its link in the table.
+
 ## A closer look
 
 ### Data files that explain their mistakes
