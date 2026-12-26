@@ -2,13 +2,13 @@
 
 All notable changes to Auxil are documented here.
 
-## Unreleased
+## 0.6.0 - 2026-12-26
 
 ### Breaking changes
 
-- `ContextualSplit` with `IncludeAcronyms` gives the last capital of an acronym to the word that follows it: `"helloABCWorld"` is `hello`, `ABC`, `World` (was `hello`, `ABCW`, `orld`), and `"acronymsABCTand"` ends in `ABC`, `Tand` (was `ABCT`, `and`).
-- `CliCommand` no longer adds an empty line for the end of each redirected stream. `ErrorOutput` is `""` when the process wrote nothing to standard error, `Output` ends with one line feed per line written, and `OutputReceived` and `ErrorOutputReceived` fire only for lines the process wrote.
-- C# doc comments from the code builder's `Doc(...)` are wrapped in `<summary>` tags.
+- `ContextualSplit` with `IncludeAcronyms` gives the last capital of an acronym to the word that follows it: `"helloABCWorld"` is `hello`, `ABC`, `World` (was `hello`, `ABCW`, `orld`), and `"acronymsABCTand"` ends in `ABC`, `Tand` (was `ABCT`, `and`). Update anything that relies on the old pieces, such as stored keys or expected values in tests.
+- `CliCommand` no longer adds an empty line for the end of each redirected stream. `ErrorOutput` is `""` when the process wrote nothing to standard error, `Output` ends with one line feed per line written, and `OutputReceived` and `ErrorOutputReceived` fire only for lines the process wrote. Remove code that trims the extra empty line or skips an empty last event.
+- C# doc comments from the code builder's `Doc(...)` are wrapped in `<summary>` tags. Pass plain text: remove `<summary>` tags you add yourself, or they appear twice, and regenerate files you compare against.
 
 ### Fixes
 
