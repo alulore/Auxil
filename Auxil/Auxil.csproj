@@ -8,7 +8,7 @@
 
 		<!-- NuGet Package Metadata -->
 		<PackageId>Auxil</PackageId>
-		<Version>0.6.0</Version>
+		<Version>0.6.1</Version>
 		<Authors>UPhoricStudios</Authors>
 		<Company>UPhoricStudios</Company>
 		<Description>A general-purpose .NET library: deterministic randomness and maths, grammar-aware text in many languages, templates and conditions, JSON data files with precise error messages, collections, grid pathfinding, procedural noise, text and string extensions, process execution, file watching and code generation.</Description>
@@ -38,7 +38,6 @@
 	<ItemGroup>
 		<PackageReference Include="FastCloner" Version="3.5.6" />
 		<PackageReference Include="JetBrains.Annotations" Version="2026.2.0" />
-		<PackageReference Include="Nager.Country" Version="4.8.0" />
 	</ItemGroup>
 
 	<ItemGroup>
