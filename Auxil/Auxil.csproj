@@ -8,7 +8,7 @@
 
 		<!-- NuGet Package Metadata -->
 		<PackageId>Auxil</PackageId>
-		<Version>0.6.1</Version>
+		<Version>0.6.2</Version>
 		<Authors>UPhoricStudios</Authors>
 		<Company>UPhoricStudios</Company>
 		<Description>A general-purpose .NET library: deterministic randomness and maths, grammar-aware text in many languages, templates and conditions, JSON data files with precise error messages, collections, grid pathfinding, procedural noise, text and string extensions, process execution, file watching and code generation.</Description>
@@ -26,6 +26,14 @@
 
 	<ItemGroup>
 		<None Include="..\README.md" Pack="true" PackagePath="\" />
+		<None Include="..\CHANGELOG.md" Pack="true" PackagePath="\" Visible="false" />
+		<None
+			Include="..\docs\*.md"
+			Exclude="..\docs\PUBLISHING-GUIDE.md;..\docs\CONSUMING-PACKAGES.md"
+			Pack="true"
+			PackagePath="docs\"
+			Visible="false"
+		/>
 		<None Include="..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
 		<None
 			Include="..\assets\png\auxil-128.png"

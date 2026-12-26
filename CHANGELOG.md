@@ -2,6 +2,12 @@
 
 All notable changes to Auxil are documented here.
 
+## 0.6.2 - 2026-12-26
+
+### Added
+
+- The package includes the guides (`docs/`) and this changelog, so people and coding agents can read them offline for the version they have installed. They are in NuGet's package folder, `~/.nuget/packages/auxil/0.6.2/`, and nothing is copied into your project.
+
 ## 0.6.1 - 2026-12-26
 
 ### Changed
