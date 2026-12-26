@@ -2,6 +2,12 @@
 
 All notable changes to Auxil are documented here.
 
+## 0.6.1 - 2026-12-26
+
+### Changed
+
+- The `Nager.Country` dependency is removed, because nothing in Auxil used it. If your own code uses `Nager.Country` without referencing it, add the package to your project.
+
 ## 0.6.0 - 2026-12-26
 
 ### Breaking changes
