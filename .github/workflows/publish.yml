@@ -3,12 +3,11 @@ name: Build, Test, and Publish
 on:
   push:
     branches: [production]
-    tags: ['v*']
   pull_request:
     branches: [production]
 
 concurrency:
-  group: publish-${{ github.ref }}
+  group: publish-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -20,10 +19,41 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      # A release is a push to production that changes <Version> to one without a tag.
+      - name: Decide whether this is a release
+        id: version
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          read_version() { sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' | head -n 1; }
+          git fetch --quiet --depth=1 origin "$BEFORE"
+          previous="$(git show "$BEFORE:Auxil/Auxil.csproj" | read_version)"
+          version="$(read_version < Auxil/Auxil.csproj)"
+          test -n "$version"
+          tag="$(git ls-remote --tags origin "refs/tags/v$version")"
+          release=false
+          if [[ "$version" == "$previous" ]]; then
+            echo "Not a release: the version is still $version"
+          elif [[ -n "$tag" ]]; then
+            echo "Not a release: v$version is already tagged"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            echo "::warning title=This pull request is a release::Merging it publishes Auxil $version to nuget.org, for good."
+          else
+            echo "Releasing $version"
+            release=true
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
@@ -56,37 +86,23 @@ jobs:
       - name: Test
         run: dotnet test Auxil.sln --configuration Release --no-build --verbosity normal
 
-      - name: Check the tag matches the project version
-        if: startsWith(github.ref, 'refs/tags/v')
-        id: version
-        shell: bash
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          PROJECT_VERSION=$(grep -oP '(?<=<Version>)[^<]+' Auxil/Auxil.csproj | head -n 1)
-          if [[ "$VERSION" != "$PROJECT_VERSION" ]]; then
-            echo "Tag $GITHUB_REF_NAME does not match <Version>$PROJECT_VERSION</Version> in Auxil/Auxil.csproj" >&2
-            exit 1
-          fi
-          echo "Package version: ${VERSION}"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-
       - name: Pack
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.version.outputs.release == 'true'
         run: dotnet pack Auxil/Auxil.csproj --configuration Release --no-build --output ./packages /p:Version=${{ steps.version.outputs.version }}
 
       - name: Keep the package for the publish job
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.version.outputs.release == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: auxil-package
           path: |
             ./packages/*.nupkg
             ./packages/*.snupkg
-          retention-days: 7
+          retention-days: 1
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
+    if: needs.build.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -116,3 +132,16 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push ./packages/*.nupkg --source "$NUGET_SOURCE" --api-key "$NUGET_API_KEY" --skip-duplicate
+
+  tag:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Tag the published commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA"

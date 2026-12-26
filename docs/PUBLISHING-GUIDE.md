@@ -2,27 +2,23 @@
 
 Auxil is published to [nuget.org](https://www.nuget.org/packages/Auxil) from
 the `alulore/Auxil` repository. The workflow builds and tests the solution for
-pushes to `production` and pull requests targeting `production`. Only version
-tags publish a package.
+pushes to `production` and pull requests targeting `production`. It publishes
+only when a push to `production` changes `<Version>` to one that has no tag yet.
 
 nuget.org does not let anyone delete a published version, only unlist it, so
-every tag is a permanent release.
+every release is permanent.
 
 ## Release a version
 
-1. Update `<Version>` in `Auxil/Auxil.csproj`.
-2. Add the release notes to `CHANGELOG.md`.
-3. Run `dotnet test Auxil.sln` locally.
-4. Create and push a tag with the `v` prefix.
+1. In a pull request, update `<Version>` in `Auxil/Auxil.csproj` and add the
+   release notes to `CHANGELOG.md`. The build marks the pull request with a
+   warning that merging it publishes that version.
+2. Merge it. The workflow builds, tests and publishes `Auxil` with its symbols
+   package, then tags the merged commit `v<version>`.
 
-```bash
-git tag -a v0.4.0 -m "Release Auxil 0.4.0"
-git push origin v0.4.0
-```
-
-The tag without the `v` prefix must match `<Version>` in the project file, or
-the workflow stops before packing. For example, `v0.4.0` publishes `Auxil`
-version `0.4.0`, with its symbols package.
+Do not create the tag by hand: a version that already has a tag is not
+published. If a run fails, re-run its failed jobs; a later merge does not
+publish the version.
 
 ## Signing in to nuget.org
 
