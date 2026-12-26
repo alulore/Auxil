@@ -72,6 +72,7 @@ Detected by `agentfile sync`. Set `"briefing": false` in `agentfile.json` to omi
 
 ## Repository Essentials
 
+- Merging a pull request that changes `<Version>` in `Auxil/Auxil.csproj` publishes it to nuget.org for good. Ask before merging one, and leave the version alone in any other pull request.
 - Build: `dotnet build` · Test: `dotnet test` · Coverage: `dotnet test --collect:"XPlat Code Coverage"`
 - While working, run one test class: `dotnet test --project Auxil.Tests/Auxil.Tests.csproj --filter-class "*.<Class>Tests"`. It fails when no class matches.
 - Tests catch bugs, not numbers — every test must assert behavior a regression could break; there are no coverage targets.
