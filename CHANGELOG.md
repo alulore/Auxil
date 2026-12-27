@@ -13,6 +13,8 @@ All notable changes to Auxil are documented here.
 - `Formula`: a calculation written as text, such as `10 + level * 2`, for data files. It is checked when it is parsed, with a suggestion for a misspelled name. See `docs/formulas.md`.
 - `Meter`: a number between a minimum and a maximum that fills or drains by itself, such as stamina or fuel.
 - `LayeredValue<TKey>`: a base number with named amounts and percentages on top that can end by themselves, and that can explain its result.
+- `Graph<T>`: items with one-way links between them, such as skills that need other skills. It answers what comes before or after an item, what is ready next, what cannot be reached, in which order to do everything, and where a loop is.
+- `Grid<T>`: a rectangle of tiles that hold anything, with lines, circles, connected areas, line of sight, whether a rectangle fits, and `ToPathMap` for the pathfinder. See `docs/grids.md`.
 
 ### Changed
 
