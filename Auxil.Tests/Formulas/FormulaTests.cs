@@ -86,6 +86,9 @@ public sealed class FormulaTests
 				("2 * (level + 1", "sword:5: error F001: missing ) to close the bracket"),
 				("level)", "sword:6: error F001: unexpected \")\" in the formula"),
 				("max(1, )", "sword:8: error F001: unexpected \")\" in the formula"),
+				("(level 2)", "sword:8: error F001: unexpected \"2\" in the formula"),
+				(new string('9', 400), "sword:1: error F001: the number is too large"),
+				("round()", "sword:1: error F004: function round takes 1 argument but got 0"),
 				("levle * 2", "sword:1: error F002: unknown name levle. Did you mean level?"),
 				(
 					"levle + strenght",

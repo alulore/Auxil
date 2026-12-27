@@ -28,6 +28,11 @@ public sealed class MeterTests
 		stamina.ValueAt(10).ShouldBe(20);
 		stamina.ValueAt(1000).ShouldBe(10);
 		stamina.FractionAt(1000).ShouldBe(0);
+
+		Meter still = new(min: 0, max: 100, value: 90, rate: 0, currentTime: 0);
+		still.SetRange(0, 50, 1);
+
+		still.ValueAt(1).ShouldBe(50);
 	}
 
 	[Fact]
