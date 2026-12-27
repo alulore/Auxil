@@ -180,7 +180,7 @@ public sealed class ConditionSchema
 		}
 	}
 
-	private void CheckName(string name)
+	internal void CheckName(string name)
 	{
 		if (!ConditionSyntax.IsIdentifier(name))
 		{

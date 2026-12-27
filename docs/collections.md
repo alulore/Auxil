@@ -1,10 +1,36 @@
 # Collections
 
-`Auxil.Collections` holds small stateful collections for "what happened recently" and "what is due when": a bounded list of recent items, cooldowns, rechargeable charges and a timeline of scheduled items. `Auxil.Common` adds `Tags<T>` and `TagQuery<T>` for sets of labels and rules over them.
+`Auxil.Collections` holds small stateful pieces for "what happened recently", "what is due when" and "what is this number right now": a bounded list of recent items, cooldowns, rechargeable charges, meters that fill and drain, values with layers of changes, and a timeline of scheduled items. `Auxil.Common` adds `Tags<T>` and `TagQuery<T>` for sets of labels and rules over them.
 
-Every time-based type here takes the time as a number you pass in. It can be seconds, days, turns or ticks, as long as every call on one object uses the same unit. Nothing reads a clock, so the types are deterministic and easy to test. None of them is thread-safe.
+None of these types is thread-safe.
 
-Each type can save and restore its state through a plain `*State` record (`RecentListState<T>`, `CooldownsState<TKey>`, `ChargesState`, `TimelineState<T>`, `TagsState<T>`), which you can serialise however you like. See [Core types](core-types.md) and [JSON](json.md) for related pieces.
+Each type can save and restore its state through a plain `*State` record (`RecentListState<T>`, `CooldownsState<TKey>`, `ChargesState`, `MeterState`, `LayeredValueState<TKey>`, `TimelineState<T>`, `TagsState<T>`), which you can serialise however you like. See [Core types](core-types.md) and [JSON](json.md) for related pieces.
+
+## Time: the `currentTime` you pass in
+
+Methods that depend on time take a `currentTime`. **It is a number you keep yourself.** Start it at 0, count it up, and pass it in. Nothing here reads a clock or runs in the background.
+
+```csharp
+double currentTime = 0;
+Meter stamina = new(min: 0, max: 100, value: 40, rate: 5, currentTime);
+
+currentTime += 4;                                // 4 seconds, or 4 turns, went by
+double value = stamina.ValueAt(currentTime);     // 60
+```
+
+Only the line that counts it up depends on where your code runs:
+
+| Where | How to count up |
+| --- | --- |
+| Godot | `currentTime += delta;` in `_Process(double delta)` |
+| Unity | `currentTime += Time.deltaTime;` in `Update()` |
+| Turn-based | `currentTime += 1;` when a turn ends |
+| A server or app | set it from a `Stopwatch`, such as `currentTime = watch.Elapsed.TotalSeconds;` |
+
+- **Any unit works**, such as seconds, days or turns, as long as every call on one object uses the same one. Names such as `duration`, `rechargeTime` and `rate` use that unit too.
+- **To pause**, stop counting up. **To skip ahead**, add a lot at once: the answer is worked out from the time, however rarely you ask.
+- **Save `currentTime` with the states.** If it starts at 0 again after loading, everything that was due stays away for too long, and `Charges` and `Meter` refuse a time before their last change.
+- `endsAt` is a moment on the same clock. For something that lasts 20, write `endsAt: currentTime + 20`.
 
 ## RecentList
 
@@ -32,21 +58,21 @@ string order = string.Join(",", said);     // "Hello,Hey,Hi"
 
 ```csharp
 Cooldowns<string> reminders = new();
-reminders.Start("backup-report", now: 10, duration: 3);
+reminders.Start("backup-report", currentTime: 10, duration: 3);
 bool ready = reminders.IsReady("backup-report", 11.5);      // false
 double left = reminders.Remaining("backup-report", 11.5);   // 1.5
 bool later = reminders.IsReady("backup-report", 13);        // true, ready exactly at its end time
 bool unknown = reminders.IsReady("other", 0);               // true, never started
 ```
 
-Starting a key again replaces its cooldown. A negative or non-finite duration throws `ArgumentOutOfRangeException`. Ended cooldowns stay stored until you call `RemoveExpired(now)`, so call it now and then in a long-running process. `Clear(key)` and `ClearAll()` end cooldowns at once. Save with `ToState()` and restore with `Cooldowns<TKey>.FromState`.
+Starting a key again replaces its cooldown. A negative or non-finite duration throws `ArgumentOutOfRangeException`. Ended cooldowns stay stored until you call `RemoveExpired(currentTime)`, so call it now and then in a long-running process. `Clear(key)` and `ClearAll()` end cooldowns at once. Save with `ToState()` and restore with `Cooldowns<TKey>.FromState`.
 
 ## Charges
 
 `Charges` is a number of uses where one comes back every `rechargeTime`: three exports per hour, three retries that refill one by one.
 
 ```csharp
-Charges exports = new(max: 3, rechargeTime: 1, now: 0);
+Charges exports = new(max: 3, rechargeTime: 1, currentTime: 0);
 bool used = exports.TryUse(0, 3);               // true, all three used at time 0
 int at05 = exports.Available(0.5);              // 0
 int at25 = exports.Available(2.5);              // 2
@@ -56,11 +82,57 @@ double wait2 = exports.NextChargeIn(2.5);       // 0.5, using a charge does not 
 int at3 = exports.Available(3);                 // 2
 ```
 
-Recharging is worked out from the times you pass, so it is exact however rarely you ask. The wait for the next charge only starts again when a charge is used from full. `TryUse(now, count)` uses several charges or none. `Refill(now)` fills them.
+Recharging is worked out from the times you pass, so it is exact however rarely you ask. The wait for the next charge only starts again when a charge is used from full. `TryUse(currentTime, count)` uses several charges or none. `Refill(currentTime)` fills them.
 
-Time may not go backwards: `TryUse` or `Refill` with a `now` earlier than the last use or refill throws `ArgumentOutOfRangeException` ("Time cannot go back past the last use or refill."). `Available` and `NextChargeIn` only read, so they can be asked about any later time.
+Time may not go backwards: `TryUse` or `Refill` with a `currentTime` earlier than the last use or refill throws `ArgumentOutOfRangeException` ("Time cannot go back past the last use or refill."). `Available` and `NextChargeIn` only read, so they can be asked about any later time.
 
 `ToState()` gives a `ChargesState` with `Max`, `RechargeTime`, `Count`, `NextChargeAt` and `SyncedAt`. `Charges.FromState` restores it.
+
+## Meter
+
+`Meter` is a number between a minimum and a maximum that fills or drains by itself: stamina, hunger, fuel, a rate limit measured in bytes.
+
+```csharp
+Meter stamina = new(min: 0, max: 100, value: 40, rate: 5, currentTime: 0);
+double at4 = stamina.ValueAt(4);              // 60
+bool jumped = stamina.TrySpend(30, 4);        // true, 30 left
+stamina.SetRate(-2, 4);                       // now it drains
+double at10 = stamina.ValueAt(10);            // 18
+double? empty = stamina.TimeUntil(0, 10);     // 9
+double taken = stamina.Take(50, 10);          // 18, all it had
+```
+
+- `TrySpend` spends the whole amount or nothing, like the cost of a spell. `Take` takes what is there, like damage, and says how much. `Add` does the same up to the maximum.
+- `TimeUntil(target, currentTime)` is null when the value will never get there. Waiting that long is always enough, so it suits a `Timeline` entry.
+- `FractionAt` goes from 0 to 1, for a bar on screen.
+- `SetRate` and `SetRange` change the meter from that moment. A value outside a new range moves to its nearest end.
+
+The value is worked out from the last change, so it does not depend on how often you ask, and reading it never changes it. Time may not go back past the last change. Use `Charges` for whole uses that come back one by one.
+
+## LayeredValue
+
+`LayeredValue<TKey>` is a base number with named changes on top, which can end by themselves: a speed with boots and a potion, a price with a discount for a week. It can say where the result comes from.
+
+```csharp
+LayeredValue<string> speed = new(10);
+speed.Add("boots", 3);
+speed.Add("blessing", 1, endsAt: 20);
+speed.AddPercent("rage", 50, endsAt: 8);
+
+double at5 = speed.ValueAt(5);              // 21, which is (10 + 3 + 1) and half as much again
+string why = speed.Explain(5);              // "10, boots +3, blessing +1, rage +50%"
+double? next = speed.NextChangeAfter(5);    // 8, when rage ends
+double at8 = speed.ValueAt(8);              // 14
+speed.Remove("boots");
+double at20 = speed.ValueAt(20);            // 10, exactly the base again
+```
+
+- **Amounts first, then percentages.** Percentages are added together, so two layers of 10% make 20%, and together they never take away more than 100%. The order you add layers in makes no difference.
+- **One layer per key.** Adding a key again replaces its layer, whichever kind it was. Use two keys, such as `"ring"` and `"ring bonus"`, when both should count.
+- **A layer stops counting exactly at `endsAt`.** It stays stored until `RemoveExpired(currentTime)`.
+- `Base` can be set at any time, such as on a new level. `LayersAt` lists the layers that count, for your own wording.
+
+The key can be text, an id or your own type. In JSON, `LayeredValueState<TKey>` needs a key type your serialiser can write.
 
 ## Timeline
 
@@ -79,7 +151,7 @@ string due = string.Join(", ", schedule.TakeDue(9));   // "open, send digest"
 double? empty = schedule.NextTime;                // null
 ```
 
-The timeline does not know what time it is. `TakeDue(now)` returns and removes everything due at or before `now`. An item added with a time in the past is due at the next take. `Cancel` returns `false` for a handle that was already taken or cancelled. A `TimelineHandle` is only meaningful for the timeline that made it, and stays valid after save and load.
+The timeline does not know what time it is. `TakeDue(currentTime)` returns and removes everything due at or before `currentTime`. An item added with a time in the past is due at the next take. `Cancel` returns `false` for a handle that was already taken or cancelled. A `TimelineHandle` is only meaningful for the timeline that made it, and stays valid after save and load.
 
 `ToState()` and `Timeline<T>.FromState` keep the order and the ties. `Clear()` removes every item, and old handles never cancel new items.
 

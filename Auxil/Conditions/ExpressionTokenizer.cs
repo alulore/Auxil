@@ -81,7 +81,7 @@ internal static class ExpressionTokenizer
 		);
 	}
 
-	private static Token ReadNumber(string text, int pos, int end)
+	internal static Token ReadNumber(string text, int pos, int end)
 	{
 		int i = pos + 1;
 
@@ -117,7 +117,7 @@ internal static class ExpressionTokenizer
 		);
 	}
 
-	private static Token ReadWord(string text, int pos, int end)
+	internal static Token ReadWord(string text, int pos, int end)
 	{
 		int i = pos;
 

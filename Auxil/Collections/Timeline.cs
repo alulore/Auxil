@@ -2,9 +2,19 @@ namespace Auxil.Collections;
 
 /// <summary>
 /// Items scheduled for a time, handed out in time order when they are due, such as "the shop opens
-/// at 8.0" or "the report is due on day 12". Times are plain numbers that you pass in, in any
-/// unit (days, seconds, turns) as long as every call uses the same one; nothing here reads a clock.
+/// at 8.0" or "the report is due on day 12". It never reads a clock: you keep a <c>currentTime</c> number, count
+/// it up yourself and pass it in, in any unit (seconds, turns, days) as long as every call uses the same one.
 /// </summary>
+/// <example>
+/// <code>
+/// double currentTime = 0;
+/// Timeline&lt;string&gt; schedule = new();
+/// schedule.Add(currentTime + 5, "open the gate");
+///
+/// currentTime += delta;                    // every frame, or += 1 every turn
+/// foreach (string item in schedule.TakeDue(currentTime)) { Run(item); }
+/// </code>
+/// </example>
 /// <remarks>
 /// <para>
 /// Items due at the same time come out in the order they were added. Adding is O(log n), as is cancelling
@@ -97,14 +107,14 @@ public sealed class Timeline<T>
 	/// Removes and returns every item due at or before the given time, ordered by time and then by the
 	/// order they were added. An item due exactly at the given time is due.
 	/// </summary>
-	/// <param name="now">The current time. Finite.</param>
-	public List<T> TakeDue(double now)
+	/// <param name="currentTime">The time in your own app or game: a number you keep and count up yourself, such as the seconds played so far (<c>currentTime += delta;</c> each frame) or the turn number (<c>currentTime += 1;</c> each turn). It is not read from a clock. Finite.</param>
+	public List<T> TakeDue(double currentTime)
 	{
-		TimeChecks.RequireFinite(now, nameof(now));
+		TimeChecks.RequireFinite(currentTime, nameof(currentTime));
 
 		List<T> due = [];
 
-		while (_heap.Count > 0 && _heap[0].Time <= now)
+		while (_heap.Count > 0 && _heap[0].Time <= currentTime)
 		{
 			due.Add(_heap[0].Item);
 			RemoveAt(0);

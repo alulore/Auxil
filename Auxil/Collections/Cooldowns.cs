@@ -2,10 +2,20 @@ namespace Auxil.Collections;
 
 /// <summary>
 /// Keeps track of things that cannot happen again for a while, such as "do not send this user another
-/// reminder for 3 more days". Times are plain numbers that you pass in, in any unit (days, seconds, turns) as long
-/// as every call uses the same one; nothing here reads a clock. A cooldown that was started and has
-/// ended stays stored until <see cref="RemoveExpired(double)" /> is called. Not thread-safe.
+/// reminder for 3 more days". It never reads a clock: you keep a <c>currentTime</c> number, count it up yourself and
+/// pass it in, in any unit (seconds, turns, days) as long as every call uses the same one. A cooldown that was
+/// started and has ended stays stored until <see cref="RemoveExpired(double)" /> is called. Not thread-safe.
 /// </summary>
+/// <example>
+/// <code>
+/// double currentTime = 0;
+/// Cooldowns&lt;string&gt; spells = new();
+/// spells.Start("fireball", currentTime, duration: 3);
+///
+/// currentTime += delta;                    // every frame, or += 1 every turn
+/// bool ready = spells.IsReady("fireball", currentTime);
+/// </code>
+/// </example>
 /// <typeparam name="TKey">The key type, such as a user id, a topic or a pair of them.</typeparam>
 [PublicAPI]
 public sealed class Cooldowns<TKey>
@@ -46,14 +56,14 @@ public sealed class Cooldowns<TKey>
 
 	/// <summary>Starts a cooldown. Starting a key that already has one replaces it.</summary>
 	/// <param name="key">The key.</param>
-	/// <param name="now">The current time. Finite.</param>
+	/// <param name="currentTime">The time in your own app or game: a number you keep and count up yourself, such as the seconds played so far (<c>currentTime += delta;</c> each frame) or the turn number (<c>currentTime += 1;</c> each turn). It is not read from a clock. Finite.</param>
 	/// <param name="duration">How long the cooldown lasts. Finite and not negative.</param>
-	public void Start(TKey key, double now, double duration)
+	public void Start(TKey key, double currentTime, double duration)
 	{
-		TimeChecks.RequireFinite(now, nameof(now));
+		TimeChecks.RequireFinite(currentTime, nameof(currentTime));
 		TimeChecks.RequireFiniteNotNegative(duration, nameof(duration));
 
-		_endTimes[key] = now + duration;
+		_endTimes[key] = currentTime + duration;
 	}
 
 	/// <summary>
@@ -61,17 +71,19 @@ public sealed class Cooldowns<TKey>
 	/// its end time.
 	/// </summary>
 	/// <param name="key">The key.</param>
-	/// <param name="now">The current time. Finite.</param>
-	public bool IsReady(TKey key, double now) => Remaining(key, now) == 0.0;
+	/// <param name="currentTime">The time in your own app or game: a number you keep and count up yourself, such as the seconds played so far (<c>currentTime += delta;</c> each frame) or the turn number (<c>currentTime += 1;</c> each turn). It is not read from a clock. Finite.</param>
+	public bool IsReady(TKey key, double currentTime) => Remaining(key, currentTime) == 0.0;
 
 	/// <summary>How much time is left on the key's cooldown, or 0 when it is ready.</summary>
 	/// <param name="key">The key.</param>
-	/// <param name="now">The current time. Finite.</param>
-	public double Remaining(TKey key, double now)
+	/// <param name="currentTime">The time in your own app or game: a number you keep and count up yourself, such as the seconds played so far (<c>currentTime += delta;</c> each frame) or the turn number (<c>currentTime += 1;</c> each turn). It is not read from a clock. Finite.</param>
+	public double Remaining(TKey key, double currentTime)
 	{
-		TimeChecks.RequireFinite(now, nameof(now));
+		TimeChecks.RequireFinite(currentTime, nameof(currentTime));
 
-		return _endTimes.TryGetValue(key, out double endTime) ? Math.Max(0.0, endTime - now) : 0.0;
+		return _endTimes.TryGetValue(key, out double endTime)
+			? Math.Max(0.0, endTime - currentTime)
+			: 0.0;
 	}
 
 	/// <summary>Ends the key's cooldown now, so it is ready.</summary>
@@ -82,13 +94,16 @@ public sealed class Cooldowns<TKey>
 	public void ClearAll() => _endTimes.Clear();
 
 	/// <summary>Forgets every cooldown that has ended, so a long-running process does not keep them forever.</summary>
-	/// <param name="now">The current time. Finite.</param>
-	public void RemoveExpired(double now)
+	/// <param name="currentTime">The time in your own app or game: a number you keep and count up yourself, such as the seconds played so far (<c>currentTime += delta;</c> each frame) or the turn number (<c>currentTime += 1;</c> each turn). It is not read from a clock. Finite.</param>
+	public void RemoveExpired(double currentTime)
 	{
-		TimeChecks.RequireFinite(now, nameof(now));
+		TimeChecks.RequireFinite(currentTime, nameof(currentTime));
 
 		foreach (
-			TKey key in _endTimes.Where(pair => pair.Value <= now).Select(pair => pair.Key).ToList()
+			TKey key in _endTimes
+				.Where(pair => pair.Value <= currentTime)
+				.Select(pair => pair.Key)
+				.ToList()
 		)
 		{
 			_endTimes.Remove(key);
