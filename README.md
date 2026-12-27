@@ -32,7 +32,7 @@ Auxil targets .NET 11 and is published on [nuget.org](https://www.nuget.org/pack
 | [Randomness](https://github.com/alulore/Auxil/blob/production/docs/randomness.md) | Seeded dice, shuffle bags and stable hashes, identical on every platform. |
 | [Maths](https://github.com/alulore/Auxil/blob/production/docs/maths.md) | Curves, easing, fades and bit-identical trigonometry, exponentials, logarithms and powers. |
 | [Procedural](https://github.com/alulore/Auxil/blob/production/docs/procedural.md) | Seeded simplex noise, Voronoi regions and Poisson-disc point scattering. |
-| [Collections](https://github.com/alulore/Auxil/blob/production/docs/collections.md) | Recent lists, cooldowns, charges, meters, layered values, timelines and tag queries, on a time you count up yourself. |
+| [Collections](https://github.com/alulore/Auxil/blob/production/docs/collections.md) | Recent lists, cooldowns, charges, meters, layered values and timelines on a time you count up yourself, graphs and tag queries. |
 | [Data](https://github.com/alulore/Auxil/blob/production/docs/data.md) | Typed ids and JSON data files with precise, located error messages. |
 | [Templates](https://github.com/alulore/Auxil/blob/production/docs/templates.md) | Text templates with grammar, variants and conditions, checked when they are loaded. |
 | [Conditions](https://github.com/alulore/Auxil/blob/production/docs/conditions.md) | Rules written as text, checked against a schema, with clear errors and suggestions. |
@@ -44,6 +44,7 @@ Auxil targets .NET 11 and is published on [nuget.org](https://www.nuget.org/pack
 | [Files](https://github.com/alulore/Auxil/blob/production/docs/files.md) | Directory copying and a debounced file watcher with batched change events. |
 | [Processes](https://github.com/alulore/Auxil/blob/production/docs/cli.md) | A fluent process runner with captured output, exit codes, streaming, timeouts and cancellation. |
 | [Notifications](https://github.com/alulore/Auxil/blob/production/docs/notifications.md) | An in-memory notification centre with read, dismiss, archive, expiry and change events. |
+| [Grids](https://github.com/alulore/Auxil/blob/production/docs/grids.md) | Tiles that hold anything, with lines, circles, connected areas, line of sight and fitting. |
 | [Pathfinding](https://github.com/alulore/Auxil/blob/production/docs/pathfinding.md) | Grid pathfinding with five algorithms, multi-floor maps, an async pool and crowd flow fields. |
 | [Code generation](https://github.com/alulore/Auxil/blob/production/docs/code-generation.md) | Fluent, type-safe builders that write C#, TypeScript and GDScript source files. |
 | [Core types](https://github.com/alulore/Auxil/blob/production/docs/core-types.md) | Result types, semantic version numbers, string enum values and seeded dummy text. |

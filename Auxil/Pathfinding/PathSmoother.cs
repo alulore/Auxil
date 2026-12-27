@@ -182,7 +182,7 @@ public static class PathSmoother
 			y = nextY;
 		}
 
-		return SupercoverIsClear(world.Grid, layer, from, to);
+		return LineIsClear(from, to, new LayerBlocks(world.Grid, layer));
 	}
 
 	/// <summary>
@@ -191,7 +191,8 @@ public static class PathSmoother
 	/// passes exactly through a tile corner it also touches the two tiles beside that corner; those
 	/// follow the map's diagonal rule, so one of them may be blocked but not both.
 	/// </summary>
-	private static bool SupercoverIsClear(Grid grid, int layer, PathPoint from, PathPoint to)
+	internal static bool LineIsClear<TBlocks>(PathPoint from, PathPoint to, TBlocks blocks)
+		where TBlocks : struct, ITileBlocks
 	{
 		int x = from.X;
 		int y = from.Y;
@@ -206,7 +207,7 @@ public static class PathSmoother
 			long edgeOrder = (2L * crossedX + 1) * deltaY - (2L * crossedY + 1) * deltaX;
 			if (edgeOrder == 0)
 			{
-				if (IsBlocked(grid, layer, x + stepX, y) && IsBlocked(grid, layer, x, y + stepY))
+				if (blocks.IsBlocked(x + stepX, y) && blocks.IsBlocked(x, y + stepY))
 				{
 					return false;
 				}
@@ -227,7 +228,7 @@ public static class PathSmoother
 				crossedY++;
 			}
 
-			if (IsBlocked(grid, layer, x, y))
+			if (blocks.IsBlocked(x, y))
 			{
 				return false;
 			}
@@ -235,9 +236,6 @@ public static class PathSmoother
 
 		return true;
 	}
-
-	private static bool IsBlocked(Grid grid, int layer, int x, int y) =>
-		grid.Cells[grid.Index(x, y, layer)] == Grid.BLOCKED;
 
 	private static bool CanStep(IPathWorld world, int layer, int x, int y, int nextX, int nextY)
 	{
@@ -251,5 +249,10 @@ public static class PathSmoother
 		int currentId = grid.Index(x, y, layer);
 		return grid.TryStep(currentId, x, y, layer, direction, out int neighborId)
 			&& world.ExtraCosts[neighborId] == 0;
+	}
+
+	private readonly struct LayerBlocks(Grid grid, int layer) : ITileBlocks
+	{
+		public bool IsBlocked(int x, int y) => grid.Cells[grid.Index(x, y, layer)] == Grid.BLOCKED;
 	}
 }

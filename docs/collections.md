@@ -155,6 +155,34 @@ The timeline does not know what time it is. `TakeDue(currentTime)` returns and r
 
 `ToState()` and `Timeline<T>.FromState` keep the order and the ties. `Clear()` removes every item, and old handles never cancel new items.
 
+## Graph
+
+Items with one-way links between them: skills that need other skills, recipes made from other recipes, quests that open quests, or the lines of a conversation. A link goes from what comes first to what comes after it.
+
+```csharp
+Graph<string> skills = new();
+skills.Link("mining", "smithing");   // mining comes before smithing
+skills.Link("smithing", "armour");
+skills.Link("herbs", "potions");
+
+skills.Ready(done: ["mining"]);      // smithing, herbs
+skills.Before("armour");             // mining, smithing: all that it needs
+skills.After("mining");              // smithing, armour: all that it leads to
+skills.InOrder();                    // mining, smithing, armour, herbs, potions
+```
+
+`Previous` and `Next` give only the items one link away. Lists are in the order the items were added, so they are the same on every run.
+
+Loops are allowed, because a conversation may come back to an earlier line. When yours must not have one, check it when the game loads:
+
+```csharp
+IReadOnlyList<string>? loop = skills.FindLoop();   // null, or for example mining, smithing, armour, mining
+```
+
+`InOrder` cannot work with a loop, so it throws and names it. `UnreachableFrom("start")` finds the lines of a conversation or the rooms of a dungeon that nobody can get to.
+
+`T` can be a name, an id, an enum or your own type. `ToState()` gives a plain record, and `Graph<T>.FromState(state)` restores it.
+
 ## Tags
 
 `Tags<T>` is a collection of labels. `Tags<T>.Unique()` works as a set. `Tags<T>.Stackable()` keeps a count for each tag, such as warnings that pile up. The tag type is anything with equality, and you can pass a comparer. Listing and saving use the order tags were first added.
