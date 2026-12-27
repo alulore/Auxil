@@ -15,6 +15,9 @@ All notable changes to Auxil are documented here.
 - `LayeredValue<TKey>`: a base number with named amounts and percentages on top that can end by themselves, and that can explain its result.
 - `Graph<T>`: items with one-way links between them, such as skills that need other skills. It answers what comes before or after an item, what is ready next, what cannot be reached, in which order to do everything, and where a loop is.
 - `Grid<T>`: a rectangle of tiles that hold anything, with lines, circles, connected areas, line of sight, whether a rectangle fits, and `ToPathMap` for the pathfinder. See `docs/grids.md`.
+- `SchemaAdapter`: keeps old saves and other JSON readable when your types change, with a small step for each version. See `docs/saves.md`.
+- `SafeFile`: writes a file so that a crash halfway does not cost you it, and reads the backup when the file is damaged.
+- `Changes`: a group of changes that all happen or none do, such as a trade.
 
 ### Changed
 
