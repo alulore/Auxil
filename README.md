@@ -32,10 +32,11 @@ Auxil targets .NET 11 and is published on [nuget.org](https://www.nuget.org/pack
 | [Randomness](https://github.com/alulore/Auxil/blob/production/docs/randomness.md) | Seeded dice, shuffle bags and stable hashes, identical on every platform. |
 | [Maths](https://github.com/alulore/Auxil/blob/production/docs/maths.md) | Curves, easing, fades and bit-identical trigonometry, exponentials, logarithms and powers. |
 | [Procedural](https://github.com/alulore/Auxil/blob/production/docs/procedural.md) | Seeded simplex noise, Voronoi regions and Poisson-disc point scattering. |
-| [Collections](https://github.com/alulore/Auxil/blob/production/docs/collections.md) | Recent lists, cooldowns, charges, timelines and tag queries, with caller-supplied time. |
+| [Collections](https://github.com/alulore/Auxil/blob/production/docs/collections.md) | Recent lists, cooldowns, charges, meters, layered values, timelines and tag queries, on a time you count up yourself. |
 | [Data](https://github.com/alulore/Auxil/blob/production/docs/data.md) | Typed ids and JSON data files with precise, located error messages. |
 | [Templates](https://github.com/alulore/Auxil/blob/production/docs/templates.md) | Text templates with grammar, variants and conditions, checked when they are loaded. |
 | [Conditions](https://github.com/alulore/Auxil/blob/production/docs/conditions.md) | Rules written as text, checked against a schema, with clear errors and suggestions. |
+| [Formulas](https://github.com/alulore/Auxil/blob/production/docs/formulas.md) | Calculations written as text, such as `10 + level * 2`, checked when they are loaded. |
 | [Language](https://github.com/alulore/Auxil/blob/production/docs/language.md) | Grammar, plurals, number spelling and word counting for eight languages, built on CLDR. |
 | [Text](https://github.com/alulore/Auxil/blob/production/docs/text.md) | Grapheme-aware string cutting, case conversion, parsing, fuzzy search and a fluent regex builder. |
 | [Extensions](https://github.com/alulore/Auxil/blob/production/docs/extensions.md) | Helpers for lists, arrays, dictionaries, enums, dates, XML and deep cloning. |

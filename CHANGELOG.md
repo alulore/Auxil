@@ -2,6 +2,22 @@
 
 All notable changes to Auxil are documented here.
 
+## Unreleased
+
+### Breaking changes
+
+- The `now` parameter of `Charges`, `Cooldowns` and `Timeline` is called `currentTime`, because it is a number you count up yourself and not the time on a clock. Only calls that write the name change: `Start("a", now: 10, duration: 3)` becomes `Start("a", currentTime: 10, duration: 3)`.
+
+### Added
+
+- `Formula`: a calculation written as text, such as `10 + level * 2`, for data files. It is checked when it is parsed, with a suggestion for a misspelled name. See `docs/formulas.md`.
+- `Meter`: a number between a minimum and a maximum that fills or drains by itself, such as stamina or fuel.
+- `LayeredValue<TKey>`: a base number with named amounts and percentages on top that can end by themselves, and that can explain its result.
+
+### Changed
+
+- The guide to collections and the documentation of every `currentTime` say what the number is and how to count it up in Godot, Unity, a turn-based game or an app, with examples.
+
 ## 0.6.2 - 2026-12-26
 
 ### Added
