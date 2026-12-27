@@ -41,13 +41,14 @@ Auxil targets .NET 11 and is published on [nuget.org](https://www.nuget.org/pack
 | [Text](https://github.com/alulore/Auxil/blob/production/docs/text.md) | Grapheme-aware string cutting, case conversion, parsing, fuzzy search and a fluent regex builder. |
 | [Extensions](https://github.com/alulore/Auxil/blob/production/docs/extensions.md) | Helpers for lists, arrays, dictionaries, enums, dates, XML and deep cloning. |
 | [JSON](https://github.com/alulore/Auxil/blob/production/docs/json.md) | Serialisation helpers, single-or-list reading and dot-path reads on JSON nodes. |
+| [Saves](https://github.com/alulore/Auxil/blob/production/docs/saves.md) | Saves that load after an update, and files that survive a crash while writing. |
 | [Files](https://github.com/alulore/Auxil/blob/production/docs/files.md) | Directory copying and a debounced file watcher with batched change events. |
 | [Processes](https://github.com/alulore/Auxil/blob/production/docs/cli.md) | A fluent process runner with captured output, exit codes, streaming, timeouts and cancellation. |
 | [Notifications](https://github.com/alulore/Auxil/blob/production/docs/notifications.md) | An in-memory notification centre with read, dismiss, archive, expiry and change events. |
 | [Grids](https://github.com/alulore/Auxil/blob/production/docs/grids.md) | Tiles that hold anything, with lines, circles, connected areas, line of sight and fitting. |
 | [Pathfinding](https://github.com/alulore/Auxil/blob/production/docs/pathfinding.md) | Grid pathfinding with five algorithms, multi-floor maps, an async pool and crowd flow fields. |
 | [Code generation](https://github.com/alulore/Auxil/blob/production/docs/code-generation.md) | Fluent, type-safe builders that write C#, TypeScript and GDScript source files. |
-| [Core types](https://github.com/alulore/Auxil/blob/production/docs/core-types.md) | Result types, semantic version numbers, string enum values and seeded dummy text. |
+| [Core types](https://github.com/alulore/Auxil/blob/production/docs/core-types.md) | Result types, all-or-nothing changes, semantic version numbers, string enum values and seeded dummy text. |
 
 ### Offline, for the version you have
 

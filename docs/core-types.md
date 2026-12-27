@@ -1,6 +1,6 @@
 # Core types
 
-Small types that many programs end up writing themselves: a result that carries an error message instead of throwing, a semantic version number, a log level, string values for enum members, and dummy text for filling screens and tests. They live in `Auxil.Common`, `Auxil.Attributes`, `Auxil.Utilities` and `Auxil.Utilities.DummyUtility`. Typed ids are covered in [Data](data.md).
+Small types that many programs end up writing themselves: a result that carries an error message instead of throwing, a group of changes that all happen or none do, a semantic version number, a log level, string values for enum members, and dummy text for filling screens and tests. They live in `Auxil.Common`, `Auxil.Attributes`, `Auxil.Utilities` and `Auxil.Utilities.DummyUtility`. Typed ids are covered in [Data](data.md).
 
 ## Result
 
@@ -51,6 +51,45 @@ if (parsed.IsSuccess) { int definitely = parsed.Value; Console.WriteLine(definit
 ```
 
 `Error(null)` throws `ArgumentNullException`. On a failed `Result<T>`, `Value` is the default of `T`.
+
+## Changes
+
+Some things must happen together or not at all. In a trade, the gold goes one way and the sword the other; when the bag turns out to be full, both go back. `Changes` takes back everything you told it about, the newest first, unless you call `Keep`.
+
+```csharp
+int gold = 100;
+List<string> shop = ["sword"];
+List<string> bag = [];
+
+bool Buy(string item, int price, int bagSize)
+{
+    using Changes trade = new();
+
+    trade.Remember(gold, old => gold = old);
+    gold -= price;
+
+    trade.Do(() => shop.Remove(item), undo: () => shop.Add(item));
+
+    if (gold < 0 || bag.Count >= bagSize)
+    {
+        return false;   // the gold and the sword go back
+    }
+
+    bag.Add(item);
+    trade.Keep();
+
+    return true;
+}
+
+Buy("sword", price: 50, bagSize: 0);   // False: gold is 100 and the sword is in the shop
+Buy("sword", price: 50, bagSize: 1);   // True: gold is 50 and the sword is in the bag
+```
+
+- `Remember(value, restore)` keeps a value from before you change it. For a class you change inside, remember a copy or its `ToState()`.
+- `Do(change, undo)` makes the change now and remembers how to take it back.
+- Everything is taken back when something throws as well.
+- To let several methods take part, pass them the same `Changes`.
+- It only takes back what you told it about, and it does not work across threads.
 
 ## VersionNumber
 
