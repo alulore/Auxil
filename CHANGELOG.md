@@ -2,7 +2,7 @@
 
 All notable changes to Auxil are documented here.
 
-## Unreleased
+## 0.7.0 - 2026-12-27
 
 ### Breaking changes
 
