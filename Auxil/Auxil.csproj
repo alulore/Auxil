@@ -9,7 +9,8 @@
 		<!-- NuGet Package Metadata -->
 		<PackageId>Auxil</PackageId>
 		<Version>0.7.0</Version>
-		<Authors>UPhoricStudios</Authors>
+		<Authors>Alexandros Petrou</Authors>
+		<Copyright>Copyright (c) 2026 Alexandros Petrou</Copyright>
 		<Company>UPhoricStudios</Company>
 		<Description>A general-purpose .NET library: deterministic randomness and maths, grammar-aware text in many languages, templates and conditions, JSON data files with precise error messages, collections, grid pathfinding, procedural noise, text and string extensions, process execution, file watching and code generation.</Description>
 		<PackageTags>utility;extensions;random;deterministic;seed;language;grammar;i18n;templates;json;pathfinding;noise;text;fuzzy;cli;codegen</PackageTags>
