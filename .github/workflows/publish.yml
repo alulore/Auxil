@@ -3,6 +3,14 @@ name: Build, Test, and Publish
 on:
   push:
     branches: [production]
+    paths-ignore:
+      - '*.md'
+      - 'LICENSE'
+      - 'docs/**'
+      - 'assets/**'
+      - '.claude/**'
+      - '.agents/**'
+      - 'agentfile.json'
   pull_request:
     branches: [production]
 
@@ -26,6 +34,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - name: See whether the pull request changes anything the build or tests read
+        id: changes
+        shell: bash
+        run: |
+          code=true
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- . ':(exclude,glob)*.md' ':(exclude,glob)LICENSE' ':(exclude,glob)docs/**' ':(exclude,glob)assets/**' ':(exclude,glob).claude/**' ':(exclude,glob).agents/**' ':(exclude,glob)agentfile.json'; then
+            echo "Only documents, logos or agent files changed, so there is nothing to build or test."
+            code=false
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
       # A release is a push to production that changes <Version> to one without a tag.
       - name: Decide whether this is a release
@@ -56,11 +77,13 @@ jobs:
           echo "release=$release" >> "$GITHUB_OUTPUT"
 
       - name: Setup .NET
+        if: steps.changes.outputs.code == 'true'
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Cache NuGet packages
+        if: steps.changes.outputs.code == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
@@ -70,6 +93,7 @@ jobs:
       # The build waits for the language file check, so its tool is compiled here, next to the restore.
       # Tiered compilation is off in both steps because they share one compiler process.
       - name: Restore, and compile the language file check
+        if: steps.changes.outputs.code == 'true'
         run: |
           dotnet restore Auxil.sln &
           restore=$!
@@ -79,11 +103,13 @@ jobs:
           DOTNET_TieredCompilation: '0'
 
       - name: Build
+        if: steps.changes.outputs.code == 'true'
         run: dotnet build Auxil.sln --configuration Release --no-restore
         env:
           DOTNET_TieredCompilation: '0'
 
       - name: Test
+        if: steps.changes.outputs.code == 'true'
         run: dotnet test Auxil.sln --configuration Release --no-build --verbosity normal
 
       - name: Pack
